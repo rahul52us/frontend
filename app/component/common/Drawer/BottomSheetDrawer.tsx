@@ -15,6 +15,9 @@ type BottomSheetDrawerProps = {
   isOpen: boolean;
   onClose: () => void;
   title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  icon?: any;
+  categoryTag?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: string;
@@ -34,6 +37,9 @@ const BottomSheetDrawer = ({
   isOpen,
   onClose,
   title,
+  subtitle,
+  icon,
+  categoryTag,
   children,
   footer,
   size = "full",
@@ -226,27 +232,112 @@ const BottomSheetDrawer = ({
                   display="flex"
                   alignItems="center"
                   justifyContent="space-between"
-                  gap={2}
+                  gap={3}
                   borderBottomWidth="1px"
                   borderBottomColor="var(--color-border)"
-                  fontWeight="700"
-                  fontSize="md"
-                  lineHeight="1.2"
-                  py={2}
-                  pl={4}
-                  pr={2}
-                  minH="40px"
+                  py={{ base: 3, md: 3.5 }}
+                  px={{ base: 4, md: 5 }}
+                  minH="54px"
                   bg="var(--color-surface, #FFFFFF)"
                   {...headerProps}
                 >
-                  <Box minW={0} flex="1" noOfLines={1}>
-                    {title}
+                  <Box display="flex" alignItems="center" gap={3} minW={0} flex="1">
+                    {icon ? (
+                      <Box
+                        w="38px"
+                        h="38px"
+                        borderRadius="12px"
+                        bg="var(--color-primary-light, #e6f4f5)"
+                        color="var(--color-primary, #065F68)"
+                        border="1px solid"
+                        borderColor="var(--color-primary-border, rgba(6, 95, 104, 0.28))"
+                        display="flex"
+                        alignItems="center"
+                        justifyContent="center"
+                        flexShrink={0}
+                      >
+                        {React.isValidElement(icon) ? (
+                          icon
+                        ) : (
+                          <Box as={icon} boxSize={5} />
+                        )}
+                      </Box>
+                    ) : (
+                      <Box
+                        w="4px"
+                        h="22px"
+                        borderRadius="full"
+                        bg="var(--color-primary, #065F68)"
+                        flexShrink={0}
+                      />
+                    )}
+                    <Box minW={0} flex="1">
+                      {categoryTag && (
+                        <Box
+                          fontSize="10px"
+                          fontWeight="700"
+                          textTransform="uppercase"
+                          letterSpacing="0.08em"
+                          color="var(--color-primary, #065F68)"
+                          lineHeight="1"
+                          mb={1}
+                        >
+                          {categoryTag}
+                        </Box>
+                      )}
+                      {typeof title === "string" ? (
+                        <Box
+                          fontWeight="800"
+                          fontSize="16px"
+                          lineHeight="1.2"
+                          letterSpacing="-0.01em"
+                          color="var(--color-text, #0B1120)"
+                          noOfLines={1}
+                        >
+                          {title}
+                        </Box>
+                      ) : (
+                        title
+                      )}
+                      {subtitle && (
+                        <Box
+                          mt={0.5}
+                          fontSize="xs"
+                          fontWeight="500"
+                          color="var(--color-text-muted, #64748B)"
+                          lineHeight="1.3"
+                          noOfLines={1}
+                        >
+                          {subtitle}
+                        </Box>
+                      )}
+                    </Box>
                   </Box>
                   <DrawerCloseButton
-                    position="static"
-                    size="sm"
-                    flexShrink={0}
-                    borderRadius="full"
+                    position="relative"
+                    top="auto"
+                    right="auto"
+                    m="0"
+                    w="32px"
+                    h="32px"
+                    minW="32px"
+                    borderRadius="10px"
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    color="var(--color-text-muted, #64748B)"
+                    bg="var(--color-surface-alt, #F1F5F9)"
+                    border="1px solid"
+                    borderColor="var(--color-border, #E2E8F0)"
+                    transition="all 0.15s ease"
+                    _hover={{
+                      bg: "red.50",
+                      color: "red.500",
+                      borderColor: "red.200",
+                      transform: "scale(1.05)",
+                    }}
+                    _active={{ transform: "scale(0.95)" }}
+                    onClick={onClose}
                   />
                 </DrawerHeader>
               ) : null}

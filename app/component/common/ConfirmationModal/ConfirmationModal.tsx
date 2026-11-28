@@ -14,7 +14,9 @@ import {
     Flex,
     Box,
     Image,
+    HStack,
 } from "@chakra-ui/react";
+import { FiAlertTriangle } from "react-icons/fi";
 
 interface ConfirmationModalProps {
     isOpen: boolean;
@@ -45,29 +47,149 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
     useRegisterOverlay(isOpen, onClose, 'confirmation_modal', 10);
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} isCentered>
-            <ModalOverlay />
-            <ModalContent>
-                <ModalHeader>{title}</ModalHeader>
-                <ModalCloseButton />
-                <ModalBody>
-                    <Flex align="center" gap={4}>
-                        {image && (
-                            <Box boxSize="60px" flexShrink={0} borderRadius="md" overflow="hidden">
+        <Modal isOpen={isOpen} onClose={onClose} isCentered size={{ base: "md", sm: "md" }}>
+            <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(4px)" />
+            <ModalContent
+                borderTopRadius="24px"
+                borderBottomRadius={{ base: "0px", sm: "24px" }}
+                alignSelf={{ base: "flex-end", sm: "center" }}
+                m={{ base: 0, sm: "auto" }}
+                w={{ base: "100%", sm: "auto" }}
+                maxW={{ base: "100%", sm: "440px" }}
+                minH={{ base: "48dvh", sm: "auto" }}
+                maxH={{ base: "55dvh", sm: "90dvh" }}
+                display="flex"
+                flexDirection="column"
+                justifyContent="space-between"
+                overflow="hidden"
+                bg="var(--color-surface, #FFFFFF)"
+                color="var(--color-text, #0B1120)"
+                borderWidth="1px"
+                borderColor="var(--color-border, #E2E8F0)"
+                boxShadow={{
+                    base: "0 -10px 40px rgba(0, 0, 0, 0.25)",
+                    sm: "0 24px 48px rgba(0, 0, 0, 0.18)",
+                }}
+            >
+                {/* Mobile Drag Handle */}
+                <Box
+                    display={{ base: "block", sm: "none" }}
+                    w="36px"
+                    h="4px"
+                    borderRadius="full"
+                    bg="var(--color-border, #CBD5E1)"
+                    mx="auto"
+                    mt={2.5}
+                    mb={1}
+                />
+
+                <ModalHeader
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    pb={2.5}
+                    pt={{ base: 2, sm: 4 }}
+                    px={5}
+                    borderBottomWidth="1px"
+                    borderBottomColor="var(--color-border, #E2E8F0)"
+                >
+                    <HStack spacing={2.5} align="center">
+                        <Box
+                            w="4px"
+                            h="20px"
+                            borderRadius="full"
+                            bg="var(--color-error, #EF4444)"
+                            flexShrink={0}
+                        />
+                        <Text fontSize="16px" fontWeight="800" color="var(--color-text, #0B1120)">
+                            {title}
+                        </Text>
+                    </HStack>
+                    <ModalCloseButton
+                        position="static"
+                        size="sm"
+                        borderRadius="10px"
+                        w="32px"
+                        h="32px"
+                        bg="var(--color-surface-alt, #F1F5F9)"
+                        border="1px solid"
+                        borderColor="var(--color-border, #E2E8F0)"
+                        color="var(--color-text-muted, #64748B)"
+                        _hover={{
+                            bg: "red.50",
+                            color: "red.500",
+                            borderColor: "red.200",
+                        }}
+                    />
+                </ModalHeader>
+
+                <ModalBody px={5} py={4}>
+                    <Flex align="flex-start" gap={3.5}>
+                        {image ? (
+                            <Box boxSize="60px" flexShrink={0} borderRadius="12px" overflow="hidden">
                                 <Image src={image} alt="Item" w="100%" h="100%" objectFit="cover" />
                             </Box>
+                        ) : (
+                            <Box
+                                boxSize="40px"
+                                flexShrink={0}
+                                borderRadius="12px"
+                                bg="red.50"
+                                color="red.500"
+                                border="1px solid"
+                                borderColor="red.100"
+                                display="flex"
+                                alignItems="center"
+                                justifyContent="center"
+                            >
+                                <FiAlertTriangle size={20} />
+                            </Box>
                         )}
-                        <Box>
+                        <Box fontSize="sm" color="var(--color-text-muted, #64748B)" lineHeight="1.5">
                             {typeof message === "string" ? <Text>{message}</Text> : message}
                         </Box>
                     </Flex>
                 </ModalBody>
-                <ModalFooter>
-                    <Button variant="ghost" mr={3} onClick={onClose} isDisabled={isLoading}>
+
+                <ModalFooter
+                    gap={2.5}
+                    flexDirection={{ base: "column-reverse", sm: "row" }}
+                    alignItems="stretch"
+                    px={5}
+                    pt={2.5}
+                    pb={{ base: "calc(16px + env(safe-area-inset-bottom, 0px))", sm: 4 }}
+                    borderTopWidth="1px"
+                    borderTopColor="var(--color-border, #E2E8F0)"
+                    bg="var(--color-surface, #FFFFFF)"
+                >
+                    <Button
+                        variant="outline"
+                        w={{ base: "full", sm: "auto" }}
+                        flex={{ sm: 1 }}
+                        h="42px"
+                        borderRadius="xl"
+                        fontSize="13px"
+                        fontWeight="700"
+                        borderColor="var(--color-border, #CBD5E1)"
+                        color="var(--color-text, #0B1120)"
+                        _hover={{ bg: "var(--color-surface-alt, #F1F5F9)" }}
+                        onClick={onClose}
+                        isDisabled={isLoading}
+                    >
                         {cancelText}
                     </Button>
                     <Button
-                        colorScheme="red"
+                        bg="var(--color-error, #EF4444)"
+                        color="white"
+                        w={{ base: "full", sm: "auto" }}
+                        flex={{ sm: 1 }}
+                        h="42px"
+                        borderRadius="xl"
+                        fontSize="13px"
+                        fontWeight="700"
+                        boxShadow="0 4px 14px rgba(239, 68, 68, 0.3)"
+                        _hover={{ bg: "red.600" }}
+                        _active={{ transform: "scale(0.98)" }}
                         onClick={onConfirm}
                         isLoading={isLoading}
                         {...confirmButtonProps}

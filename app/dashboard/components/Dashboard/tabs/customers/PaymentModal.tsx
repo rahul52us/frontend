@@ -17,6 +17,7 @@ import {
   InputLeftElement,
   Progress,
   SimpleGrid,
+  Skeleton,
   Text,
   VStack,
 } from "@chakra-ui/react";
@@ -47,6 +48,7 @@ export interface PaymentModalProps {
   onSubmit: () => void;
   selectedPartyType: "customer" | "supplier";
   onOpenSaleDetailsFromEntry?: (entry: BuyerLedgerEntry) => void;
+  contextLoading?: boolean;
 }
 
 /* Small label + value tile used in the summary strip */
@@ -99,6 +101,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   onSubmit,
   selectedPartyType,
   onOpenSaleDetailsFromEntry,
+  contextLoading,
 }) => {
   const theme = useCustomerTheme();
   const {
@@ -107,7 +110,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     cTextMuted,
     cText,
     cSurfaceAlt,
+    cSurfaceSoft,
     cBorder,
+    cBorderStrong,
     dashboardPalette,
   } = theme;
 
@@ -160,6 +165,26 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             and reduces the open balance.
           </Text>
         </HStack>
+      );
+    }
+
+    if (contextLoading) {
+      return (
+        <Box
+          borderWidth="1px"
+          borderColor={cBorder}
+          bg={cAccentSoft}
+          borderRadius="xl"
+          p={{ base: 3, sm: 4 }}
+        >
+          <Skeleton h="12px" w="120px" borderRadius="md" mb={2} />
+          <Skeleton h="20px" w="200px" borderRadius="md" mb={3} />
+          <SimpleGrid columns={3} spacing={2} mt={2}>
+            <Skeleton h="54px" borderRadius="lg" />
+            <Skeleton h="54px" borderRadius="lg" />
+            <Skeleton h="54px" borderRadius="lg" />
+          </SimpleGrid>
+        </Box>
       );
     }
 
@@ -275,8 +300,42 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     <VStack spacing={4} align="stretch">
       {renderContextCard()}
 
-      {/* Form */}
-      <VStack spacing={3.5} align="stretch">
+      {contextLoading ? (
+        /* Full Drawer Skeleton while loading realtime bill details */
+        <VStack spacing={4} align="stretch" pt={1}>
+          <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3.5}>
+            <Box>
+              <Skeleton h="16px" w="100px" borderRadius="md" mb={2} />
+              <Skeleton h="44px" borderRadius="lg" />
+            </Box>
+            <Box>
+              <Skeleton h="16px" w="90px" borderRadius="md" mb={2} />
+              <Skeleton h="44px" borderRadius="lg" />
+            </Box>
+          </SimpleGrid>
+
+          <Box>
+            <Skeleton h="16px" w="110px" borderRadius="md" mb={2} />
+            <SimpleGrid columns={{ base: 3, sm: 5 }} spacing={2}>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} h="38px" borderRadius="xl" />
+              ))}
+            </SimpleGrid>
+          </Box>
+
+          <Box>
+            <Skeleton h="16px" w="80px" borderRadius="md" mb={2} />
+            <Skeleton h="44px" borderRadius="lg" />
+          </Box>
+
+          <Box mt={2}>
+            <Skeleton h="48px" borderRadius="xl" />
+          </Box>
+        </VStack>
+      ) : (
+        <>
+          {/* Form */}
+          <VStack spacing={3.5} align="stretch">
         <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3.5}>
           <FormControl isInvalid={exceedsMax}>
             <Flex justify="space-between" align="center" mb={1.5}>
@@ -346,6 +405,187 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           </FormControl>
         </SimpleGrid>
 
+        {/* Payment Mode Selector */}
+        <FormControl>
+          <FormLabel mb={1.5} fontSize="sm" fontWeight="700">
+            Payment Mode
+          </FormLabel>
+          <SimpleGrid columns={{ base: 3, sm: 5 }} spacing={2}>
+            {(
+              [
+                { id: "cash", label: "Cash" },
+                { id: "upi", label: "UPI" },
+                { id: "bank", label: "Bank" },
+                { id: "cheque", label: "Cheque" },
+                { id: "other", label: "Other" },
+              ] as const
+            ).map((mode) => {
+              const isSelected = (ledgerFormValues.paymentMode || "cash") === mode.id;
+              return (
+                <Button
+                  key={mode.id}
+                  size="sm"
+                  h="38px"
+                  borderRadius="xl"
+                  variant={isSelected ? "solid" : "outline"}
+                  bg={isSelected ? "var(--color-primary, #065F68)" : "transparent"}
+                  color={isSelected ? "white" : cText}
+                  borderColor={isSelected ? "var(--color-primary, #065F68)" : cBorder}
+                  fontWeight={isSelected ? "700" : "600"}
+                  fontSize="xs"
+                  _hover={{
+                    bg: isSelected ? "var(--color-primary-hover, #055159)" : cSurfaceAlt,
+                    borderColor: isSelected ? "var(--color-primary-hover, #055159)" : cBorderStrong,
+                  }}
+                  _active={{
+                    bg: isSelected ? "var(--color-primary-hover, #055159)" : cSurfaceSoft,
+                  }}
+                  onClick={() =>
+                    setLedgerFormValues((prev) => ({
+                      ...prev,
+                      paymentMode: mode.id,
+                    }))
+                  }
+                >
+                  {mode.label}
+                </Button>
+              );
+            })}
+          </SimpleGrid>
+        </FormControl>
+
+        {/* Dynamic Payment Details Inputs */}
+        {ledgerFormValues.paymentMode === "upi" && (
+          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+            <FormControl>
+              <FormLabel mb={1} fontSize="xs" fontWeight="700">
+                UPI ID / Phone (Optional)
+              </FormLabel>
+              <Input
+                size="sm"
+                borderRadius="lg"
+                placeholder="e.g. mobile@upi, name@okaxis"
+                value={ledgerFormValues.upiId || ""}
+                onChange={(e) =>
+                  setLedgerFormValues((prev) => ({ ...prev, upiId: e.target.value }))
+                }
+              />
+            </FormControl>
+            <FormControl>
+              <FormLabel mb={1} fontSize="xs" fontWeight="700">
+                Transaction ID / Ref # (Optional)
+              </FormLabel>
+              <Input
+                size="sm"
+                borderRadius="lg"
+                placeholder="e.g. UPI Ref / UTR number"
+                value={ledgerFormValues.transactionRef || ""}
+                onChange={(e) =>
+                  setLedgerFormValues((prev) => ({
+                    ...prev,
+                    transactionRef: e.target.value,
+                  }))
+                }
+              />
+            </FormControl>
+          </SimpleGrid>
+        )}
+
+        {ledgerFormValues.paymentMode === "bank" && (
+          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+            <FormControl>
+              <FormLabel mb={1} fontSize="xs" fontWeight="700">
+                Bank Name (Optional)
+              </FormLabel>
+              <Input
+                size="sm"
+                borderRadius="lg"
+                placeholder="e.g. HDFC, SBI, ICICI"
+                value={ledgerFormValues.bankName || ""}
+                onChange={(e) =>
+                  setLedgerFormValues((prev) => ({ ...prev, bankName: e.target.value }))
+                }
+              />
+            </FormControl>
+            <FormControl>
+              <FormLabel mb={1} fontSize="xs" fontWeight="700">
+                NEFT / RTGS / Ref # (Optional)
+              </FormLabel>
+              <Input
+                size="sm"
+                borderRadius="lg"
+                placeholder="e.g. Transaction UTR / Ref"
+                value={ledgerFormValues.transactionRef || ""}
+                onChange={(e) =>
+                  setLedgerFormValues((prev) => ({
+                    ...prev,
+                    transactionRef: e.target.value,
+                  }))
+                }
+              />
+            </FormControl>
+          </SimpleGrid>
+        )}
+
+        {ledgerFormValues.paymentMode === "cheque" && (
+          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+            <FormControl>
+              <FormLabel mb={1} fontSize="xs" fontWeight="700">
+                Cheque Number
+              </FormLabel>
+              <Input
+                size="sm"
+                borderRadius="lg"
+                placeholder="6-digit cheque number"
+                value={ledgerFormValues.chequeNumber || ""}
+                onChange={(e) =>
+                  setLedgerFormValues((prev) => ({
+                    ...prev,
+                    chequeNumber: e.target.value,
+                  }))
+                }
+              />
+            </FormControl>
+            <FormControl>
+              <FormLabel mb={1} fontSize="xs" fontWeight="700">
+                Cheque Date
+              </FormLabel>
+              <Input
+                size="sm"
+                type="date"
+                borderRadius="lg"
+                value={ledgerFormValues.chequeDate || ""}
+                onChange={(e) =>
+                  setLedgerFormValues((prev) => ({
+                    ...prev,
+                    chequeDate: e.target.value,
+                  }))
+                }
+              />
+            </FormControl>
+          </SimpleGrid>
+        )}
+
+        {ledgerFormValues.paymentMode === "other" && (
+          <FormControl>
+            <FormLabel mb={1} fontSize="xs" fontWeight="700">
+              Reference Number / Instrument ID (Optional)
+            </FormLabel>
+            <Input
+              size="sm"
+              borderRadius="lg"
+              placeholder="e.g. Gift card, voucher, or receipt reference"
+              value={ledgerFormValues.transactionRef || ""}
+              onChange={(e) =>
+                setLedgerFormValues((prev) => ({
+                  ...prev,
+                  transactionRef: e.target.value,
+                }))
+              }
+            />
+          </FormControl>
+        )}
+
         <FormControl>
           <FormLabel mb={1.5} fontSize="sm" fontWeight="700">
             Notes{" "}
@@ -365,31 +605,33 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         </FormControl>
       </VStack>
 
-      {/* After-payment preview */}
-      {remainingAfterPayment !== null && (
-        <Flex
-          justify="space-between"
-          align="center"
-          gap={3}
-          borderWidth="1px"
-          borderColor={cBorder}
-          bg={cSurfaceAlt}
-          borderRadius="xl"
-          px={3.5}
-          py={3}
-        >
-          <Text fontSize="sm" color={cTextMuted} fontWeight="600">
-            Remaining after this payment
-          </Text>
-          <Text
-            fontSize="sm"
-            fontWeight="900"
-            color={remainingAfterPayment === 0 ? dashboardPalette.success : cAccentStrong}
-            flexShrink={0}
-          >
-            {remainingAfterPayment === 0 ? "Fully paid" : formatCurrency(remainingAfterPayment)}
-          </Text>
-        </Flex>
+          {/* After-payment preview */}
+          {remainingAfterPayment !== null && (
+            <Flex
+              justify="space-between"
+              align="center"
+              gap={3}
+              borderWidth="1px"
+              borderColor={cBorder}
+              bg={cSurfaceAlt}
+              borderRadius="xl"
+              px={3.5}
+              py={3}
+            >
+              <Text fontSize="sm" color={cTextMuted} fontWeight="600">
+                Remaining after this payment
+              </Text>
+              <Text
+                fontSize="sm"
+                fontWeight="900"
+                color={remainingAfterPayment === 0 ? dashboardPalette.success : cAccentStrong}
+                flexShrink={0}
+              >
+                {remainingAfterPayment === 0 ? "Fully paid" : formatCurrency(remainingAfterPayment)}
+              </Text>
+            </Flex>
+          )}
+        </>
       )}
     </VStack>
   );
@@ -400,31 +642,43 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         isOpen={isOpen}
         onClose={onClose}
         title="Record Payment"
+        subtitle={subtitle}
         footer={
-          <HStack spacing={2} w="full" justify="flex-end">
+          <HStack spacing={2.5} w="full" justify="flex-end">
             <Button
               variant="outline"
               onClick={onClose}
               size="sm"
-              h="38px"
+              h="40px"
               w="110px"
-              borderRadius="lg"
+              borderRadius="xl"
               fontWeight="700"
+              fontSize="13px"
+              borderColor={cBorder}
+              color={cText}
+              _hover={{ bg: cSurfaceAlt }}
             >
               Cancel
             </Button>
             <Button
-              colorScheme="brand"
               onClick={onSubmit}
               isLoading={submitting}
               isDisabled={!canSubmit}
               size="sm"
-              h="38px"
-              w="110px"
-              borderRadius="lg"
+              h="40px"
+              w="130px"
+              borderRadius="xl"
               fontWeight="700"
+              fontSize="13px"
+              bg="var(--color-primary, #065F68)"
+              color="white"
+              _hover={{
+                bg: "var(--color-primary-hover, #055159)",
+                _disabled: { bg: "var(--color-primary, #065F68)", opacity: 0.5 },
+              }}
+              _active={{ bg: "var(--color-primary-hover, #055159)" }}
             >
-              Save
+              Save Payment
             </Button>
           </HStack>
         }
@@ -449,16 +703,31 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       }}
       footer={
         <HStack spacing={3} w="full" justify="flex-end">
-          <Button variant="ghost" onClick={onClose}>
+          <Button
+            variant="outline"
+            onClick={onClose}
+            borderRadius="xl"
+            borderColor={cBorder}
+            color={cText}
+            _hover={{ bg: cSurfaceAlt }}
+          >
             Cancel
           </Button>
           <Button
-            colorScheme="brand"
             onClick={onSubmit}
             isLoading={submitting}
             isDisabled={!canSubmit}
             px={6}
+            h="42px"
+            borderRadius="xl"
             fontWeight="800"
+            bg="var(--color-primary, #065F68)"
+            color="white"
+            _hover={{
+              bg: "var(--color-primary-hover, #055159)",
+              _disabled: { bg: "var(--color-primary, #065F68)", opacity: 0.5 },
+            }}
+            _active={{ bg: "var(--color-primary-hover, #055159)" }}
           >
             Save Payment
           </Button>

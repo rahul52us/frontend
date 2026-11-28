@@ -9,6 +9,7 @@ import {
   CircularProgressLabel,
   Flex,
   HStack,
+  Icon,
   IconButton,
   // keyframes,
   Modal,
@@ -26,6 +27,7 @@ import {
 } from "@chakra-ui/react";
 import { keyframes } from "@emotion/react";
 import React from "react";
+import { FiClock } from "react-icons/fi";
 import BottomSheetDrawer from "../../../../../component/common/Drawer/BottomSheetDrawer";
 import CustomDrawer from "../../../../../component/common/Drawer/CustomDrawer";
 import { useCustomerTheme } from "./theme";
@@ -784,6 +786,11 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
     );
   };
 
+  const activeSaleRecordId = saleRecordDetails?.saleRecord?._id || selectedSaleRecord?._id || "";
+  const displaySubtitle = activeSaleRecordId
+    ? `#${activeSaleRecordId.slice(-8)}`
+    : "Transaction Breakdown";
+
   return (
     <>
       {useCompact ? (
@@ -791,6 +798,8 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           isOpen={isOpen}
           onClose={onClose}
           title={`${selectedTransactionSingularLabel} Details`}
+          subtitle={displaySubtitle}
+          categoryTag={selectedPartyType === "customer" ? "Customer Sale" : "Supplier Purchase"}
           size="full"
           bodyProps={{
             px: 3,
@@ -805,6 +814,8 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           open={isOpen}
           close={onClose}
           title={`${selectedTransactionSingularLabel} Details`}
+          subtitle={displaySubtitle}
+          categoryTag={selectedPartyType === "customer" ? "Customer Sale" : "Supplier Purchase"}
           size="md"
           loading={loading && !saleRecordDetails}
           showDivider={true}
@@ -818,41 +829,85 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
         </CustomDrawer>
       )}
 
-      {/* Invoice Options Modal (bottom sheet on mobile, centered on desktop) */}
+      {/* Invoice Options Modal (bottom sheet on mobile with drawer rounding, centered card on desktop) */}
       <Modal isOpen={isInvoiceOptionsOpen} onClose={onCloseInvoiceOptions} isCentered size="md">
-        <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(6px)" />
+        <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(4px)" />
         <ModalContent
-          borderRadius={{ base: "24px 24px 0 0", md: "24px" }}
+          borderTopRadius={{ base: "24px", md: "24px" }}
+          borderBottomRadius={{ base: "0px", md: "24px" }}
           alignSelf={{ base: "flex-end", md: "center" }}
           m={{ base: 0, md: "auto" }}
           w={{ base: "100%", md: "auto" }}
-          maxW={{ base: "100%", md: "md" }}
+          maxW={{ base: "100%", md: "460px" }}
           overflow="hidden"
-          bg={cSurface}
-          color={cText}
+          bg="var(--color-surface, #FFFFFF)"
+          color="var(--color-text, #0B1120)"
           borderWidth="1px"
-          borderColor={cBorder}
+          borderColor="var(--color-border, #E2E8F0)"
+          boxShadow={{
+            base: "0 -10px 40px rgba(0, 0, 0, 0.25)",
+            md: "0 24px 48px rgba(0, 0, 0, 0.2)",
+          }}
           sx={{
-            animation: `${sheetUp} 0.3s ease both`,
+            animation: `${sheetUp} 0.28s cubic-bezier(0.22, 1, 0.36, 1) both`,
             "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           }}
         >
+          {/* Mobile Drag Handle */}
           <Box
             display={{ base: "block", md: "none" }}
-            w="40px"
+            w="36px"
             h="4px"
             borderRadius="full"
-            bg={cBorderStrong}
+            bg="var(--color-border, #CBD5E1)"
             mx="auto"
-            mt={3}
+            mt={2.5}
+            mb={1}
           />
-          <ModalHeader pb={1} pt={{ base: 3, md: 5 }} fontWeight="800">
-            Include ledger history?
+
+          <ModalHeader
+            display="flex"
+            alignItems="center"
+            justifyContent="space-between"
+            pb={2}
+            pt={{ base: 2, md: 4 }}
+            px={5}
+            borderBottomWidth="1px"
+            borderBottomColor="var(--color-border, #E2E8F0)"
+          >
+            <HStack spacing={2.5} align="center">
+              <Box
+                w="3.5px"
+                h="18px"
+                borderRadius="full"
+                bg="var(--color-primary, #065F68)"
+                flexShrink={0}
+              />
+              <Text fontSize="16px" fontWeight="800" color="var(--color-text, #0B1120)">
+                Include ledger history?
+              </Text>
+            </HStack>
+            <ModalCloseButton
+              position="static"
+              size="sm"
+              borderRadius="10px"
+              w="30px"
+              h="30px"
+              bg="var(--color-surface-alt, #F1F5F9)"
+              border="1px solid"
+              borderColor="var(--color-border, #E2E8F0)"
+              color="var(--color-text-muted, #64748B)"
+              _hover={{
+                bg: "red.50",
+                color: "red.500",
+                borderColor: "red.200",
+              }}
+            />
           </ModalHeader>
-          <ModalCloseButton borderRadius="full" />
-          <ModalBody>
-            <VStack align="stretch" spacing={4}>
-              <Text fontSize="sm" color={cTextSoft}>
+
+          <ModalBody px={5} py={4}>
+            <VStack align="stretch" spacing={3.5}>
+              <Text fontSize="xs" color="var(--color-text-muted, #64748B)" lineHeight="1.5">
                 Add the linked ledger timeline to this invoice, including posting, payments
                 received, corrections, and remaining balance.
               </Text>
@@ -860,52 +915,59 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                 align="center"
                 gap={3}
                 border="1px solid"
-                borderColor={GOLD_BORDER}
-                bg={GOLD_BG}
-                borderRadius="2xl"
-                p={4}
+                borderColor="var(--color-primary-border, rgba(6, 95, 104, 0.2))"
+                bg="var(--color-primary-light, #f0fdfa)"
+                borderRadius="xl"
+                p={3.5}
               >
                 <Flex
-                  w="44px"
-                  h="44px"
+                  w="38px"
+                  h="38px"
                   flexShrink={0}
                   align="center"
                   justify="center"
-                  borderRadius="xl"
-                  bg={cSurfaceAlt}
-                  color={cAccentStrong}
-                  fontSize="lg"
-                  fontWeight="900"
+                  borderRadius="lg"
+                  bg="white"
+                  color="var(--color-primary, #065F68)"
+                  border="1px solid"
+                  borderColor="var(--color-primary-border, rgba(6, 95, 104, 0.2))"
                 >
-                  {pendingInvoiceHistoryCount || 0}
+                  <Icon as={FiClock} boxSize={4} />
                 </Flex>
                 <Box minW={0}>
-                  <Text fontSize="sm" color={cText} fontWeight="700">
-                    {pendingInvoiceHistoryCount
-                      ? `${pendingInvoiceHistoryCount} linked ${pendingInvoiceHistoryCount === 1 ? "entry" : "entries"} found`
-                      : "No linked entries found yet"}
+                  <Text fontSize="xs" color="var(--color-text, #0B1120)" fontWeight="700">
+                    Payment Receipts & Audit History
                   </Text>
-                  <Text mt={0.5} fontSize="xs" color={cTextSoft}>
-                    Invoice-only keeps the PDF shorter. Include history when the customer needs
-                    payment proof.
+                  <Text mt={0.5} fontSize="11px" color="var(--color-text-muted, #64748B)">
+                    Include full payment breakdown table in the PDF for transparent accounting proof.
                   </Text>
                 </Box>
               </Flex>
             </VStack>
           </ModalBody>
+
           <ModalFooter
-            gap={3}
+            gap={2.5}
             flexDirection={{ base: "column-reverse", sm: "row" }}
             alignItems="stretch"
-            pb={{ base: 6, md: 4 }}
+            px={5}
+            pt={2}
+            pb={{ base: "calc(16px + env(safe-area-inset-bottom, 0px))", md: 4 }}
+            borderTopWidth="1px"
+            borderTopColor="var(--color-border, #E2E8F0)"
+            bg="var(--color-surface, #FFFFFF)"
           >
             <Button
               variant="outline"
               w={{ base: "full", sm: "auto" }}
               flex={{ sm: 1 }}
-              minH="46px"
-              borderRadius="16px"
-              borderColor={cBorderStrong}
+              h="40px"
+              borderRadius="xl"
+              fontSize="13px"
+              fontWeight="700"
+              borderColor="var(--color-border, #CBD5E1)"
+              color="var(--color-text, #0B1120)"
+              _hover={{ bg: "var(--color-surface-alt, #F1F5F9)" }}
               onClick={() => onConfirmInvoiceOption(false)}
               isLoading={isInvoiceBusy}
             >
@@ -914,12 +976,14 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
             <Button
               w={{ base: "full", sm: "auto" }}
               flex={{ sm: 1 }}
-              minH="46px"
-              borderRadius="16px"
-              bg={'brand.500'}
+              h="40px"
+              borderRadius="xl"
+              fontSize="13px"
+              fontWeight="700"
+              bg="var(--color-primary, #065F68)"
               color="white"
-              boxShadow="0 14px 28px rgba(37, 99, 235, 0.24)"
-              _hover={{ bg:"brand.600" }}
+              boxShadow="0 4px 14px rgba(6, 95, 104, 0.3)"
+              _hover={{ bg: "var(--color-primary-hover, #055159)" }}
               _active={{ transform: "scale(0.98)" }}
               onClick={() => onConfirmInvoiceOption(true)}
               isLoading={isInvoiceBusy}

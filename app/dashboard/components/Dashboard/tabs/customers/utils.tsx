@@ -62,7 +62,17 @@ export const renderMerchantBadge = (
 };
 
 export const formatCurrency = (amount: number) => `Rs ${Number(amount || 0).toFixed(2)}`;
-export const formatDateTime = (value?: string) => (value ? new Date(value).toLocaleString() : "-");
+export const formatDateTime = (value?: string) =>
+  value
+    ? new Date(value).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      })
+    : "-";
 export const formatShortId = (value?: string) => (value ? value.slice(-6) : "");
 export const formatDateOnly = (value?: string) =>
   value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-";
@@ -175,8 +185,8 @@ export const getBuyerBalanceMeta = (
     return {
       state,
       amount: 0,
-      color: cMuted,
-      helper: "—",
+      color: "#10B981",
+      helper: "No dues",
       listLabel: "Settled",
       detailLabel: "Account settled",
     };

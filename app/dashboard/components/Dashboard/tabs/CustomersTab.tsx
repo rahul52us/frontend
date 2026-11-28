@@ -138,6 +138,7 @@ const CustomersTab: React.FC = observer(() => {
   const [selectedBuyer, setSelectedBuyer] = useState<BuyerProfile | null>(null);
   const [selectedLedgerEntry, setSelectedLedgerEntry] = useState<BuyerLedgerEntry | null>(null);
   const [paymentContextEntry, setPaymentContextEntry] = useState<BuyerLedgerEntry | null>(null);
+  const [paymentContextLoading, setPaymentContextLoading] = useState(false);
   const [selectedSaleRecord, setSelectedSaleRecord] = useState<BuyerSaleRecord | null>(null);
   const [saleRecordDetails, setSaleRecordDetails] = useState<BuyerSaleRecordDetails | null>(null);
   const [saleDetailsLoading, setSaleDetailsLoading] = useState(false);
@@ -1318,13 +1319,36 @@ const CustomersTab: React.FC = observer(() => {
       const payload: any = {
         entryType: "payment",
         amount: parsedAmount,
+        paymentMode: ledgerFormValues.paymentMode || "cash",
+        paymentDetails:
+          ledgerFormValues.paymentMode === "upi"
+            ? { upiId: ledgerFormValues.upiId?.trim() || undefined, transactionRef: ledgerFormValues.transactionRef?.trim() || undefined }
+            : ledgerFormValues.paymentMode === "bank"
+            ? { bankName: ledgerFormValues.bankName?.trim() || undefined, transactionRef: ledgerFormValues.transactionRef?.trim() || undefined }
+            : ledgerFormValues.paymentMode === "cheque"
+            ? { chequeNumber: ledgerFormValues.chequeNumber?.trim() || undefined, chequeDate: ledgerFormValues.chequeDate ? new Date(ledgerFormValues.chequeDate).toISOString() : undefined }
+            : ledgerFormValues.paymentMode === "other" && ledgerFormValues.transactionRef?.trim()
+            ? { transactionRef: ledgerFormValues.transactionRef.trim() }
+            : undefined,
         referenceType: ledgerFormValues.referenceType || undefined,
         referenceId: ledgerFormValues.referenceId.trim() || undefined,
         linkedLedgerEntryId: ledgerFormValues.linkedLedgerEntryId.trim() || undefined,
         linkedSaleRecordId: ledgerFormValues.linkedSaleRecordId.trim() || undefined,
         notes: ledgerFormValues.notes.trim() || undefined,
         entryDate: ledgerFormValues.entryDate
-          ? new Date(ledgerFormValues.entryDate).toISOString()
+          ? (() => {
+              const [y, m, d] = ledgerFormValues.entryDate.split("-").map(Number);
+              const now = new Date();
+              // Preserve current time when saving on same day, or set to local noon
+              const isToday =
+                y === now.getFullYear() &&
+                m === now.getMonth() + 1 &&
+                d === now.getDate();
+              const dateObj = isToday
+                ? now
+                : new Date(y, m - 1, d, 12, 0, 0);
+              return dateObj.toISOString();
+            })()
           : undefined,
       };
 
@@ -1349,7 +1373,7 @@ const CustomersTab: React.FC = observer(() => {
         description: error?.message || "Please try again.",
         status: "error",
         duration: 3000,
-        isClosable: true,
+        isClosable: true
       });
     } finally {
       setLedgerSubmitting(false);
@@ -1481,7 +1505,20 @@ const CustomersTab: React.FC = observer(() => {
     setSaleSubmitting(true);
     try {
       await buyerStore.createBuyerSaleRecord(selectedLedgerBuyer._id, {
-        saleDate: saleFormValues.saleDate ? new Date(saleFormValues.saleDate).toISOString() : undefined,
+        saleDate: saleFormValues.saleDate
+          ? (() => {
+              const [y, m, d] = saleFormValues.saleDate.split("-").map(Number);
+              const now = new Date();
+              const isToday =
+                y === now.getFullYear() &&
+                m === now.getMonth() + 1 &&
+                d === now.getDate();
+              const dateObj = isToday
+                ? now
+                : new Date(y, m - 1, d, 12, 0, 0);
+              return dateObj.toISOString();
+            })()
+          : undefined,
         notes: saleFormValues.notes.trim() || undefined,
         postToLedger: true,
         source: "manual",
@@ -1517,21 +1554,22 @@ const CustomersTab: React.FC = observer(() => {
     onReverseOpen();
   };
 
-  const openPayModal = (entry: BuyerLedgerEntry) => {
+  const openPayModal = async (entry: BuyerLedgerEntry) => {
     const linkedSaleRecordId =
       entry.linkedSaleRecordId ||
       (entry.referenceType === "saleRecord" ? entry.referenceId || "" : "");
-    const remainingDue = getLinkedSaleRemainingDue(entry);
-    const suggestedPaymentAmount =
-      remainingDue !== null && remainingDue > 0
-        ? remainingDue
-        : Number(entry.amount || 0);
+
+    // 1. Initial immediate setup from what we have
+    let initialRemaining = getLinkedSaleRemainingDue(entry);
+    const fallbackAmount = Number(entry.amount || 0);
 
     setPaymentContextEntry(entry);
     setLedgerFormValues({
+      ...getDefaultLedgerFormValues(),
       entryType: "payment",
-      amount: String(suggestedPaymentAmount),
+      amount: String(initialRemaining !== null && initialRemaining > 0 ? initialRemaining : fallbackAmount),
       direction: "credit",
+      paymentMode: "cash",
       referenceType: entry.referenceType || "manual",
       referenceId: entry.referenceId || entry._id || "",
       linkedLedgerEntryId: entry._id || "",
@@ -1542,6 +1580,32 @@ const CustomersTab: React.FC = observer(() => {
         : `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ledger entry ${formatShortId(entry._id)}`,
     });
     onLedgerEntryOpen();
+
+    // 2. Fetch on-demand accurate remainingDue from backend for this specific bill (0 latency O(1))
+    if (linkedSaleRecordId && selectedLedgerBuyer?._id) {
+      setPaymentContextLoading(true);
+      try {
+        const res = await buyerStore.getBuyerSaleRecordDetails(selectedLedgerBuyer._id, linkedSaleRecordId);
+        const billSummary = res?.data?.summary;
+        if (billSummary) {
+          const accurateDue = Number(billSummary.remainingDue);
+          const accurateRemaining = Number.isFinite(accurateDue) ? accurateDue : 0;
+          setPaymentContextEntry((prev) =>
+            prev ? { ...prev, linkedSaleSummary: billSummary } : prev
+          );
+          setLedgerFormValues((prev) => ({
+            ...prev,
+            amount: String(accurateRemaining),
+          }));
+        }
+      } catch (e) {
+        // Fallback to entry amount silently if network fails
+      } finally {
+        setPaymentContextLoading(false);
+      }
+    } else {
+      setPaymentContextLoading(false);
+    }
   };
 
   const confirmReverse = async () => {
@@ -1831,6 +1895,7 @@ const CustomersTab: React.FC = observer(() => {
         onSubmit={handleCreateLedgerEntry}
         selectedPartyType={selectedPartyType}
         onOpenSaleDetailsFromEntry={openSaleDetailsFromLedgerEntry}
+        contextLoading={paymentContextLoading}
       />
 
       {/* Sale Record Modal */}

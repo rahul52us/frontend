@@ -20,6 +20,15 @@ export type BuyerProfile = {
 export type LedgerEntryType = "sale" | "payment" | "adjustment";
 export type LedgerDirection = "debit" | "credit";
 export type LedgerReferenceType = "order" | "manual" | "refund" | "import" | "saleRecord";
+export type PaymentMode = "cash" | "upi" | "bank" | "cheque" | "other";
+
+export type PaymentDetails = {
+  upiId?: string;
+  transactionRef?: string;
+  bankName?: string;
+  chequeNumber?: string;
+  chequeDate?: string;
+};
 
 export type BuyerSaleRecordStatus = "draft" | "posted" | "void";
 
@@ -38,6 +47,8 @@ export type BuyerLedgerEntry = {
   entryType: LedgerEntryType;
   amount: number;
   direction: LedgerDirection;
+  paymentMode?: PaymentMode;
+  paymentDetails?: PaymentDetails;
   referenceType?: LedgerReferenceType;
   referenceId?: string;
   linkedLedgerEntryId?: string;
@@ -173,6 +184,12 @@ export const getDefaultLedgerFormValues = () => ({
   entryType: "payment" as LedgerEntryType,
   amount: "",
   direction: "credit" as LedgerDirection,
+  paymentMode: "cash" as PaymentMode,
+  upiId: "",
+  transactionRef: "",
+  bankName: "",
+  chequeNumber: "",
+  chequeDate: "",
   referenceType: "manual" as LedgerReferenceType,
   referenceId: "",
   linkedLedgerEntryId: "",

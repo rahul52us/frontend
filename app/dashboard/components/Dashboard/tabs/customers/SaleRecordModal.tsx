@@ -12,13 +12,6 @@ import {
   Icon,
   IconButton,
   Input,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-  ModalOverlay,
   SimpleGrid,
   Spinner,
   Text,
@@ -28,6 +21,7 @@ import {
 import React from "react";
 import { FiCheckCircle, FiPlus, FiTrash2 } from "react-icons/fi";
 import BottomSheetDrawer from "../../../../../component/common/Drawer/BottomSheetDrawer";
+import CustomDrawer from "../../../../../component/common/Drawer/CustomDrawer";
 import { useCustomerTheme } from "./theme";
 import {
   InventoryProductSuggestion,
@@ -431,33 +425,24 @@ export const SaleRecordModal: React.FC<SaleRecordModalProps> = ({
   }
 
   return (
-    <Modal
+    <CustomDrawer
       isOpen={isOpen}
       onClose={onClose}
-      isCentered
-      size="4xl"
-      scrollBehavior="inside"
-    >
-      <ModalOverlay backdropFilter="blur(4px)" />
-      <ModalContent borderRadius="2xl">
-        <ModalHeader pb={2}>
-          <Heading as="h2" fontSize="lg" fontWeight="800" color={cText}>
-            {modalTitle}
-          </Heading>
-          <Text fontSize="sm" fontWeight="500" color={cTextMuted} mt={0.5}>
-            {isSelectedSupplier
-              ? "Add the items you purchased from this supplier"
-              : "Add the items sold to this customer"}
-          </Text>
-        </ModalHeader>
-        <ModalCloseButton top={4} borderRadius="full" />
-        <ModalBody pt={2}>{renderSaleRecordFormFields()}</ModalBody>
-        <ModalFooter
-          justifyContent="space-between"
-          borderTop="1px solid"
-          borderColor={cBorder}
-          mt={2}
-        >
+      title={modalTitle}
+      subtitle={
+        isSelectedSupplier
+          ? "Add the items you purchased from this supplier"
+          : "Add the items sold to this customer"
+      }
+      size="lg"
+      showDivider={true}
+      bodyProps={{
+        px: { base: 3, md: 5 },
+        py: 4,
+        pb: 8,
+      }}
+      footer={
+        <Flex w="full" align="center" justify="space-between" gap={3}>
           {totalBlock}
           <HStack spacing={3}>
             <Button variant="ghost" onClick={onClose}>
@@ -473,9 +458,11 @@ export const SaleRecordModal: React.FC<SaleRecordModalProps> = ({
               Save {selectedTransactionSingularLabel} Record
             </Button>
           </HStack>
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+        </Flex>
+      }
+    >
+      {renderSaleRecordFormFields()}
+    </CustomDrawer>
   );
 };
 

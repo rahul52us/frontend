@@ -38,6 +38,7 @@ import {
   canPayEntry,
   formatCurrency,
   formatDateOnly,
+  formatDateTime,
   formatSignedAmount,
   getBuyerActionPhone,
   getBuyerAvatarHue,
@@ -144,17 +145,14 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
       : [];
 
   const accentBg = isDarkMode
-    ? `hsla(${avatarHue}, 72%, 56%, 0.18)`
-    : `hsl(${avatarHue}, 60%, 92%)`;
+    ? "rgba(6, 95, 104, 0.22)"
+    : "var(--color-primary-light, #e6f4f5)";
   const accentColor = isDarkMode
-    ? `hsl(${avatarHue}, 88%, 78%)`
-    : `hsl(${avatarHue}, 70%, 28%)`;
-  const accentMid = isDarkMode
-    ? `hsla(${avatarHue}, 72%, 56%, 0.12)`
-    : `hsl(${avatarHue}, 55%, 96%)`;
+    ? "var(--color-primary-light, #a7f3d0)"
+    : "var(--color-primary, #065F68)";
   const headerGradient = isDarkMode
-    ? `linear-gradient(160deg, ${accentMid} 0%, ${cSurface} 70%)`
-    : `linear-gradient(160deg, ${accentMid} 0%, white 70%)`;
+    ? "linear-gradient(180deg, rgba(6, 95, 104, 0.12) 0%, rgba(11, 17, 32, 0.98) 100%)"
+    : "linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%)";
 
   return (
     <MotionBox
@@ -173,38 +171,46 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
       {/* ── HERO HEADER ────────────────────────────────── */}
       <Box
         bg={headerGradient}
-        px={{ base: 3, md: 6 }}
-        pt={3}
-        pb={3}
+        px={{ base: 3.5, md: 6 }}
+        pt={{ base: "calc(10px + var(--safe-area-top, env(safe-area-inset-top, 0px)))", md: 4 }}
+        pb={3.5}
         borderBottom="1px solid"
         borderColor={cBorder}
       >
         {/* Back · avatar · identity · delete (single compact row) */}
-        <Flex align="center" gap={2.5}>
+        <Flex align="center" gap={3}>
           <IconButton
             aria-label={`Back to ${partyPluralLabel}`}
             icon={<ArrowBackIcon boxSize={4} />}
             onClick={onBack}
             size="sm"
             variant="ghost"
-            borderRadius="full"
+            h="36px"
+            w="36px"
+            minW="36px"
+            borderRadius="12px"
             color={cTextMuted}
+            bg="var(--merchant-surface-alt, #F1F5F9)"
+            border="1px solid"
+            borderColor={cBorder}
             flexShrink={0}
-            _hover={{ bg: cIconButtonHover }}
+            _hover={{ bg: cIconButtonHover, color: cText }}
           />
 
           <Box position="relative" flexShrink={0}>
             <Flex
-              h={{ base: "46px", md: "56px" }}
-              w={{ base: "46px", md: "56px" }}
+              h={{ base: "46px", md: "52px" }}
+              w={{ base: "46px", md: "52px" }}
               borderRadius="14px"
               align="center"
               justify="center"
               fontWeight="800"
-              fontSize={{ base: "lg", md: "xl" }}
-              bg={accentBg}
-              color={accentColor}
-              boxShadow={`0 2px 12px ${accentBg}`}
+              fontSize={{ base: "md", md: "lg" }}
+              bg="var(--color-primary-light, #e6f4f5)"
+              color="var(--color-primary, #065F68)"
+              border="1.5px solid"
+              borderColor="var(--color-primary-border, rgba(6, 95, 104, 0.25))"
+              boxShadow="0 2px 10px rgba(6, 95, 104, 0.12)"
               letterSpacing="-0.5px"
             >
               {getBuyerInitials(selectedLedgerBuyer)}
@@ -231,13 +237,14 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
             <Heading
               color={cText}
               fontSize={{ base: "md", md: "lg" }}
-              fontWeight="700"
+              fontWeight="800"
               lineHeight="1.2"
+              letterSpacing="-0.01em"
               noOfLines={1}
             >
               {selectedBuyerName}
             </Heading>
-            <Text color={cTextSoft} fontSize="xs" mt={0.5} noOfLines={1}>
+            <Text color={cTextSoft} fontSize="xs" mt={0.5} noOfLines={1} fontWeight="500">
               {getBuyerPrimaryContact(selectedLedgerBuyer)}
             </Text>
             {tagList.length > 0 && (
@@ -248,10 +255,12 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                     px={2}
                     py="2px"
                     borderRadius="6px"
-                    bg={accentBg}
-                    color={accentColor}
+                    bg="var(--merchant-surface-alt, #F1F5F9)"
+                    color="var(--color-primary, #065F68)"
+                    border="1px solid"
+                    borderColor="var(--merchant-border-strong, #E2E8F0)"
                     textTransform="none"
-                    fontWeight="600"
+                    fontWeight="700"
                     fontSize="10px"
                     letterSpacing="0"
                   >
@@ -268,8 +277,16 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
             onClick={() => onDeleteBuyer(selectedLedgerBuyer)}
             size="sm"
             variant="ghost"
-            colorScheme="red"
-            borderRadius="full"
+            h="36px"
+            w="36px"
+            minW="36px"
+            borderRadius="12px"
+            color="red.500"
+            bg="red.50"
+            border="1px solid"
+            borderColor="red.100"
+            _hover={{ bg: "red.100", transform: "scale(1.05)" }}
+            _active={{ transform: "scale(0.95)" }}
             flexShrink={0}
           />
         </Flex>
@@ -280,9 +297,9 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
           bg={cSurfaceElevated}
           border="1px solid"
           borderColor={cBorder}
-          borderRadius="16px"
-          p={3}
-          boxShadow={cCardShadow}
+          borderRadius="18px"
+          p={3.5}
+          boxShadow="0 4px 16px rgba(0, 0, 0, 0.06)"
         >
           <Flex align="center" justify="space-between" gap={3}>
             <Box minW={0}>
@@ -312,10 +329,10 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
               <Text
                 mt={1}
                 fontSize={{ base: "xl", md: "2xl" }}
-                fontWeight="800"
+                fontWeight="900"
                 color={
                   balanceMeta.state === "settled"
-                    ? cTextSoft
+                    ? "var(--color-primary, #065F68)"
                     : balanceMeta.state === "receivable"
                       ? "green.600"
                       : "red.500"
@@ -330,28 +347,28 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
               </Text>
             </Box>
 
-            <HStack spacing={1.5} flexShrink={0}>
+            <HStack spacing={2} flexShrink={0}>
               {[
                 {
                   label: "Call",
                   icon: <FiPhone size={15} />,
                   href: phone ? `tel:${phone}` : "",
                   disabled: !phone,
-                  color: "blue.500",
+                  color: "#0284c7",
                 },
                 {
                   label: "WhatsApp",
-                  icon: <FaWhatsapp size={15} />,
+                  icon: <FaWhatsapp size={16} />,
                   href: whatsappHref,
                   disabled: !whatsappHref,
-                  color: "green.500",
+                  color: "#16a34a",
                 },
                 {
                   label: "Email",
                   icon: <FiMail size={15} />,
                   href: email ? `mailto:${email}` : "",
                   disabled: !email,
-                  color: "purple.500",
+                  color: "#7c3aed",
                 },
               ].map(({ label, icon, href, disabled, color }) => (
                 <IconButton
@@ -362,13 +379,13 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                   isDisabled={disabled}
                   size="sm"
                   variant="ghost"
-                  h="36px"
-                  w="36px"
-                  minW="36px"
-                  borderRadius="10px"
-                  bg={cIconButtonMutedBg}
+                  h="38px"
+                  w="38px"
+                  minW="38px"
+                  borderRadius="12px"
+                  bg="var(--merchant-surface-alt, #F8FAFC)"
                   color={disabled ? cTextSoft : color}
-                  _hover={{ bg: cBadgeBg }}
+                  _hover={{ bg: "var(--merchant-surface-soft, #F1F5F9)" }}
                   _active={{ transform: "scale(0.94)" }}
                   border="1px solid"
                   borderColor={cBorder}
@@ -514,7 +531,8 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                       const linkedSaleRecordId = getLinkedSaleRecordIdFromEntry(entry);
                       const isDebit = entry.direction === "debit";
                       const isReversed = entry.status === "reversed";
-                      const hasLinkedSaleSummary = Boolean(entry.linkedSaleSummary);
+                      const isSaleEntry = entry.entryType === "sale";
+                      const hasLinkedSaleSummary = isSaleEntry && Boolean(entry.linkedSaleSummary);
                       const remainingTone = isEntryFullySettled(entry)
                         ? dashboardPalette.success
                         : cAccentStrong;
@@ -526,7 +544,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                           : 0;
                       const showActions =
                         !isReversed &&
-                        (linkedSaleRecordId ||
+                        ((isSaleEntry && linkedSaleRecordId) ||
                           canDownloadLedgerInvoice(entry, partyType) ||
                           canPayEntry(entry));
 
@@ -583,11 +601,30 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                   >
                                     {title}
                                   </Text>
-                                  <Text mt={0.5} fontSize="11px" color={cTextSoft} noOfLines={1}>
-                                    {getLedgerEntryTypeLabel(entry.entryType, partyType)}
-                                    {" · "}
-                                    {formatDateOnly(entry.entryDate || entry.createdAt)}
-                                  </Text>
+                                  <HStack mt={0.5} spacing={1.5} wrap="wrap">
+                                    <Text fontSize="11px" color={cTextSoft}>
+                                      {getLedgerEntryTypeLabel(entry.entryType, partyType)}
+                                    </Text>
+                                    {entry.paymentMode && (
+                                      <Badge
+                                        size="xs"
+                                        borderRadius="md"
+                                        textTransform="uppercase"
+                                        fontSize="9px"
+                                        px={1.5}
+                                        py={0.2}
+                                        bg={entry.paymentMode === "upi" ? "purple.50" : entry.paymentMode === "cash" ? "green.50" : "blue.50"}
+                                        color={entry.paymentMode === "upi" ? "purple.700" : entry.paymentMode === "cash" ? "green.700" : "blue.700"}
+                                        border="1px solid"
+                                        borderColor={entry.paymentMode === "upi" ? "purple.200" : entry.paymentMode === "cash" ? "green.200" : "blue.200"}
+                                      >
+                                        {entry.paymentMode}
+                                      </Badge>
+                                    )}
+                                    <Text fontSize="11px" color={cTextSoft}>
+                                      {"·"} {formatDateTime(entry.entryDate || entry.createdAt)}
+                                    </Text>
+                                  </HStack>
                                 </Box>
 
                                 <Box textAlign="right" flexShrink={0}>
@@ -674,7 +711,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                   borderTop="1px solid"
                                   borderColor={cBorder}
                                 >
-                                  {linkedSaleRecordId && (
+                                  {isSaleEntry && linkedSaleRecordId && (
                                     <Button
                                       size="xs"
                                       variant="outline"

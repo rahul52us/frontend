@@ -226,18 +226,25 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
       {/* ----------------- Filter Tabs & Search Controls Row ----------------- */}
       <Flex
         justify="space-between"
-        align="center"
+        align={{ base: "stretch", lg: "center" }}
         direction={{ base: "column", lg: "row" }}
         gap={3}
         mb={5}
-        flexWrap="wrap"
+        w="100%"
       >
         {/* Left: Party Type Switcher Tabs (Customers vs Suppliers) + Balance Filters */}
-        <HStack spacing={3} flexWrap="wrap">
+        <Flex
+          direction={{ base: "column", sm: "row" }}
+          align={{ base: "stretch", sm: "center" }}
+          gap={2.5}
+          flexWrap="wrap"
+          w={{ base: "100%", lg: "auto" }}
+        >
           <Tabs
             variant="unstyled"
             index={normalizedActivePartyType === "customer" ? 0 : 1}
             onChange={(index) => setActivePartyType(index === 0 ? "customer" : "supplier")}
+            w={{ base: "100%", sm: "auto" }}
           >
             <TabList
               bg="var(--merchant-surface-alt)"
@@ -245,8 +252,9 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
               borderColor="var(--merchant-border-strong)"
               borderRadius="14px"
               p={1}
-              display="inline-flex"
+              display="flex"
               alignItems="center"
+              w={{ base: "100%", sm: "auto" }}
             >
               {[
                 { label: "Customers", value: "customer" },
@@ -256,7 +264,8 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
                 return (
                   <Tab
                     key={tab.value}
-                    px={3.5}
+                    flex={{ base: 1, sm: "initial" }}
+                    px={4}
                     py={1.5}
                     borderRadius="10px"
                     fontSize="xs"
@@ -271,7 +280,7 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
                     _selected={{
                       color: "white",
                       bg: "var(--color-primary, #065F68)",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.25)",
+                      boxShadow: "0 2px 8px rgba(6, 95, 104, 0.35)",
                     }}
                   >
                     {tab.label}
@@ -282,25 +291,34 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
           </Tabs>
 
           {/* Balance Filter Chips */}
-          <HStack spacing={1.5} overflowX="auto" py={0.5}>
+          <HStack
+            spacing={1.5}
+            overflowX="auto"
+            py={0.5}
+            w={{ base: "100%", sm: "auto" }}
+            sx={{
+              scrollbarWidth: "none",
+              "&::-webkit-scrollbar": { display: "none" },
+            }}
+          >
             {buyerFilterOptions.map((filterOption) => {
               const isActive = balanceFilter === filterOption.key;
               return (
                 <Button
                   key={filterOption.key}
                   size="sm"
-                  h="36px"
-                  px={3}
+                  h="34px"
+                  px={3.5}
                   borderRadius="10px"
                   flexShrink={0}
-                  bg={isActive ? "var(--color-primary, #065F68)" : "transparent"}
+                  bg={isActive ? "var(--color-primary, #065F68)" : "var(--merchant-surface-alt)"}
                   color={isActive ? "white" : "var(--merchant-text-muted)"}
                   border="1px solid"
                   borderColor={isActive ? "var(--color-primary, #065F68)" : "var(--merchant-border-strong)"}
                   fontSize="xs"
                   fontWeight="600"
                   _hover={{
-                    bg: isActive ? "var(--color-primary-hover, #044249)" : "var(--merchant-surface-alt)",
+                    bg: isActive ? "var(--color-primary-hover, #044249)" : "var(--merchant-surface)",
                     color: isActive ? "white" : "var(--merchant-text)",
                   }}
                   _active={{ transform: "scale(0.98)" }}
@@ -311,7 +329,7 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
               );
             })}
           </HStack>
-        </HStack>
+        </Flex>
 
         {/* Right: Search Input matching Shops / Products / Users */}
         <InputGroup size="sm" maxW={{ base: "100%", lg: "340px" }} w="100%">
@@ -432,47 +450,46 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
                   bg="var(--merchant-surface)"
                   border="1px solid"
                   borderColor="var(--merchant-border)"
-                  borderRadius="20px"
-                  px={{ base: 3.5, md: 4.5 }}
-                  py={{ base: 3.5, md: 4 }}
-                  boxShadow="sm"
-                  transition="all 0.2s ease"
+                  borderRadius="16px"
+                  p={{ base: 3.5, md: 4 }}
+                  boxShadow="0 1px 3px rgba(0, 0, 0, 0.05)"
+                  transition="all 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
                   _hover={{
                     transform: "translateY(-2px)",
                     borderColor: "var(--color-primary, #065F68)",
-                    boxShadow: "0 6px 18px rgba(0, 0, 0, 0.08)",
+                    boxShadow: "0 8px 20px rgba(6, 95, 104, 0.08)",
                   }}
                   _active={{ transform: "scale(0.99)" }}
                   onClick={() => onSelectBuyer(buyer)}
                 >
-                  <Flex align="center" gap={3}>
-                    <Box position="relative">
+                  <Flex align="center" gap={{ base: 3, md: 3.5 }}>
+                    {/* Avatar */}
+                    <Box position="relative" flexShrink={0}>
                       <Flex
-                        h={{ base: "38px", md: "46px" }}
-                        w={{ base: "38px", md: "46px" }}
-                        borderRadius="full"
+                        h={{ base: "44px", md: "48px" }}
+                        w={{ base: "44px", md: "48px" }}
+                        borderRadius="14px"
                         align="center"
                         justify="center"
                         color="white"
                         fontWeight="700"
-                        fontSize={{ base: "sm", md: "md" }}
-                        bg="var(--color-primary, #065F68)"
-                        boxShadow="0 4px 12px rgba(6, 95, 104, 0.25)"
-                        flexShrink={0}
+                        fontSize={{ base: "sm", md: "15px" }}
+                        bg="linear-gradient(135deg, var(--color-primary, #065F68) 0%, #0d7f8a 100%)"
+                        boxShadow="0 3px 10px rgba(6, 95, 104, 0.2)"
                       >
                         {getBuyerInitials(buyer)}
                       </Flex>
                       {buyer.isBlocked ? (
                         <Circle
                           position="absolute"
-                          bottom="-1px"
-                          right="-1px"
-                          size="18px"
+                          bottom="-2px"
+                          right="-2px"
+                          size="16px"
                           bg={cDanger}
                           color="white"
                           border="2px solid"
                           borderColor={cSurface}
-                          fontSize="10px"
+                          fontSize="9px"
                           fontWeight="900"
                         >
                           !
@@ -480,42 +497,83 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
                       ) : null}
                     </Box>
 
+                    {/* Info */}
                     <Box flex="1" minW={0}>
-                      <Text fontSize={{ base: "sm", md: "md" }} fontWeight="700" color="var(--merchant-text)" noOfLines={1}>
+                      <Text
+                        fontSize={{ base: "sm", md: "15px" }}
+                        fontWeight="700"
+                        color="var(--merchant-text)"
+                        noOfLines={1}
+                        letterSpacing="-0.01em"
+                      >
                         {getBuyerDisplayName(buyer)}
                       </Text>
-                      <Text mt={0.5} fontSize="xs" color="var(--merchant-text-muted)" noOfLines={1}>
+                      <Text
+                        mt={0.5}
+                        fontSize="xs"
+                        fontWeight="500"
+                        color="var(--merchant-text-muted)"
+                        noOfLines={1}
+                      >
                         {getBuyerPrimaryContact(buyer)}
                       </Text>
-                      <Flex mt={1.5} gap={1.5} flexWrap="wrap">
-                        {tagList.map((tag) => (
-                          <Badge
-                            key={`${buyer._id}-${tag}`}
-                            px={2}
-                            py={0.5}
-                            borderRadius="full"
-                            bg="var(--merchant-surface-alt)"
-                            border="1px solid"
-                            borderColor="var(--merchant-border-strong)"
-                            color="var(--merchant-text-muted)"
-                            textTransform="none"
-                            fontSize="10px"
-                            fontWeight="600"
-                          >
-                            {tag}
-                          </Badge>
-                        ))}
-                      </Flex>
+                      {tagList.length > 0 ? (
+                        <Flex mt={2} gap={1.5} flexWrap="wrap">
+                          {tagList.map((tag) => (
+                            <Badge
+                              key={`${buyer._id}-${tag}`}
+                              px={2}
+                              py={0.5}
+                              borderRadius="6px"
+                              bg="var(--merchant-surface-alt)"
+                              border="1px solid"
+                              borderColor="var(--merchant-border-strong)"
+                              color="var(--merchant-text-muted)"
+                              textTransform="none"
+                              fontSize="11px"
+                              fontWeight="500"
+                            >
+                              {tag}
+                            </Badge>
+                          ))}
+                        </Flex>
+                      ) : null}
                     </Box>
 
-                    <VStack align="end" spacing={0.5} flexShrink={0}>
-                      <Text fontSize="sm" fontWeight="800" color={balanceMeta.color} textAlign="right">
-                        {balanceMeta.state === "settled" ? "Settled" : formatCurrency(balanceMeta.amount)}
-                      </Text>
-                      <Text fontSize="10px" color="var(--merchant-text-muted)">
-                        {balanceMeta.helper}
-                      </Text>
-                      <Icon as={FiChevronRight} boxSize={4} color="var(--merchant-text-muted)" mt={1} />
+                    {/* Balance & Status badge */}
+                    <VStack align="end" spacing={1} flexShrink={0} pl={1}>
+                      {balanceMeta.state === "settled" ? (
+                        <Badge
+                          px={2.5}
+                          py={1}
+                          borderRadius="8px"
+                          bg="green.50"
+                          color="green.700"
+                          border="1px solid"
+                          borderColor="green.200"
+                          fontSize="xs"
+                          fontWeight="700"
+                          textTransform="none"
+                        >
+                          Settled
+                        </Badge>
+                      ) : (
+                        <VStack align="end" spacing={0}>
+                          <Text
+                            fontSize={{ base: "sm", md: "15px" }}
+                            fontWeight="800"
+                            color={balanceMeta.color}
+                            textAlign="right"
+                            letterSpacing="-0.01em"
+                          >
+                            {formatCurrency(balanceMeta.amount)}
+                          </Text>
+                          <Text fontSize="11px" fontWeight="500" color="var(--merchant-text-muted)">
+                            {balanceMeta.helper}
+                          </Text>
+                        </VStack>
+                      )}
+                      <Icon as={FiChevronRight} boxSize={4} color="gray.400" mt={0.5} />
                     </VStack>
                   </Flex>
                 </Box>
