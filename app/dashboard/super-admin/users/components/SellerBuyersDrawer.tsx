@@ -195,8 +195,9 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
       metaData: {
         component: (row: any) => {
           const customerName =
-            row.buyerProfile?.displayName ||
             row.name ||
+            row.displayName ||
+            row.buyerProfile?.displayName ||
             row.user?.name ||
             "Customer";
           return (
@@ -228,7 +229,7 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
       type: "component",
       metaData: {
         component: (row: any) => {
-          const phone = row.phone || row.user?.phone || row.buyerProfile?.altPhone || "—";
+          const phone = row.phone && row.phone !== "—" ? row.phone : row.user?.phone || row.altPhone || row.buyerProfile?.altPhone || "—";
           return (
             <VStack align="start" spacing={0.5}>
               <HStack spacing={1.5}>
@@ -248,23 +249,22 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
       },
     },
     {
-      headerName: "Customer Code",
-      key: "companyCode",
+      headerName: "Outstanding Balance",
+      key: "outstandingBalance",
       type: "component",
       metaData: {
-        component: (row: any) => (
-          <Badge
-            colorScheme="cyan"
-            variant="subtle"
-            borderRadius="md"
-            px={2}
-            py={0.5}
-            fontSize="xs"
-            fontWeight={600}
-          >
-            {row.companyCode || "—"}
-          </Badge>
-        ),
+        component: (row: any) => {
+          const balance = Number(row.outstandingBalance || 0);
+          return (
+            <Text
+              fontSize="xs"
+              fontWeight={700}
+              color={balance > 0 ? "red.500" : "green.600"}
+            >
+              ₹{balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+            </Text>
+          );
+        },
       },
     },
     {

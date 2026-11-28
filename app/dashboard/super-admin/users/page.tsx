@@ -16,9 +16,6 @@ import {
   Select,
   SimpleGrid,
   Skeleton,
-  Tab,
-  TabList,
-  Tabs,
   Text,
   Tooltip,
   useToast,
@@ -36,12 +33,14 @@ import {
   FiPhone,
   FiRefreshCw,
   FiSearch,
+  FiShield,
   FiShoppingBag,
   FiUserCheck,
   FiUsers,
   FiX,
   FiXCircle,
 } from "react-icons/fi";
+import { dashboardPalette } from "../../../layouts/dashboardLayout/dashboardPalette";
 import CustomTable from "../../../component/config/component/CustomTable/CustomTable";
 import {
   getMerchantTableProps,
@@ -53,11 +52,12 @@ import {
 } from "../../components/common/merchantDashboardUI";
 import SellerBuyersDrawer, { SellerUserData } from "./components/SellerBuyersDrawer";
 
-const USER_TYPE_TABS = [
-  { label: "All Users", value: "all" },
-  { label: "Buyers / Customers", value: "buyer" },
-  { label: "Sellers", value: "seller" },
-  { label: "Admins", value: "admin" },
+const CATEGORY_OPTIONS = [
+  { label: "Sellers (Shop Owners)", value: "seller" },
+  { label: "Customers (Parties)", value: "customer" },
+  { label: "Suppliers (Parties)", value: "supplier" },
+  { label: "App Users (All Registered)", value: "app_user" },
+  { label: "System Admins", value: "admin" },
 ] as const;
 
 const SuperAdminUsersPage = observer(() => {
@@ -66,7 +66,7 @@ const SuperAdminUsersPage = observer(() => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [userType, setUserType] = useState("all");
+  const [userType, setUserType] = useState("seller");
   const [activeFilter, setActiveFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -75,12 +75,14 @@ const SuperAdminUsersPage = observer(() => {
   const [endDate, setEndDate] = useState("");
   const [exporting, setExporting] = useState(false);
 
-  // Quick stats
+  // Independent Quick stats (Fetched once, completely independent of table filter)
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeUsers: 0,
     sellerUsers: 0,
-    buyerUsers: 0,
+    customerUsers: 0,
+    supplierUsers: 0,
+    appUsers: 0,
   });
 
   // Drawer modal state for seller buyers
@@ -180,7 +182,7 @@ const SuperAdminUsersPage = observer(() => {
     }
   }, [debouncedSearch, userType, activeFilter, startDate, endDate, toast]);
 
-  // Fetch dedicated user stats directly
+  // Fetch dedicated user stats directly (independent of table filters)
   const fetchStats = useCallback(async () => {
     try {
       const { data } = await axios.get("/user/admin/stats");
@@ -189,7 +191,9 @@ const SuperAdminUsersPage = observer(() => {
           totalUsers: data.data.totalUsers || 0,
           activeUsers: data.data.activeUsers || 0,
           sellerUsers: data.data.sellerUsers || 0,
-          buyerUsers: data.data.buyerUsers || 0,
+          customerUsers: data.data.customerUsers || 0,
+          supplierUsers: data.data.supplierUsers || 0,
+          appUsers: data.data.appUsers || 0,
         });
       }
     } catch {
@@ -233,11 +237,11 @@ const SuperAdminUsersPage = observer(() => {
     fetchUsers(currentPage);
   }, [fetchUsers, currentPage]);
 
-  // Memoized columns definition so CustomTable does not trigger re-render on every state change
-  const columns: any = useMemo(
-    () => [
+  // Memoized columns definition dynamically adapting to current category
+  const columns: any = useMemo(() => {
+    const baseColumns: any[] = [
       {
-        headerName: "User Profile",
+        headerName: userType === "seller" ? "Seller / Owner" : userType === "customer" ? "Customer" : userType === "supplier" ? "Supplier" : "User Profile",
         key: "name",
         type: "component",
         metaData: {
@@ -247,12 +251,12 @@ const SuperAdminUsersPage = observer(() => {
                 size="sm"
                 name={row.name || row.phone}
                 src={row.pic}
-                bg="brand.500"
+                bg={userType === "seller" ? "brand.500" : userType === "customer" ? "teal.500" : userType === "supplier" ? "purple.500" : "blue.500"}
                 color="white"
               />
               <VStack align="start" spacing={0}>
                 <Text fontSize="sm" fontWeight={700}>
-                  {row.name || "Unnamed User"}
+                  {row.name || "Unnamed"}
                 </Text>
                 <HStack spacing={1}>
                   <Icon as={FiPhone} boxSize={3} color="gray.500" />
@@ -265,59 +269,17 @@ const SuperAdminUsersPage = observer(() => {
           ),
         },
       },
-      {
-        headerName: "Role / Type",
-        key: "type",
-        type: "component",
-        metaData: {
-          component: (row: any) => {
-            const isSeller = Boolean(row.shop || row.type === "seller");
-            const isAdmin = row.type === "superAdmin" || row.type === "admin";
-            const badgeColor = isAdmin ? "purple" : isSeller ? "blue" : "teal";
-            const roleLabel = isAdmin ? "Admin" : isSeller ? "Seller" : "Buyer / Customer";
+    ];
 
-            return (
-              <HStack spacing={2}>
-                <Badge
-                  colorScheme={badgeColor}
-                  borderRadius="full"
-                  px={2.5}
-                  py={0.5}
-                  fontSize="xs"
-                  fontWeight={700}
-                  textTransform="capitalize"
-                >
-                  {roleLabel}
-                </Badge>
-                {row.shop && (
-                  <Badge
-                    colorScheme="orange"
-                    variant="subtle"
-                    borderRadius="full"
-                    px={2}
-                    py={0.5}
-                    fontSize="10px"
-                  >
-                    Shop Owner
-                  </Badge>
-                )}
-              </HStack>
-            );
-          },
-        },
-      },
-      {
-        headerName: "Seller Shop",
+    if (userType === "seller") {
+      baseColumns.push({
+        headerName: "Registered Shop",
         key: "shop",
         type: "component",
         metaData: {
           component: (row: any) => {
             if (!row.shop) {
-              return (
-                <Text fontSize="xs" color="gray.500">
-                  No shop registered
-                </Text>
-              );
+              return <Text fontSize="xs" color="gray.500">—</Text>;
             }
             return (
               <VStack align="start" spacing={0.5}>
@@ -331,14 +293,14 @@ const SuperAdminUsersPage = observer(() => {
                   <Badge
                     fontSize="9px"
                     colorScheme={
-                      row.shop.reviewStatus === "approved"
+                      row.shop.shopStatus === "approved"
                         ? "green"
-                        : row.shop.reviewStatus === "pending"
+                        : row.shop.shopStatus === "pending"
                         ? "orange"
                         : "gray"
                     }
                   >
-                    {row.shop.reviewStatus}
+                    {row.shop.shopStatus || "active"}
                   </Badge>
                   <Text fontSize="10px" color="gray.500">
                     ({row.shop.companyCode})
@@ -348,7 +310,57 @@ const SuperAdminUsersPage = observer(() => {
             );
           },
         },
-      },
+      });
+    }
+
+    if (userType === "customer" || userType === "supplier") {
+      baseColumns.push(
+        {
+          headerName: userType === "customer" ? "Outstanding Balance" : "Pending Payable",
+          key: "outstandingBalance",
+          type: "component",
+          metaData: {
+            component: (row: any) => {
+              const balance = Number(row.outstandingBalance || 0);
+              return (
+                <Text
+                  fontSize="xs"
+                  fontWeight={800}
+                  color={balance > 0 ? (userType === "customer" ? "red.500" : "green.600") : "gray.600"}
+                >
+                  ₹{balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                </Text>
+              );
+            },
+          },
+        }
+      );
+    }
+
+    if (userType === "app_user") {
+      baseColumns.push({
+        headerName: "Onboarding",
+        key: "onboardingSource",
+        type: "component",
+        metaData: {
+          component: (row: any) => (
+            <Badge
+              colorScheme={row.onboardingSource === "seller_created" ? "orange" : "blue"}
+              variant="subtle"
+              borderRadius="full"
+              px={2.5}
+              py={0.5}
+              fontSize="10px"
+              fontWeight={700}
+            >
+              {row.onboardingSource === "seller_created" ? "Seller Added" : "Self Signup"}
+            </Badge>
+          ),
+        },
+      });
+    }
+
+    baseColumns.push(
       {
         headerName: "Status",
         key: "isActive",
@@ -389,8 +401,11 @@ const SuperAdminUsersPage = observer(() => {
             </Text>
           ),
         },
-      },
-      {
+      }
+    );
+
+    if (userType === "seller") {
+      baseColumns.push({
         headerName: "Action",
         key: "action",
         type: "component",
@@ -437,10 +452,11 @@ const SuperAdminUsersPage = observer(() => {
             );
           },
         },
-      },
-    ],
-    [handleOpenSellerBuyers]
-  );
+      });
+    }
+
+    return baseColumns;
+  }, [userType, handleOpenSellerBuyers]);
 
   const tableActions = useMemo(
     () => ({
@@ -455,11 +471,6 @@ const SuperAdminUsersPage = observer(() => {
       },
     }),
     [currentPage, totalPages]
-  );
-
-  const selectedTabIndex = useMemo(
-    () => USER_TYPE_TABS.findIndex((t) => t.value === userType),
-    [userType]
   );
 
   const tableContainerSx = useMemo(
@@ -511,35 +522,71 @@ const SuperAdminUsersPage = observer(() => {
         }
       />
 
-      {/* Metric Cards */}
-      <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3} mb={5}>
-        <MerchantStatCard
-          label="Total Users"
-          value={stats.totalUsers}
-          icon={FiUsers}
-          color="#3B82F6"
-        />
-        <MerchantStatCard
-          label="Active Users"
-          value={stats.activeUsers}
-          icon={FiUserCheck}
-          color="#10B981"
-        />
+      {/* Independent Metric Cards (Matched 100% to Common Dashboard & Shop Oversight Cards) */}
+      <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 3, md: 4 }} mb={{ base: 4, md: 6 }}>
         <MerchantStatCard
           label="Sellers"
           value={stats.sellerUsers}
+          variant="panel"
           icon={FiShoppingBag}
-          color="#F59E0B"
+          iconColor={dashboardPalette.accentStrong}
+          iconBg="rgba(59, 130, 246, 0.12)"
+          onClick={() => {
+            setUserType("seller");
+            setCurrentPage(1);
+          }}
+          boxShadow={userType === "seller" ? "0 8px 24px rgba(59, 130, 246, 0.22)" : undefined}
+          transform={userType === "seller" ? "translateY(-2px)" : undefined}
+          transition="all 0.25s ease"
         />
         <MerchantStatCard
-          label="Buyers / Customers"
-          value={stats.buyerUsers}
+          label="Customers"
+          value={stats.customerUsers}
+          variant="panel"
           icon={FiUsers}
-          color="#8B5CF6"
+          iconColor={dashboardPalette.success}
+          iconBg="rgba(70, 201, 139, 0.14)"
+          onClick={() => {
+            setUserType("customer");
+            setCurrentPage(1);
+          }}
+          boxShadow={userType === "customer" ? "0 8px 24px rgba(70, 201, 139, 0.22)" : undefined}
+          transform={userType === "customer" ? "translateY(-2px)" : undefined}
+          transition="all 0.25s ease"
+        />
+        <MerchantStatCard
+          label="Suppliers"
+          value={stats.supplierUsers}
+          variant="panel"
+          icon={FiUserCheck}
+          iconColor={dashboardPalette.warning}
+          iconBg="rgba(224, 179, 91, 0.14)"
+          onClick={() => {
+            setUserType("supplier");
+            setCurrentPage(1);
+          }}
+          boxShadow={userType === "supplier" ? "0 8px 24px rgba(224, 179, 91, 0.22)" : undefined}
+          transform={userType === "supplier" ? "translateY(-2px)" : undefined}
+          transition="all 0.25s ease"
+        />
+        <MerchantStatCard
+          label="App Users"
+          value={stats.appUsers}
+          variant="panel"
+          icon={FiShield}
+          iconColor={dashboardPalette.info}
+          iconBg="rgba(139, 92, 246, 0.14)"
+          onClick={() => {
+            setUserType("app_user");
+            setCurrentPage(1);
+          }}
+          boxShadow={userType === "app_user" ? "0 8px 24px rgba(139, 92, 246, 0.22)" : undefined}
+          transform={userType === "app_user" ? "translateY(-2px)" : undefined}
+          transition="all 0.25s ease"
         />
       </SimpleGrid>
 
-      {/* Modern Filter Tabs Row matching Shop page */}
+      {/* Filter and Search Controls Row */}
       <Flex
         justify="space-between"
         align="center"
@@ -547,75 +594,38 @@ const SuperAdminUsersPage = observer(() => {
         flexWrap="wrap"
         gap={3}
       >
-        {/* Desktop Filter Tabs */}
-        <Tabs
-          variant="unstyled"
-          index={selectedTabIndex >= 0 ? selectedTabIndex : 0}
-          onChange={(index) => {
-            setUserType(USER_TYPE_TABS[index].value);
-            setCurrentPage(1);
-          }}
-          display={{ base: "none", md: "block" }}
-        >
-          <TabList
+        {/* Category Dropdown Selector (Dedicated switch) */}
+        <HStack spacing={2} align="center">
+          <Text fontSize="xs" fontWeight="700" color="var(--merchant-text-muted)" textTransform="uppercase" letterSpacing="0.04em">
+            Category:
+          </Text>
+          <Select
+            size="sm"
+            value={userType}
+            onChange={(e) => {
+              setUserType(e.target.value);
+              setCurrentPage(1);
+            }}
+            w={{ base: "100%", sm: "220px" }}
+            h="38px"
+            borderRadius="12px"
+            fontSize="xs"
+            fontWeight="700"
             bg="var(--merchant-surface-alt)"
-            border="1px solid"
-            borderColor="var(--merchant-border)"
-            borderRadius="14px"
-            p={1}
-            display="inline-flex"
-            alignItems="center"
+            borderColor="var(--merchant-border-strong)"
+            color="var(--color-primary, #065F68)"
+            _focus={{
+              borderColor: "brand.500",
+              boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)",
+            }}
           >
-            {USER_TYPE_TABS.map((tab) => {
-              const isSelected = userType === tab.value;
-              const count =
-                tab.value === "all"
-                  ? stats.totalUsers
-                  : tab.value === "buyer"
-                  ? stats.buyerUsers
-                  : tab.value === "seller"
-                  ? stats.sellerUsers
-                  : stats.totalUsers - stats.buyerUsers - stats.sellerUsers;
-
-              return (
-                <Tab
-                  key={tab.value}
-                  px={3.5}
-                  py={1.5}
-                  borderRadius="10px"
-                  fontSize="xs"
-                  fontWeight="700"
-                  letterSpacing="0.02em"
-                  color="var(--merchant-text-muted)"
-                  bg="transparent"
-                  transition="all 0.2s ease"
-                  _hover={{
-                    color: "var(--merchant-text)",
-                    bg: "var(--merchant-surface)",
-                  }}
-                  _selected={{
-                    color: "white",
-                    bg: "var(--color-primary, #065F68)",
-                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.25)",
-                  }}
-                >
-                  <HStack spacing={1.5}>
-                    <Text>{tab.label}</Text>
-                    <Badge
-                      bg={isSelected ? "whiteAlpha.300" : "blackAlpha.100"}
-                      color={isSelected ? "white" : "inherit"}
-                      borderRadius="full"
-                      px={1.5}
-                      fontSize="10px"
-                    >
-                      {count >= 0 ? count : 0}
-                    </Badge>
-                  </HStack>
-                </Tab>
-              );
-            })}
-          </TabList>
-        </Tabs>
+            {CATEGORY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </Select>
+        </HStack>
 
         {/* Right Controls: Date Range + Search Bar + Active Status Filter + Export Excel Button */}
         <HStack spacing={2.5} flexWrap="wrap" align="center" ml={{ base: 0, md: "auto" }}>
