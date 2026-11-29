@@ -18,8 +18,10 @@ import {
   InputGroup,
   InputLeftElement,
   InputRightElement,
+  Skeleton,
   Text,
   Tooltip,
+  useColorModeValue,
   useToast,
   VStack,
 } from "@chakra-ui/react";
@@ -27,6 +29,8 @@ import axios from "axios";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   FiCalendar,
+  FiChevronLeft,
+  FiChevronRight,
   FiDownload,
   FiPhone,
   FiRefreshCw,
@@ -66,6 +70,10 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
   seller,
 }) => {
   const toast = useToast();
+  const accentText = useColorModeValue("var(--color-primary, #065F68)", "#5eead4");
+  const accentSoftBg = useColorModeValue("rgba(6, 95, 104, 0.1)", "rgba(94, 234, 212, 0.16)");
+  const balancePositiveColor = useColorModeValue("red.500", "red.300");
+  const balanceZeroColor = useColorModeValue("green.600", "green.300");
   const [buyers, setBuyers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -376,8 +384,8 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
                 </Text>
                 {seller?.shopDetails?.companyCode && (
                   <Badge
-                    bg="var(--color-primary-soft, rgba(6, 95, 104, 0.1))"
-                    color="var(--color-primary, #065F68)"
+                    bg={accentSoftBg}
+                    color={accentText}
                     borderRadius="md"
                     px={2}
                     py={0.5}
@@ -564,8 +572,8 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
                 </Button>
 
                 <Badge
-                  bg="var(--color-primary-soft, rgba(6, 95, 104, 0.1))"
-                  color="var(--color-primary, #065F68)"
+                  bg={accentSoftBg}
+                  color={accentText}
                   borderRadius="lg"
                   px={2.5}
                   h="36px"
@@ -601,8 +609,9 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
             </Flex>
           </Box>
 
-          {/* Table Container seamlessly styled like Shops page */}
+          {/* Desktop View: Table Container seamlessly styled like Shops page */}
           <Box
+            display={{ base: "none", md: "block" }}
             w="100%"
             sx={{
               "& > div": {
@@ -633,6 +642,203 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
               actions={tableActions}
             />
           </Box>
+
+          {/* Mobile View: Clean Buyer Cards */}
+          <VStack spacing={3} align="stretch" display={{ base: "flex", md: "none" }} pb={4}>
+            {loading ? (
+              Array.from({ length: 3 }).map((_, idx) => (
+                <Box
+                  key={idx}
+                  p={3.5}
+                  borderRadius="16px"
+                  border="1px solid"
+                  borderColor="var(--merchant-border, #E2E8F0)"
+                  bg="var(--merchant-surface, #ffffff)"
+                >
+                  <HStack spacing={3} align="center">
+                    <Skeleton boxSize="40px" borderRadius="full" flexShrink={0} />
+                    <VStack align="start" flex={1} spacing={1.5}>
+                      <Skeleton h="14px" w="60%" borderRadius="md" />
+                      <Skeleton h="11px" w="45%" borderRadius="md" />
+                    </VStack>
+                    <Skeleton h="18px" w="60px" borderRadius="md" />
+                  </HStack>
+                </Box>
+              ))
+            ) : buyers.length === 0 ? (
+              <Box
+                textAlign="center"
+                py={10}
+                px={4}
+                bg="var(--merchant-surface-alt, #f8fafc)"
+                borderRadius="16px"
+                border="1px solid"
+                borderColor="var(--merchant-border, #E2E8F0)"
+              >
+                <Text fontSize="sm" fontWeight={600} color="var(--merchant-text-muted, #64748b)">
+                  No buyers found for this shop
+                </Text>
+              </Box>
+            ) : (
+              buyers.map((row: any) => {
+                const customerName =
+                  row.name ||
+                  row.displayName ||
+                  row.buyerProfile?.displayName ||
+                  row.user?.name ||
+                  "Customer";
+                const phone =
+                  row.phone && row.phone !== "—"
+                    ? row.phone
+                    : row.user?.phone || row.altPhone || row.buyerProfile?.altPhone || "—";
+                const balance = Number(row.outstandingBalance || 0);
+
+                return (
+                  <Box
+                    key={row._id}
+                    p={3.5}
+                    borderRadius="16px"
+                    border="1px solid"
+                    borderColor="var(--merchant-border, #E2E8F0)"
+                    bg="var(--merchant-surface, #ffffff)"
+                    boxShadow="0 2px 8px rgba(15, 23, 42, 0.04)"
+                  >
+                    <Flex align="start" justify="space-between" gap={3}>
+                      <HStack spacing={3} minW={0} flex={1}>
+                        <Avatar
+                          size="sm"
+                          name={customerName}
+                          src={row.user?.pic}
+                          bg="var(--color-primary, #065F68)"
+                          color="white"
+                          fontWeight={700}
+                          flexShrink={0}
+                        />
+                        <VStack align="start" spacing={0.5} minW={0}>
+                          <Text fontSize="sm" fontWeight={700} color="var(--merchant-text, #0f172a)" noOfLines={1}>
+                            {customerName}
+                          </Text>
+                          <HStack spacing={1.5}>
+                            <Icon as={FiPhone} boxSize={3} color={accentText} />
+                            <Text fontSize="xs" fontWeight={600} color="var(--merchant-text-muted, #64748b)">
+                              {phone}
+                            </Text>
+                          </HStack>
+                          {row.email && (
+                            <Text fontSize="10px" color="var(--merchant-text-muted, #94a3b8)" noOfLines={1}>
+                              {row.email}
+                            </Text>
+                          )}
+                        </VStack>
+                      </HStack>
+
+                      <Badge
+                        bg={accentSoftBg}
+                        color={accentText}
+                        borderRadius="md"
+                        px={2}
+                        py={0.5}
+                        fontSize="10px"
+                        fontWeight={700}
+                        flexShrink={0}
+                      >
+                        #{row._id?.slice(-6)?.toUpperCase()}
+                      </Badge>
+                    </Flex>
+
+                    <Flex
+                      mt={3}
+                      px={3}
+                      py={2}
+                      borderRadius="12px"
+                      bg="var(--merchant-surface-alt, #f8fafc)"
+                      border="1px solid"
+                      borderColor="var(--merchant-border, #E2E8F0)"
+                      align="center"
+                      justify="space-between"
+                    >
+                      <Text fontSize="11px" fontWeight={600} color="var(--merchant-text-muted, #64748b)">
+                        Outstanding Balance
+                      </Text>
+                      <Text
+                        fontSize="xs"
+                        fontWeight={800}
+                        color={balance > 0 ? balancePositiveColor : balanceZeroColor}
+                      >
+                        ₹{balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      </Text>
+                    </Flex>
+
+                    <Flex
+                      mt={2.5}
+                      pt={2}
+                      borderTop="1px solid"
+                      borderColor="var(--merchant-border, #E2E8F0)"
+                      align="center"
+                      justify="space-between"
+                    >
+                      <Text fontSize="10px" fontWeight={600} color="var(--merchant-text-muted, #94a3b8)" textTransform="uppercase">
+                        Connected On
+                      </Text>
+                      <Text fontSize="11px" fontWeight={600} color="var(--merchant-text, #0f172a)">
+                        {row.createdAt
+                          ? `${new Date(row.createdAt).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })} · ${new Date(row.createdAt).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}`
+                          : "—"}
+                      </Text>
+                    </Flex>
+                  </Box>
+                );
+              })
+            )}
+
+            {/* Mobile Pagination */}
+            {totalPages > 1 && (
+              <Flex justify="space-between" align="center" pt={2}>
+                <Text fontSize="xs" color="var(--merchant-text-muted, #64748b)">
+                  Page {page} of {totalPages}
+                </Text>
+                <HStack spacing={2}>
+                  <IconButton
+                    aria-label="Previous page"
+                    icon={<Icon as={FiChevronLeft} />}
+                    size="sm"
+                    variant="outline"
+                    borderRadius="10px"
+                    isDisabled={page <= 1 || loading}
+                    onClick={() => {
+                      const nextPage = Math.max(1, page - 1);
+                      setPage(nextPage);
+                      if (sellerShopId) {
+                        fetchSellerBuyers(sellerShopId, nextPage, search, startDate, endDate);
+                      }
+                    }}
+                  />
+                  <IconButton
+                    aria-label="Next page"
+                    icon={<Icon as={FiChevronRight} />}
+                    size="sm"
+                    variant="outline"
+                    borderRadius="10px"
+                    isDisabled={page >= totalPages || loading}
+                    onClick={() => {
+                      const nextPage = Math.min(totalPages, page + 1);
+                      setPage(nextPage);
+                      if (sellerShopId) {
+                        fetchSellerBuyers(sellerShopId, nextPage, search, startDate, endDate);
+                      }
+                    }}
+                  />
+                </HStack>
+              </Flex>
+            )}
+          </VStack>
         </DrawerBody>
       </DrawerContent>
     </Drawer>

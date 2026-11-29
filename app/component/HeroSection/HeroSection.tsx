@@ -16,6 +16,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { AnimatePresence, motion } from "framer-motion";
+import { keyframes } from "@emotion/react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState, memo } from "react";
 import {
@@ -56,7 +57,7 @@ const heroSlides = [
     orbA: "#60A5FA",
     orbB: "#22D3EE",
     image:
-      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=960&q=75",
     badgeStats: "1,200+ Stores Active",
     rating: "4.9 ★ Local Rating",
   },
@@ -76,7 +77,7 @@ const heroSlides = [
     orbA: "#6EE7B7",
     orbB: "#FDE047",
     image:
-      "https://images.unsplash.com/photo-1556740758-90de374c12ad?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1556740758-90de374c12ad?auto=format&fit=crop&w=960&q=75",
     badgeStats: "0% Platform Commission",
     rating: "Instant UPI Payouts",
   },
@@ -119,7 +120,12 @@ const textItem = {
   show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
 };
 
-// Indicator pill with its own progress fill (isolated so only it re-renders)
+const fillProgress = keyframes`
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+`;
+
+// Indicator pill with GPU-composited CSS progress fill (0 React re-renders per frame)
 const ProgressPill = memo(({
   active,
   paused,
@@ -131,31 +137,16 @@ const ProgressPill = memo(({
   onSelect: () => void;
   onComplete: () => void;
 }) => {
-  const [progress, setProgress] = useState(0);
   const completeRef = useRef(onComplete);
   completeRef.current = onComplete;
 
   useEffect(() => {
-    if (!active) {
-      setProgress(0);
-      return;
-    }
-    if (paused) return;
-    let raf: number;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = now - last;
-      last = now;
-      setProgress((p) => Math.min(100, p + (dt / SLIDE_DURATION) * 100));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    if (!active || paused) return;
+    const timer = setTimeout(() => {
+      completeRef.current();
+    }, SLIDE_DURATION);
+    return () => clearTimeout(timer);
   }, [active, paused]);
-
-  useEffect(() => {
-    if (active && progress >= 100) completeRef.current();
-  }, [active, progress]);
 
   return (
     <Box
@@ -171,15 +162,17 @@ const ProgressPill = memo(({
       bg="whiteAlpha.500"
       transition="width 0.4s cubic-bezier(0.22, 1, 0.36, 1)"
     >
-      <Box
-        position="absolute"
-        left={0}
-        top={0}
-        bottom={0}
-        bg="white"
-        rounded="full"
-        w={active ? `${progress}%` : "0%"}
-      />
+      {active && (
+        <Box
+          position="absolute"
+          inset={0}
+          bg="white"
+          rounded="full"
+          transformOrigin="left center"
+          animation={`${fillProgress} ${SLIDE_DURATION}ms linear forwards`}
+          style={{ animationPlayState: paused ? "paused" : "running" }}
+        />
+      )}
     </Box>
   );
 });

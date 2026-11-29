@@ -438,7 +438,7 @@ const ProductCarousel = observer(() => {
         const productsArray = Array.isArray(response)
           ? response
           : response?.products || response?.data || [];
-        const mapped = productsArray.map(mapApiProductToProduct);
+        const mapped = productsArray.slice(0, 12).map(mapApiProductToProduct);
         setProducts(mapped);
       } catch (error) {
         if (!isMounted) return;

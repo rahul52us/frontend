@@ -18,6 +18,7 @@ import {
   Skeleton,
   Text,
   Tooltip,
+  useColorModeValue,
   useToast,
   VStack,
 } from "@chakra-ui/react";
@@ -30,6 +31,7 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiDownload,
+  FiEye,
   FiPhone,
   FiRefreshCw,
   FiSearch,
@@ -51,6 +53,7 @@ import {
   MerchantStatCard,
 } from "../../components/common/merchantDashboardUI";
 import SellerBuyersDrawer, { SellerUserData } from "./components/SellerBuyersDrawer";
+import { SellerDetailsDrawer } from "./components/SellerDetailsDrawer";
 
 const CATEGORY_OPTIONS = [
   { label: "Sellers (Shop Owners)", value: "seller" },
@@ -62,6 +65,10 @@ const CATEGORY_OPTIONS = [
 
 const SuperAdminUsersPage = observer(() => {
   const toast = useToast();
+  const accentText = useColorModeValue("var(--color-primary, #065F68)", "#5eead4");
+  const accentSoftBg = useColorModeValue("rgba(6, 95, 104, 0.08)", "rgba(94, 234, 212, 0.14)");
+  const statusActiveColor = useColorModeValue("green.600", "green.300");
+  const statusInactiveColor = useColorModeValue("red.500", "red.300");
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -88,6 +95,10 @@ const SuperAdminUsersPage = observer(() => {
   // Drawer modal state for seller buyers
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedSeller, setSelectedSeller] = useState<SellerUserData | null>(null);
+
+  // Drawer modal state for seller complete details
+  const [isDetailsDrawerOpen, setIsDetailsDrawerOpen] = useState(false);
+  const [selectedSellerForDetails, setSelectedSellerForDetails] = useState<SellerUserData | null>(null);
 
   // Debounce search input by 350ms to eliminate unnecessary API requests
   useEffect(() => {
@@ -203,7 +214,7 @@ const SuperAdminUsersPage = observer(() => {
 
   const handleOpenSellerBuyers = useCallback(
     (sellerRow: any) => {
-      const shop = sellerRow.shop || (sellerRow.company ? sellerRow.company : null);
+      const shop = sellerRow.shop || sellerRow.shopDetails || (sellerRow.company ? sellerRow.company : null);
       if (!shop?._id) {
         toast({
           title: "No seller shop ID found",
@@ -227,6 +238,34 @@ const SuperAdminUsersPage = observer(() => {
   const handleCloseDrawer = useCallback(() => {
     setIsDrawerOpen(false);
     setSelectedSeller(null);
+  }, []);
+
+  const handleOpenSellerDetails = useCallback(
+    (sellerRow: any) => {
+      const shop = sellerRow.shop || (sellerRow.company ? sellerRow.company : null);
+      if (!shop?._id) {
+        toast({
+          title: "No seller shop ID found",
+          status: "warning",
+          duration: 2000,
+        });
+        return;
+      }
+      setSelectedSellerForDetails({
+        _id: sellerRow._id,
+        name: sellerRow.name,
+        phone: sellerRow.phone,
+        email: sellerRow.email,
+        shopDetails: shop,
+      });
+      setIsDetailsDrawerOpen(true);
+    },
+    [toast]
+  );
+
+  const handleCloseDetailsDrawer = useCallback(() => {
+    setIsDetailsDrawerOpen(false);
+    setSelectedSellerForDetails(null);
   }, []);
 
   useEffect(() => {
@@ -370,13 +409,13 @@ const SuperAdminUsersPage = observer(() => {
             <HStack spacing={1.5}>
               <Icon
                 as={row.isActive ? FiCheckCircle : FiXCircle}
-                color={row.isActive ? "green.500" : "red.400"}
+                color={row.isActive ? statusActiveColor : statusInactiveColor}
                 boxSize={3.5}
               />
               <Text
                 fontSize="xs"
                 fontWeight={600}
-                color={row.isActive ? "green.600" : "red.500"}
+                color={row.isActive ? statusActiveColor : statusInactiveColor}
               >
                 {row.isActive ? "Active" : "Inactive"}
               </Text>
@@ -390,15 +429,25 @@ const SuperAdminUsersPage = observer(() => {
         type: "component",
         metaData: {
           component: (row: any) => (
-            <Text fontSize="xs" color="gray.500">
-              {row.createdAt
-                ? new Date(row.createdAt).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })
-                : "—"}
-            </Text>
+            <VStack align="start" spacing={0}>
+              <Text fontSize="xs" fontWeight={600} color="var(--merchant-text)">
+                {row.createdAt
+                  ? new Date(row.createdAt).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })
+                  : "—"}
+              </Text>
+              {row.createdAt && (
+                <Text fontSize="10px" color="var(--merchant-text-muted)">
+                  {new Date(row.createdAt).toLocaleTimeString("en-IN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              )}
+            </VStack>
           ),
         },
       }
@@ -420,35 +469,66 @@ const SuperAdminUsersPage = observer(() => {
               );
             }
             return (
-              <Tooltip
-                label="View Seller's Buyers / Customers"
-                hasArrow
-                placement="top"
-                bg="var(--color-primary, #065F68)"
-                color="white"
-                fontSize="xs"
-                borderRadius="md"
-              >
-                <IconButton
-                  aria-label="View Buyers"
-                  icon={<Icon as={FiUsers} boxSize={4} />}
-                  size="sm"
-                  variant="ghost"
-                  color="var(--color-primary, #065F68)"
-                  borderRadius="lg"
-                  onClick={() => handleOpenSellerBuyers(row)}
-                  _hover={{
-                    bg: "var(--color-primary, #065F68)",
-                    color: "white",
-                    transform: "translateY(-1px)",
-                    boxShadow: "0 2px 8px rgba(6, 95, 104, 0.3)",
-                  }}
-                  _active={{
-                    bg: "var(--color-primary-hover, #044249)",
-                  }}
-                  transition="all 0.15s ease-in-out"
-                />
-              </Tooltip>
+              <HStack spacing={1.5}>
+                <Tooltip
+                  label="View Seller Complete Details"
+                  hasArrow
+                  placement="top"
+                  bg="var(--color-primary, #065F68)"
+                  color="white"
+                  fontSize="xs"
+                  borderRadius="md"
+                >
+                  <IconButton
+                    aria-label="View Seller Details"
+                    icon={<Icon as={FiEye} boxSize={4} />}
+                    size="sm"
+                    variant="ghost"
+                    color={accentText}
+                    borderRadius="lg"
+                    onClick={() => handleOpenSellerDetails(row)}
+                    _hover={{
+                      bg: "var(--color-primary, #065F68)",
+                      color: "white",
+                      transform: "translateY(-1px)",
+                      boxShadow: "0 2px 8px rgba(6, 95, 104, 0.3)",
+                    }}
+                    _active={{
+                      bg: "var(--color-primary-hover, #044249)",
+                    }}
+                    transition="all 0.15s ease-in-out"
+                  />
+                </Tooltip>
+                <Tooltip
+                  label="View Seller's Buyers / Customers"
+                  hasArrow
+                  placement="top"
+                  bg="var(--color-primary, #065F68)"
+                  color="white"
+                  fontSize="xs"
+                  borderRadius="md"
+                >
+                  <IconButton
+                    aria-label="View Buyers"
+                    icon={<Icon as={FiUsers} boxSize={4} />}
+                    size="sm"
+                    variant="ghost"
+                    color={accentText}
+                    borderRadius="lg"
+                    onClick={() => handleOpenSellerBuyers(row)}
+                    _hover={{
+                      bg: "var(--color-primary, #065F68)",
+                      color: "white",
+                      transform: "translateY(-1px)",
+                      boxShadow: "0 2px 8px rgba(6, 95, 104, 0.3)",
+                    }}
+                    _active={{
+                      bg: "var(--color-primary-hover, #044249)",
+                    }}
+                    transition="all 0.15s ease-in-out"
+                  />
+                </Tooltip>
+              </HStack>
             );
           },
         },
@@ -456,7 +536,7 @@ const SuperAdminUsersPage = observer(() => {
     }
 
     return baseColumns;
-  }, [userType, handleOpenSellerBuyers]);
+  }, [userType, handleOpenSellerBuyers, handleOpenSellerDetails, accentText, statusActiveColor, statusInactiveColor]);
 
   const tableActions = useMemo(
     () => ({
@@ -588,15 +668,23 @@ const SuperAdminUsersPage = observer(() => {
 
       {/* Filter and Search Controls Row */}
       <Flex
+        direction={{ base: "column", lg: "row" }}
         justify="space-between"
-        align="center"
+        align={{ base: "stretch", lg: "center" }}
         mb={4}
-        flexWrap="wrap"
-        gap={3}
+        gap={{ base: 2.5, lg: 3 }}
       >
         {/* Category Dropdown Selector (Dedicated switch) */}
-        <HStack spacing={2} align="center">
-          <Text fontSize="xs" fontWeight="700" color="var(--merchant-text-muted)" textTransform="uppercase" letterSpacing="0.04em">
+        <HStack spacing={2} align="center" w={{ base: "100%", lg: "auto" }}>
+          <Text
+            display={{ base: "none", md: "block" }}
+            fontSize="xs"
+            fontWeight="700"
+            color="var(--merchant-text-muted)"
+            textTransform="uppercase"
+            letterSpacing="0.04em"
+            flexShrink={0}
+          >
             Category:
           </Text>
           <Select
@@ -606,14 +694,15 @@ const SuperAdminUsersPage = observer(() => {
               setUserType(e.target.value);
               setCurrentPage(1);
             }}
-            w={{ base: "100%", sm: "220px" }}
+            w={{ base: "100%", lg: "220px" }}
+            flex={{ base: 1, lg: "initial" }}
             h="38px"
             borderRadius="12px"
             fontSize="xs"
             fontWeight="700"
             bg="var(--merchant-surface-alt)"
             borderColor="var(--merchant-border-strong)"
-            color="var(--color-primary, #065F68)"
+            color={accentText}
             _focus={{
               borderColor: "brand.500",
               boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)",
@@ -628,7 +717,13 @@ const SuperAdminUsersPage = observer(() => {
         </HStack>
 
         {/* Right Controls: Date Range + Search Bar + Active Status Filter + Export Excel Button */}
-        <HStack spacing={2.5} flexWrap="wrap" align="center" ml={{ base: 0, md: "auto" }}>
+        <Flex
+          direction={{ base: "column", md: "row" }}
+          gap={2.5}
+          align={{ base: "stretch", md: "center" }}
+          flexWrap="wrap"
+          ml={{ base: 0, lg: "auto" }}
+        >
           {/* Compact Date Range Inputs */}
           <HStack
             spacing={1.5}
@@ -640,13 +735,15 @@ const SuperAdminUsersPage = observer(() => {
             borderColor="var(--merchant-border-strong)"
             align="center"
             h="38px"
+            w={{ base: "100%", md: "auto" }}
           >
-            <Icon as={FiCalendar} color="var(--color-primary, #065F68)" boxSize={3.5} />
+            <Icon as={FiCalendar} color={accentText} boxSize={3.5} flexShrink={0} />
             <Input
               type="date"
               size="xs"
               h="26px"
-              w="115px"
+              w={{ base: "auto", md: "115px" }}
+              flex={{ base: 1, md: "initial" }}
               border="none"
               p={0}
               fontSize="11px"
@@ -657,14 +754,15 @@ const SuperAdminUsersPage = observer(() => {
                 setCurrentPage(1);
               }}
             />
-            <Text fontSize="10px" color="gray.400" fontWeight={700}>
+            <Text fontSize="10px" color="var(--merchant-text-muted)" fontWeight={700} flexShrink={0}>
               TO
             </Text>
             <Input
               type="date"
               size="xs"
               h="26px"
-              w="115px"
+              w={{ base: "auto", md: "115px" }}
+              flex={{ base: 1, md: "initial" }}
               border="none"
               p={0}
               fontSize="11px"
@@ -694,17 +792,19 @@ const SuperAdminUsersPage = observer(() => {
             )}
           </HStack>
 
-          <InputGroup size="sm" w={{ base: "200px", sm: "240px", md: "260px" }}>
+          <InputGroup size="sm" w={{ base: "100%", md: "240px", xl: "260px" }}>
             <InputLeftElement pointerEvents="none" h="38px">
               <Icon as={FiSearch} color="gray.400" />
             </InputLeftElement>
             <Input
+              name="platform-user-search"
+              autoComplete="off"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name, phone, or email..."
               borderRadius="12px"
               h="38px"
-              fontSize="sm"
+              fontSize="xs"
               bg="var(--merchant-surface-alt)"
               borderColor="var(--merchant-border-strong)"
               _hover={{ borderColor: "brand.400" }}
@@ -726,53 +826,58 @@ const SuperAdminUsersPage = observer(() => {
             )}
           </InputGroup>
 
-          <Select
-            size="sm"
-            h="38px"
-            w="125px"
-            flexShrink={0}
-            borderRadius="12px"
-            bg="var(--merchant-surface-alt)"
-            borderColor="var(--merchant-border-strong)"
-            fontSize="xs"
-            fontWeight="600"
-            value={activeFilter}
-            onChange={(e) => {
-              setActiveFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active Only</option>
-            <option value="inactive">Inactive Only</option>
-          </Select>
+          <HStack spacing={2.5} w={{ base: "100%", md: "auto" }}>
+            <Select
+              size="sm"
+              h="38px"
+              w={{ base: "50%", md: "125px" }}
+              flex={{ base: 1, md: "initial" }}
+              flexShrink={0}
+              borderRadius="12px"
+              bg="var(--merchant-surface-alt)"
+              borderColor="var(--merchant-border-strong)"
+              fontSize="xs"
+              fontWeight="600"
+              value={activeFilter}
+              onChange={(e) => {
+                setActiveFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+            </Select>
 
-          {/* Export Excel Button */}
-          <Button
-            size="sm"
-            h="38px"
-            px={3.5}
-            bg="var(--color-primary, #065F68)"
-            _hover={{
-              bg: "var(--color-primary-hover, #044249)",
-              transform: "translateY(-1px)",
-              boxShadow: "0 4px 12px rgba(6, 95, 104, 0.3)",
-            }}
-            _active={{ bg: "var(--color-primary-dark, #032b30)" }}
-            color="white"
-            borderRadius="12px"
-            fontSize="xs"
-            fontWeight={600}
-            leftIcon={<Icon as={FiDownload} boxSize={3.5} />}
-            isLoading={exporting}
-            loadingText="Exporting..."
-            boxShadow="0 2px 6px rgba(6, 95, 104, 0.2)"
-            transition="all 0.15s ease"
-            onClick={exportUsersToExcel}
-          >
-            Export Excel
-          </Button>
-        </HStack>
+            {/* Export Excel Button */}
+            <Button
+              size="sm"
+              h="38px"
+              px={3.5}
+              w={{ base: "50%", md: "auto" }}
+              flex={{ base: 1, md: "initial" }}
+              bg="var(--color-primary, #065F68)"
+              _hover={{
+                bg: "var(--color-primary-hover, #044249)",
+                transform: "translateY(-1px)",
+                boxShadow: "0 4px 12px rgba(6, 95, 104, 0.3)",
+              }}
+              _active={{ bg: "var(--color-primary-dark, #032b30)" }}
+              color="white"
+              borderRadius="12px"
+              fontSize="xs"
+              fontWeight={600}
+              leftIcon={<Icon as={FiDownload} boxSize={3.5} />}
+              isLoading={exporting}
+              loadingText="Exporting..."
+              boxShadow="0 2px 6px rgba(6, 95, 104, 0.2)"
+              transition="all 0.15s ease"
+              onClick={exportUsersToExcel}
+            >
+              Export Excel
+            </Button>
+          </HStack>
+        </Flex>
       </Flex>
 
       {/* Desktop View: Custom Table with clean outer container exactly matching Shops Page */}
@@ -791,25 +896,26 @@ const SuperAdminUsersPage = observer(() => {
         />
       </Box>
 
-      {/* Mobile View: Activity Cards exactly like Shops Page */}
-      <VStack spacing={2.5} align="stretch" display={{ base: "flex", md: "none" }}>
+      {/* Mobile View: Clean Polished Cards */}
+      <VStack spacing={3} align="stretch" display={{ base: "flex", md: "none" }} pb={16}>
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <Box
               key={i}
-              p={3.5}
-              borderRadius="20px"
+              p={4}
+              borderRadius="18px"
               borderWidth="1px"
               borderColor="var(--merchant-border)"
               bg="var(--merchant-surface)"
+              boxShadow="0 2px 10px rgba(15, 23, 42, 0.04)"
             >
               <HStack spacing={3} align="center">
-                <Skeleton boxSize="46px" borderRadius="14px" flexShrink={0} />
+                <Skeleton boxSize="44px" borderRadius="full" flexShrink={0} />
                 <VStack align="start" flex={1} spacing={2}>
                   <Skeleton h="15px" w="65%" borderRadius="md" />
                   <Skeleton h="12px" w="45%" borderRadius="md" />
                 </VStack>
-                <Skeleton h="24px" w="60px" borderRadius="full" />
+                <Skeleton h="22px" w="58px" borderRadius="full" />
               </HStack>
             </Box>
           ))
@@ -819,7 +925,7 @@ const SuperAdminUsersPage = observer(() => {
             py={10}
             px={4}
             bg="var(--merchant-surface-alt)"
-            borderRadius="20px"
+            borderRadius="18px"
             borderWidth="1px"
             borderColor="var(--merchant-border)"
           >
@@ -829,91 +935,183 @@ const SuperAdminUsersPage = observer(() => {
           </Box>
         ) : (
           users.map((u: any) => {
-            const isSeller = Boolean(u.shop || u.type === "seller");
-            const isAdmin = u.type === "superAdmin" || u.type === "admin";
-            const roleBadgeColor = isAdmin ? "purple" : isSeller ? "blue" : "teal";
-            const roleText = isAdmin ? "Admin" : isSeller ? "Seller" : "Buyer";
+            const roleKey = u.userRole || (u.shop || u.type === "seller" ? "seller" : u.type === "superAdmin" || u.type === "admin" ? "admin" : userType);
+            const isSeller = roleKey === "seller";
+            const isCustomer = roleKey === "customer";
+            const isSupplier = roleKey === "supplier";
+            const isAdmin = roleKey === "admin";
+            const roleBadgeColor = isAdmin ? "purple" : isSeller ? "blue" : isCustomer ? "teal" : isSupplier ? "orange" : "cyan";
+            const roleText = isAdmin ? "Admin" : isSeller ? "Seller" : isCustomer ? "Customer" : isSupplier ? "Supplier" : "App User";
 
             return (
               <Box
                 key={u._id}
-                p={3.5}
+                p={4}
                 border="1px solid"
                 borderColor="var(--merchant-border)"
-                borderRadius="20px"
+                borderRadius="18px"
                 bg="var(--merchant-surface)"
+                boxShadow="0 2px 10px rgba(15, 23, 42, 0.04)"
                 transition="all 0.2s ease"
-                _hover={{ bg: "var(--merchant-surface-alt)" }}
               >
                 <Flex align="start" justify="space-between" gap={3}>
-                  <HStack spacing={3}>
+                  <HStack spacing={3} minW={0} flex={1}>
                     <Avatar
-                      size="sm"
+                      size="md"
                       name={u.name || u.phone}
                       src={u.pic}
-                      bg="brand.500"
+                      bg={isSeller ? "var(--color-primary, #065F68)" : isCustomer ? "teal.500" : isSupplier ? "purple.500" : "blue.500"}
                       color="white"
+                      fontWeight={700}
+                      flexShrink={0}
                     />
-                    <VStack align="start" spacing={0}>
-                      <Text fontSize="sm" fontWeight={700} color="var(--merchant-text)">
+                    <VStack align="start" spacing={0.5} minW={0}>
+                      <Text fontSize="sm" fontWeight={700} color="var(--merchant-text)" noOfLines={1}>
                         {u.name || "Unnamed"}
                       </Text>
-                      <Text fontSize="xs" color="var(--merchant-text-muted)">
-                        {u.phone || "—"}
-                      </Text>
+                      <HStack spacing={1.5} color="var(--merchant-text-muted)">
+                        <Icon as={FiPhone} boxSize={3} color={accentText} />
+                        <Text fontSize="xs" fontWeight={500}>
+                          {u.phone || "—"}
+                        </Text>
+                      </HStack>
                     </VStack>
                   </HStack>
 
-                  <Badge colorScheme={roleBadgeColor} borderRadius="full" px={2} py={0.5} fontSize="10px">
-                    {roleText}
-                  </Badge>
+                  <VStack align="end" spacing={1} flexShrink={0}>
+                    <Badge colorScheme={roleBadgeColor} borderRadius="full" px={2.5} py={0.5} fontSize="10px" fontWeight={700}>
+                      {roleText}
+                    </Badge>
+                    <HStack spacing={1}>
+                      <Icon
+                        as={u.isActive ? FiCheckCircle : FiXCircle}
+                        color={u.isActive ? "green.500" : "red.400"}
+                        boxSize={3}
+                      />
+                      <Text fontSize="10px" fontWeight={600} color={u.isActive ? "green.600" : "red.500"}>
+                        {u.isActive ? "Active" : "Inactive"}
+                      </Text>
+                    </HStack>
+                  </VStack>
                 </Flex>
 
                 {u.shop && (
-                  <Box
-                    mt={2.5}
-                    p={2}
-                    borderRadius="10px"
+                  <Flex
+                    mt={3}
+                    px={3}
+                    py={2}
+                    borderRadius="12px"
                     bg="var(--merchant-surface-alt)"
-                    border="1px solid var(--merchant-border)"
+                    border="1px solid"
+                    borderColor="var(--merchant-border)"
+                    align="center"
+                    justify="space-between"
+                    gap={2}
                   >
-                    <HStack justify="space-between">
-                      <HStack spacing={1.5}>
-                        <Icon as={FiShoppingBag} boxSize={3.5} color="brand.500" />
-                        <Text fontSize="xs" fontWeight={600}>
-                          {u.shop.name}
-                        </Text>
-                      </HStack>
-                      <Text fontSize="10px" color="var(--merchant-text-muted)">
-                        ({u.shop.companyCode})
+                    <HStack spacing={2} minW={0}>
+                      <Icon as={FiShoppingBag} boxSize={3.5} color="var(--color-primary, #065F68)" flexShrink={0} />
+                      <Text fontSize="xs" fontWeight={700} color="var(--merchant-text)" noOfLines={1}>
+                        {u.shop.name}
                       </Text>
                     </HStack>
-                  </Box>
+                    <HStack spacing={1.5} flexShrink={0}>
+                      {u.shop.shopStatus && (
+                        <Badge
+                          fontSize="9px"
+                          borderRadius="full"
+                          px={2}
+                          colorScheme={
+                            u.shop.shopStatus === "active" || u.shop.shopStatus === "approved"
+                              ? "green"
+                              : u.shop.shopStatus === "pending"
+                              ? "orange"
+                              : "gray"
+                          }
+                        >
+                          {u.shop.shopStatus}
+                        </Badge>
+                      )}
+                      {u.shop.companyCode && (
+                        <Text fontSize="10px" fontWeight={600} color="var(--merchant-text-muted)">
+                          {u.shop.companyCode}
+                        </Text>
+                      )}
+                    </HStack>
+                  </Flex>
+                )}
+
+                {(isCustomer || isSupplier) && (
+                  <Flex
+                    mt={3}
+                    px={3}
+                    py={2}
+                    borderRadius="12px"
+                    bg="var(--merchant-surface-alt)"
+                    border="1px solid"
+                    borderColor="var(--merchant-border)"
+                    align="center"
+                    justify="space-between"
+                  >
+                    <Text fontSize="11px" fontWeight={600} color="var(--merchant-text-muted)">
+                      {isCustomer ? "Outstanding Balance" : "Pending Payable"}
+                    </Text>
+                    <Text
+                      fontSize="xs"
+                      fontWeight={800}
+                      color={Number(u.outstandingBalance || 0) > 0 ? (isCustomer ? "red.500" : "green.600") : "gray.600"}
+                    >
+                      ₹{Number(u.outstandingBalance || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </Text>
+                  </Flex>
                 )}
 
                 {/* Bottom Action Row */}
-                <Flex align="center" justify="space-between" mt={3} pt={2} borderTop="1px solid var(--merchant-border)">
-                  <Text fontSize="11px" color="var(--merchant-text-muted)">
-                    {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : ""}
+                <Flex align="center" justify="space-between" mt={3} pt={2.5} borderTop="1px solid" borderColor="var(--merchant-border)" gap={2}>
+                  <Text fontSize="11px" fontWeight={500} color="var(--merchant-text-muted)">
+                    {u.createdAt
+                      ? new Date(u.createdAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : ""}
                   </Text>
                   {u.shop && (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      color="var(--color-primary, #065F68)"
-                      borderRadius="8px"
-                      leftIcon={<Icon as={FiUsers} />}
-                      _hover={{
-                        bg: "var(--color-primary, #065F68)",
-                        color: "white",
-                      }}
-                      _active={{
-                        bg: "var(--color-primary-hover, #044249)",
-                      }}
-                      onClick={() => handleOpenSellerBuyers(u)}
-                    >
-                      View Buyers
-                    </Button>
+                    <HStack spacing={2}>
+                      <Button
+                        size="xs"
+                        h="28px"
+                        px={3}
+                        variant="outline"
+                        borderColor={accentText}
+                        color={accentText}
+                        borderRadius="full"
+                        fontWeight={600}
+                        leftIcon={<Icon as={FiEye} boxSize={3} />}
+                        _hover={{
+                          bg: accentSoftBg,
+                        }}
+                        onClick={() => handleOpenSellerDetails(u)}
+                      >
+                        Details
+                      </Button>
+                      <Button
+                        size="xs"
+                        h="28px"
+                        px={3}
+                        bg="var(--color-primary, #065F68)"
+                        color="white"
+                        borderRadius="full"
+                        fontWeight={600}
+                        leftIcon={<Icon as={FiUsers} boxSize={3} />}
+                        _hover={{
+                          bg: "var(--color-primary-hover, #044249)",
+                        }}
+                        onClick={() => handleOpenSellerBuyers(u)}
+                      >
+                        Buyers
+                      </Button>
+                    </HStack>
                   )}
                 </Flex>
               </Box>
@@ -956,6 +1154,14 @@ const SuperAdminUsersPage = observer(() => {
         isOpen={isDrawerOpen}
         onClose={handleCloseDrawer}
         seller={selectedSeller}
+      />
+
+      {/* Modular Seller Complete Details Drawer */}
+      <SellerDetailsDrawer
+        isOpen={isDetailsDrawerOpen}
+        onClose={handleCloseDetailsDrawer}
+        seller={selectedSellerForDetails}
+        onOpenBuyers={handleOpenSellerBuyers}
       />
     </MerchantPageShell>
   );

@@ -1,5 +1,5 @@
 "use client";
-import { Box, Flex, Skeleton } from "@chakra-ui/react";
+import { Box, Skeleton } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,7 +9,47 @@ import HeroSection from "../../component/HeroSection/HeroSection";
 import ProductsListSection from "./components/ProductCard/ProductsListSection";
 import ProductCarousel from "./components/ProductCarousel/ProductCarousel";
 
-// ── Performance Optimization: Lazy load heavy below-the-fold components ──
+// ── Performance Optimization: Defer below-the-fold bundles & APIs until near viewport ──
+const LazySection = memo(
+  ({
+    children,
+    fallback,
+    rootMargin = "350px",
+  }: {
+    children: ReactNode;
+    fallback: ReactNode;
+    rootMargin?: string;
+  }) => {
+    const [visible, setVisible] = useState(false);
+    const ref = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+      if (visible) return;
+      const el = ref.current;
+      if (!el || typeof IntersectionObserver === "undefined") {
+        setVisible(true);
+        return;
+      }
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setVisible(true);
+            observer.disconnect();
+          }
+        },
+        { rootMargin }
+      );
+
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [visible, rootMargin]);
+
+    return <Box ref={ref}>{visible ? children : fallback}</Box>;
+  }
+);
+LazySection.displayName = "LazySection";
+
 const MapComponent = dynamic(() => import("../../component/maps/MapMarker"), {
   ssr: false,
   loading: () => <Skeleton height="350px" borderRadius="24px" my={6} />,
@@ -68,37 +108,30 @@ const Page = memo(
         <CategoryFilter />
         <ProductCarousel />
 
-        <Flex
-          direction={{ base: "column", md: "row" }}
-          align="stretch"
-          w="full"
-        >
-          <Box
-            w="full"
-            overflowY={{ base: "visible", md: "auto" }}
-            sx={{
-              "&::-webkit-scrollbar": { width: "4px" },
-              "&::-webkit-scrollbar-thumb": {
-                background: "#CBD5E0",
-                borderRadius: "full",
-              },
-            }}
-          >
-            <Suspense fallback={null}>
-              <ProductsListSection />
-            </Suspense>
-          </Box>
-        </Flex>
-
-        {/* Below the fold sections (Code-split into isolated bundles) */}
-        <MapComponent />
-        <IndianStateFilter />
-
-        <Box mb={{ base: 4, md: 6 }}>
-          <ProductBanner />
+        <Box w="full">
+          <Suspense fallback={null}>
+            <ProductsListSection />
+          </Suspense>
         </Box>
 
-        <BentoGridSection />
+        {/* Below the fold sections (Mounted & fetched only when user scrolls near) */}
+        <LazySection fallback={<Skeleton height="350px" borderRadius="24px" my={6} />}>
+          <MapComponent />
+        </LazySection>
+
+        <LazySection fallback={<Skeleton height="280px" borderRadius="24px" my={4} />}>
+          <IndianStateFilter />
+        </LazySection>
+
+        <Box mb={{ base: 4, md: 6 }}>
+          <LazySection fallback={<Skeleton height="320px" borderRadius="24px" my={4} />}>
+            <ProductBanner />
+          </LazySection>
+        </Box>
+
+        <LazySection fallback={<Skeleton height="400px" borderRadius="24px" my={6} />}>
+          <BentoGridSection />
+        </LazySection>
       </Box>
     );
   })

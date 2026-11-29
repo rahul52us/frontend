@@ -27,6 +27,8 @@ export type DashboardMetrics = {
     cancelledOrders: number;
     grossMerchandiseValue: number;
     deliveredValue: number;
+    totalKhataSales?: number;
+    khataSalesValue?: number;
     totalCategories: number;
     activeCategories: number;
     rootCategories: number;

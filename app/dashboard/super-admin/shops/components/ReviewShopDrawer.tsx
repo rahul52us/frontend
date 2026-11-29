@@ -7,9 +7,15 @@ import {
   Button,
   Circle,
   Collapse,
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerHeader,
+  DrawerOverlay,
   Flex,
   HStack,
   Icon,
+  IconButton,
   Image,
   Link,
   Modal,
@@ -48,12 +54,12 @@ import {
   FiMapPin,
   FiPauseCircle,
   FiPhone,
+  FiShoppingBag,
   FiSlash,
   FiX,
   FiXCircle,
 } from "react-icons/fi";
 import BottomSheetDrawer from "../../../../component/common/Drawer/BottomSheetDrawer";
-import CustomDrawer from "../../../../component/common/Drawer/CustomDrawer";
 import { keyframes } from "@emotion/react";
 
 type ReviewAction = "approve" | "request_changes" | "reject";
@@ -129,13 +135,14 @@ const getStatusMeta = (status?: string) => {
 };
 
 const useReviewTheme = () => ({
-  pageBg: useColorModeValue("gray.50", "gray.900"),
-  cardBg: useColorModeValue("white", "gray.800"),
-  border: useColorModeValue("gray.100", "whiteAlpha.200"),
-  text: useColorModeValue("gray.800", "gray.100"),
-  muted: useColorModeValue("gray.500", "gray.400"),
-  soft: useColorModeValue("gray.50", "whiteAlpha.100"),
-  accent: useColorModeValue("brand.600", "brand.300"),
+  pageBg: "var(--merchant-surface, #ffffff)",
+  cardBg: "var(--merchant-surface-alt, #f8fafc)",
+  border: "var(--merchant-border, #E2E8F0)",
+  text: "var(--merchant-text, #0f172a)",
+  muted: "var(--merchant-text-muted, #64748b)",
+  soft: useColorModeValue("gray.50", "rgba(255, 255, 255, 0.04)"),
+  accent: useColorModeValue("var(--color-primary, #065F68)", "#5eead4"),
+  accentBg: useColorModeValue("rgba(6, 95, 104, 0.1)", "rgba(94, 234, 212, 0.16)"),
 });
 
 /* ------------------------------------------------------------------ */
@@ -170,10 +177,23 @@ const SectionCard = ({
       {...props}
     >
       {title ? (
-        <Flex justify="space-between" align="center" gap={2} mb={3}>
+        <Flex justify="space-between" align="center" gap={2} mb={3} pb={2} borderBottom="1px solid" borderColor={t.border}>
           <HStack spacing={2} minW={0}>
-            {icon ? <Icon as={icon} boxSize={3.5} color={t.accent} /> : null}
-            <Text fontSize="xs" fontWeight="700" letterSpacing="0.08em" textTransform="uppercase" color={t.muted}>
+            {icon ? (
+              <Flex
+                w="26px"
+                h="26px"
+                borderRadius="8px"
+                bg={t.accentBg}
+                color={t.accent}
+                align="center"
+                justify="center"
+                flexShrink={0}
+              >
+                <Icon as={icon} boxSize={3.5} />
+              </Flex>
+            ) : null}
+            <Text fontSize="xs" fontWeight="700" letterSpacing="0.04em" textTransform="uppercase" color={t.text}>
               {title}
             </Text>
           </HStack>
@@ -456,8 +476,9 @@ const DockOptionButton = ({
   onClick: () => void;
 }) => {
   const t = useReviewTheme();
-  const tint = useColorModeValue(`${option.scheme}.50`, `${option.scheme}.900`);
-  const strong = useColorModeValue(`${option.scheme}.500`, `${option.scheme}.300`);
+  const tint = useColorModeValue(`${option.scheme}.50`, "rgba(255, 255, 255, 0.06)");
+  const softHover = useColorModeValue(`${option.scheme}.50`, "rgba(255, 255, 255, 0.05)");
+  const strong = useColorModeValue(`${option.scheme}.600`, `${option.scheme}.300`);
 
   return (
     <Flex
@@ -466,20 +487,21 @@ const DockOptionButton = ({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
-      direction="column"
+      direction={{ base: "column", sm: "row" }}
       align="center"
       justify="center"
-      gap={1}
-      h="58px"
-      borderRadius="16px"
+      gap={{ base: 1, sm: 2 }}
+      h={{ base: "50px", sm: "42px" }}
+      px={3}
+      borderRadius="12px"
       border="1.5px solid"
       borderColor={selected ? strong : t.border}
-      bg={selected ? tint : t.cardBg}
+      bg={selected ? tint : "var(--merchant-surface, #ffffff)"}
       opacity={disabled && !selected ? 0.5 : 1}
       cursor={disabled ? "not-allowed" : "pointer"}
       transition="all 0.2s ease"
-      _hover={disabled ? undefined : { borderColor: strong, transform: "translateY(-1px)" }}
-      _active={disabled ? undefined : { transform: "scale(0.96)" }}
+      _hover={disabled ? undefined : { borderColor: strong, bg: softHover, transform: "translateY(-1px)" }}
+      _active={disabled ? undefined : { transform: "scale(0.97)" }}
     >
       <Icon as={option.icon} boxSize={4} color={strong} />
       <Text fontSize="xs" fontWeight="700" color={selected ? strong : t.text}>
@@ -547,27 +569,24 @@ const DecisionDock = ({
     fontSize: "xs",
     fontWeight: "700",
     borderRadius: "full",
-    bg: active ? t.cardBg : "transparent",
-    color: active ? t.text : t.muted,
-    boxShadow: active ? "0 1px 3px rgba(15, 23, 42, 0.12)" : "none",
+    bg: active ? "var(--color-primary, #065F68)" : "transparent",
+    color: active ? "white" : t.muted,
+    boxShadow: active ? "0 2px 6px rgba(6, 95, 104, 0.25)" : "none",
     transition: "all 0.2s ease",
   });
 
   return (
     <Box
       position="sticky"
-      bottom={0}
+      bottom={2}
       zIndex={10}
-      mx={{ base: -3, sm: -4, md: 0 }}
       mt={4}
-      px={{ base: 3, sm: 4, md: 4 }}
-      pt={3}
-      pb="calc(12px + env(safe-area-inset-bottom))"
+      p={{ base: 3, md: 4 }}
       bg={t.cardBg}
-      borderTop="1px solid"
+      border="1px solid"
       borderColor={t.border}
-      borderTopRadius="22px"
-      boxShadow="0 -10px 30px rgba(15, 23, 42, 0.08)"
+      borderRadius="18px"
+      boxShadow="0 -6px 24px rgba(15, 23, 42, 0.08)"
     >
       <Flex justify="space-between" align="center" mb={2.5} gap={2}>
         <Text fontSize="xs" fontWeight="700" letterSpacing="0.08em" textTransform="uppercase" color={t.muted}>
@@ -733,7 +752,7 @@ const ReviewShopDrawer: React.FC<ReviewShopDrawerProps> = ({
     borderRadius: "full",
     whiteSpace: "nowrap" as const,
     transition: "all 0.2s ease",
-    _selected: { bg: "brand.600", color: "white", boxShadow: "0 4px 12px rgba(37, 99, 235, 0.26)" },
+    _selected: { bg: "var(--color-primary, #065F68)", color: "white", boxShadow: "0 4px 12px rgba(6, 95, 104, 0.26)" },
     _hover: { color: t.text },
     _focusVisible: { boxShadow: "outline" },
   };
@@ -741,72 +760,47 @@ const ReviewShopDrawer: React.FC<ReviewShopDrawerProps> = ({
   const drawerContent = (
     <Box bg={t.pageBg} minH="100%">
       <Stack spacing={{ base: 3, md: 4 }}>
-        {/* Header card */}
-        <Box
-          bg={t.cardBg}
-          border="1px solid"
-          borderColor={t.border}
-          borderRadius="22px"
-          overflow="hidden"
-          boxShadow="0 1px 2px rgba(15, 23, 42, 0.04)"
-          animation={enter(0)}
-        >
+        {/* Mobile Identity Card (Desktop uses clean DrawerHeader) */}
+        {isMobile && (
           <Box
-            h={{ base: "84px", md: "112px" }}
-            position="relative"
-            bgGradient={`linear(to-br, ${statusMeta.scheme}.400, brand.500)`}
+            p={3.5}
+            bg={t.cardBg}
+            border="1px solid"
+            borderColor={t.border}
+            borderRadius="16px"
+            animation={enter(0)}
           >
-            {shop.coverImage?.url ? (
-              <>
-                <Image src={shop.coverImage.url} alt="Cover" w="100%" h="100%" objectFit="cover" />
-                <Box position="absolute" inset={0} bgGradient="linear(to-t, blackAlpha.400, transparent 70%)" />
-              </>
-            ) : (
-              <Box
-                position="absolute"
-                inset={0}
-                opacity={0.3}
-                bgGradient="radial(circle at 85% 15%, whiteAlpha.800, transparent 55%)"
-              />
-            )}
-          </Box>
-
-          <Box px={{ base: 4, md: 5 }} pb={4}>
-            <Flex align="flex-end" gap={3} mt={{ base: "-28px", md: "-36px" }} position="relative">
+            <Flex align="center" gap={3}>
               <Avatar
                 name={shop.name}
                 src={shop.logo?.url}
-                boxSize={{ base: "60px", md: "76px" }}
-                bg="brand.500"
+                size="md"
+                bg="var(--color-primary, #065F68)"
                 color="white"
-                border="3px solid"
-                borderColor={t.cardBg}
-                boxShadow="0 6px 18px rgba(15, 23, 42, 0.16)"
                 flexShrink={0}
               />
-              <HStack spacing={1.5} pb={1} flexWrap="wrap" rowGap={1.5} minW={0}>
-                <StatusBadge scheme="gray">{shop.companyCode || "No code"}</StatusBadge>
-                <StatusBadge scheme={getShopStatusColor(shop.shopStatus)}>{toLabel(shop.shopStatus)}</StatusBadge>
-              </HStack>
+              <Box minW={0} flex="1">
+                <Text fontSize="md" fontWeight="800" color={t.text} noOfLines={1}>
+                  {shop.name}
+                </Text>
+                <HStack spacing={1.5} mt={1} flexWrap="wrap">
+                  <StatusBadge scheme="gray">{shop.companyCode || "No code"}</StatusBadge>
+                  <StatusBadge scheme={getShopStatusColor(shop.shopStatus)}>{toLabel(shop.shopStatus)}</StatusBadge>
+                </HStack>
+              </Box>
             </Flex>
-
-            <Text
-              mt={2.5}
-              fontSize={{ base: "xl", md: "2xl" }}
-              fontWeight="800"
-              letterSpacing="-0.02em"
-              lineHeight="1.2"
-              color={t.text}
-              noOfLines={2}
-            >
-              {shop.name}
-            </Text>
-
-            <Box mt={3}>
-              <StatusBanner status={shop.reviewStatus} submittedAt={shop.createdAt} />
-            </Box>
           </Box>
-        </Box>
+        )}
+
+        {/* Optional Cover Image (Clean rounded card, non-overlapping) */}
+        {shop.coverImage?.url && (
+          <Box h={{ base: "110px", md: "145px" }} borderRadius="16px" overflow="hidden" border="1px solid" borderColor={t.border}>
+            <Image src={shop.coverImage.url} alt="Cover" w="100%" h="100%" objectFit="cover" />
+          </Box>
+        )}
+
+        {/* Review Status Banner */}
+        <StatusBanner status={shop.reviewStatus} submittedAt={shop.createdAt} />
 
         {/* Checklist */}
         {/* <Checklist items={checks} /> */}
@@ -1064,10 +1058,122 @@ const ReviewShopDrawer: React.FC<ReviewShopDrawerProps> = ({
     );
   }
 
+  const accentText = useColorModeValue("var(--color-primary, #065F68)", "#5eead4");
+  const accentSoftBg = useColorModeValue("rgba(6, 95, 104, 0.1)", "rgba(94, 234, 212, 0.16)");
+
   return (
-    <CustomDrawer title="Review Shop Submission" open={isOpen} close={onClose} size="3xl">
-      {drawerContent}
-    </CustomDrawer>
+    <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="xl">
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.500" />
+      <DrawerContent
+        bg={t.pageBg}
+        color={t.text}
+        borderLeft="1px solid"
+        borderColor={t.border}
+        maxW={{ base: "100%", md: "780px", lg: "860px" }}
+        boxShadow="-8px 0 32px rgba(0,0,0,0.15)"
+      >
+        {/* Custom Styled Premium Close Button */}
+        <IconButton
+          aria-label="Close drawer"
+          icon={<Icon as={FiX} boxSize={5} />}
+          position="absolute"
+          top={4}
+          right={4}
+          zIndex={10}
+          size="md"
+          borderRadius="full"
+          bg="var(--merchant-surface, #ffffff)"
+          color="var(--merchant-text-muted, #64748b)"
+          border="1px solid"
+          borderColor="var(--merchant-border, #E2E8F0)"
+          boxShadow="0 2px 6px rgba(0,0,0,0.06)"
+          _hover={{
+            bg: "red.50",
+            color: "red.500",
+            borderColor: "red.200",
+            transform: "rotate(90deg)",
+          }}
+          transition="all 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
+          onClick={onClose}
+        />
+
+        {/* Unified Drawer Header */}
+        <DrawerHeader
+          bg="var(--merchant-surface-alt, #f8fafc)"
+          borderBottom="1px solid"
+          borderColor={t.border}
+          px={6}
+          py={4}
+        >
+          <HStack spacing={3.5} align="center" pr={10}>
+            {shop?.logo?.url ? (
+              <Avatar
+                size="md"
+                name={shop?.name}
+                src={shop.logo.url}
+                borderRadius="xl"
+                border="1px solid"
+                borderColor={t.border}
+              />
+            ) : (
+              <Flex
+                w="44px"
+                h="44px"
+                borderRadius="xl"
+                bg="var(--color-primary, #065F68)"
+                color="white"
+                align="center"
+                justify="center"
+                boxShadow="0 4px 12px rgba(6, 95, 104, 0.25)"
+                flexShrink={0}
+              >
+                <Icon as={FiShoppingBag} boxSize={5} />
+              </Flex>
+            )}
+            <VStack align="start" spacing={0.5} flex={1} minW={0}>
+              <HStack spacing={2} flexWrap="wrap" align="center">
+                <Text fontSize="md" fontWeight={700} color={t.text} noOfLines={1}>
+                  {shop?.name || "Review Shop Submission"}
+                </Text>
+                {shop?.companyCode && (
+                  <Badge
+                    bg={accentSoftBg}
+                    color={accentText}
+                    borderRadius="md"
+                    px={2}
+                    py={0.5}
+                    fontSize="10px"
+                    fontWeight={700}
+                  >
+                    {shop.companyCode}
+                  </Badge>
+                )}
+                {shop?.reviewStatus && (
+                  <Badge px={2} py={0.5} borderRadius="full" colorScheme={getReviewStatusColor(shop.reviewStatus)} variant="subtle" fontSize="10px">
+                    {toLabel(shop.reviewStatus)}
+                  </Badge>
+                )}
+                {shop?.shopStatus && (
+                  <Badge px={2} py={0.5} borderRadius="full" colorScheme={getShopStatusColor(shop.shopStatus)} variant="subtle" fontSize="10px">
+                    {toLabel(shop.shopStatus)}
+                  </Badge>
+                )}
+              </HStack>
+              <HStack spacing={1.5} color={t.muted}>
+                <Icon as={FiClock} boxSize={3} />
+                <Text fontSize="xs">
+                  Review Shop Submission · Submitted {shop?.createdAt ? formatDate(shop.createdAt) : "recently"}
+                </Text>
+              </HStack>
+            </VStack>
+          </HStack>
+        </DrawerHeader>
+
+        <DrawerBody px={6} py={4} bg={t.pageBg}>
+          {drawerContent}
+        </DrawerBody>
+      </DrawerContent>
+    </Drawer>
   );
 };
 

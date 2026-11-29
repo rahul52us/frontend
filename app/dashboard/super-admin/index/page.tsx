@@ -434,7 +434,7 @@ const SuperAdminDashboard = observer(() => {
         },
         {
             label: "Platform GMV",
-            value: formatCurrency(metrics.grossMerchandiseValue),
+            value: formatCurrency(Number(metrics.grossMerchandiseValue || 0) + Number(metrics.khataSalesValue || 0)),
             icon: FiActivity,
             color: dashboardPalette.info,
             bg: "rgba(139, 92, 246, 0.14)",

@@ -47,7 +47,7 @@ export const DashboardMetricCard: React.FC<DashboardMetricCardProps> = ({
   ...rest
 }) => {
   const defaultText = useColorModeValue("gray.800", dashboardPalette.text);
-  const defaultTextSoft = useColorModeValue("gray.500", dashboardPalette.textSoft);
+  const defaultTextSoft = useColorModeValue("gray.600", dashboardPalette.textSoft);
   const defaultIconColor = useColorModeValue("brand.600", dashboardPalette.accentStrong);
   const defaultIconBg = useColorModeValue("brand.50", dashboardPalette.accentSoft);
   const defaultBorder = useColorModeValue("gray.200", dashboardPalette.border);
@@ -125,7 +125,7 @@ export const DashboardMetricCard: React.FC<DashboardMetricCardProps> = ({
               {value}
             </Text>
           )}
-          <Text fontSize="xs" color={defaultTextSoft} fontWeight="500" noOfLines={1}>
+          <Text fontSize="xs" color={defaultTextSoft} fontWeight="600" noOfLines={1}>
             {label}
           </Text>
         </Box>
