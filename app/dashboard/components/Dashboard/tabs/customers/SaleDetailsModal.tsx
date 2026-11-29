@@ -20,7 +20,8 @@ import {
   ModalHeader,
   ModalOverlay,
   SimpleGrid,
-  Spinner,
+  Skeleton,
+  SkeletonCircle,
   Text,
   useToast,
   VStack
@@ -289,13 +290,48 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
   const renderSaleDetailsContent = () => {
     if (loading) {
       return (
-        <Flex minH="260px" align="center" justify="center" direction="column" gap={3} textAlign="center" px={4}>
-          <Spinner color={cAccent} thickness="3px" size="lg" />
-          <Text fontSize="sm" color={cTextSoft}>
-            Loading {isSelectedSupplier ? "purchase" : "sale"} history
-            {activeSaleRecord ? ` for ${formatShortId(activeSaleRecord._id)}` : ""}...
-          </Text>
-        </Flex>
+        <VStack align="stretch" spacing={4} py={1}>
+          {/* Summary hero skeleton */}
+          <Box
+            borderWidth="1px"
+            borderColor={cBorder}
+            borderRadius="2xl"
+            p={{ base: 4, md: 5 }}
+            bg={cSurface}
+          >
+            <Flex justify="space-between" align="center" gap={4}>
+              <VStack align="start" spacing={2} flex={1}>
+                <Skeleton h="18px" w="90px" borderRadius="full" />
+                <Skeleton h="32px" w="160px" borderRadius="md" />
+                <Skeleton h="14px" w="130px" borderRadius="md" />
+              </VStack>
+              <SkeletonCircle size="64px" flexShrink={0} />
+            </Flex>
+            <SimpleGrid columns={3} spacing={3} mt={4} pt={3} borderTopWidth="1px" borderColor={cBorder}>
+              <Skeleton h="38px" borderRadius="lg" />
+              <Skeleton h="38px" borderRadius="lg" />
+              <Skeleton h="38px" borderRadius="lg" />
+            </SimpleGrid>
+          </Box>
+
+          {/* Items skeleton */}
+          <Box borderWidth="1px" borderColor={cBorder} borderRadius="xl" p={4} bg={cSurface}>
+            <Skeleton h="16px" w="120px" mb={3} borderRadius="md" />
+            <VStack align="stretch" spacing={2.5}>
+              <Skeleton h="44px" borderRadius="lg" />
+              <Skeleton h="44px" borderRadius="lg" />
+            </VStack>
+          </Box>
+
+          {/* Timeline skeleton */}
+          <Box borderWidth="1px" borderColor={cBorder} borderRadius="xl" p={4} bg={cSurface}>
+            <Skeleton h="16px" w="140px" mb={3} borderRadius="md" />
+            <VStack align="stretch" spacing={2.5}>
+              <Skeleton h="52px" borderRadius="lg" />
+              <Skeleton h="52px" borderRadius="lg" />
+            </VStack>
+          </Box>
+        </VStack>
       );
     }
 
@@ -366,7 +402,7 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
         borderRadius="full"
         color={copied ? "green.300" : cTextSoft}
         _hover={{ bg: cSurfaceSoft, color: cText }}
-        onClick={() => handleCopyId(saleRecord._id || "")}
+        onClick={() => handleCopyId(saleRecord.entryId || saleRecord._id || "")}
       />
       {!isSelectedSupplier ? (
         <IconButton
@@ -393,9 +429,9 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
     fontSize="11px"
     color={cTextSoft}
     noOfLines={1}
-    title={saleRecord._id}
+    title={saleRecord.entryId || saleRecord._id}
   >
-    #{saleRecord._id}
+    {saleRecord.entryId || `#${saleRecord._id.slice(-8)}`}
   </Text>
 
   {/* Total + progress ring */}
@@ -529,7 +565,10 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           <InfoRow label="Items" value={`${saleRecord.items?.length || 0} lines / ${totalItems} qty`} />
           <InfoRow
             label="Ledger Entry"
-            value={saleRecord.ledgerEntryId ? formatShortId(saleRecord.ledgerEntryId) : "-"}
+            value={
+              saleRecord.entryId ||
+              (saleRecord.ledgerEntryId ? formatShortId(saleRecord.ledgerEntryId) : "-")
+            }
           />
           <InfoRow label="History Events" value={summary.eventCount} />
           {saleRecord.notes ? (
@@ -707,6 +746,26 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                         >
                           {getLedgerEffectLabel(entry, selectedPartyType)}
                         </Badge>
+                        {entry.paymentId ? (
+                          <Badge
+                            colorScheme="teal"
+                            fontFamily="mono"
+                            borderRadius="full"
+                            px={2}
+                          >
+                            {entry.paymentId}
+                          </Badge>
+                        ) : null}
+                        {entry.entryId ? (
+                          <Badge
+                            colorScheme="purple"
+                            fontFamily="mono"
+                            borderRadius="full"
+                            px={2}
+                          >
+                            {entry.entryId}
+                          </Badge>
+                        ) : null}
                         {entry.status ? (
                           <Badge
                             colorScheme={entry.status === "reversed" ? "red" : "green"}
@@ -724,15 +783,28 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                         ) : null}
                       </HStack>
 
-                      {entry.notes || entry.referenceId ? (
+                      {entry.notes || entry.referenceId || entry.paidByName ? (
                         <Box mt={2.5} pt={2.5} borderTop="1px dashed" borderTopColor={cBorder}>
                           {entry.notes ? (
                             <Text fontSize="sm" color={cText} wordBreak="break-word">
                               {entry.notes}
                             </Text>
                           ) : null}
+                          {entry.paidByName ? (
+                            <Text fontSize="xs" color={cTextSoft} fontWeight="600" mt={entry.notes ? 1 : 0}>
+                              Paid by:{" "}
+                              <Text as="span" color={cText} fontWeight="700">
+                                {entry.paidByName}
+                              </Text>
+                            </Text>
+                          ) : null}
                           {entry.referenceId ? (
-                            <Text fontSize="xs" color={cTextSoft} mt={entry.notes ? 1 : 0} wordBreak="break-word">
+                            <Text
+                              fontSize="xs"
+                              color={cTextSoft}
+                              mt={entry.notes || entry.paidByName ? 1 : 0}
+                              wordBreak="break-word"
+                            >
                               Ref: {formatLedgerReference(entry)}
                             </Text>
                           ) : null}
@@ -787,9 +859,10 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
   };
 
   const activeSaleRecordId = saleRecordDetails?.saleRecord?._id || selectedSaleRecord?._id || "";
-  const displaySubtitle = activeSaleRecordId
-    ? `#${activeSaleRecordId.slice(-8)}`
-    : "Transaction Breakdown";
+  const activeEntryId = saleRecordDetails?.saleRecord?.entryId || selectedSaleRecord?.entryId || "";
+  const displaySubtitle =
+    activeEntryId ||
+    (activeSaleRecordId ? `#${activeSaleRecordId.slice(-8)}` : "Transaction Breakdown");
 
   return (
     <>
@@ -814,8 +887,7 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           close={onClose}
           title={`${selectedTransactionSingularLabel} Details`}
           subtitle={displaySubtitle}
-          size="md"
-          loading={loading && !saleRecordDetails}
+          size="lg"
           showDivider={true}
           bodyProps={{
             px: { base: 3, md: 4 },

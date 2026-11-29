@@ -68,7 +68,7 @@ export const SaleRecordModal: React.FC<SaleRecordModalProps> = ({
   selectedPartyType,
 }) => {
   const theme = useCustomerTheme();
-  const { cAccentSoft, cAccentStrong, cText, cTextMuted, cBorder } = theme;
+  const { cAccentSoft, cAccentStrong, cText, cTextMuted, cBorder, cSurfaceAlt } = theme;
 
   // Dropdown / card tokens (dark-mode aware)
   const cardBg = useColorModeValue("white", "whiteAlpha.50");
@@ -404,13 +404,23 @@ export const SaleRecordModal: React.FC<SaleRecordModalProps> = ({
           <Flex w="full" align="center" justify="space-between" gap={3}>
             {totalBlock}
             <HStack spacing={2} flexShrink={0}>
-              <Button variant="outline" onClick={onClose} {...footerButtonProps}>
+              <Button
+                variant="outline"
+                onClick={onClose}
+                borderColor={cBorder}
+                color={cText}
+                _hover={{ bg: cSurfaceAlt }}
+                {...footerButtonProps}
+              >
                 Cancel
               </Button>
               <Button
-                colorScheme="brand"
                 onClick={onSubmit}
                 isLoading={submitting}
+                bg="var(--color-primary, #065F68)"
+                color="white"
+                _hover={{ bg: "var(--color-primary-hover, #055159)" }}
+                _active={{ bg: "var(--color-primary-hover, #055159)" }}
                 {...footerButtonProps}
               >
                 Save
@@ -434,7 +444,7 @@ export const SaleRecordModal: React.FC<SaleRecordModalProps> = ({
           ? "Add the items you purchased from this supplier"
           : "Add the items sold to this customer"
       }
-      size="lg"
+      size="xl"
       showDivider={true}
       bodyProps={{
         px: { base: 3, md: 5 },
@@ -445,15 +455,27 @@ export const SaleRecordModal: React.FC<SaleRecordModalProps> = ({
         <Flex w="full" align="center" justify="space-between" gap={3}>
           {totalBlock}
           <HStack spacing={3}>
-            <Button variant="ghost" onClick={onClose}>
+            <Button
+              variant="outline"
+              onClick={onClose}
+              borderRadius="xl"
+              borderColor={cBorder}
+              color={cText}
+              _hover={{ bg: cSurfaceAlt }}
+            >
               Cancel
             </Button>
             <Button
-              colorScheme="brand"
               onClick={onSubmit}
               isLoading={submitting}
               px={6}
+              h="42px"
+              borderRadius="xl"
               fontWeight="800"
+              bg="var(--color-primary, #065F68)"
+              color="white"
+              _hover={{ bg: "var(--color-primary-hover, #055159)" }}
+              _active={{ bg: "var(--color-primary-hover, #055159)" }}
             >
               Save {selectedTransactionSingularLabel} Record
             </Button>

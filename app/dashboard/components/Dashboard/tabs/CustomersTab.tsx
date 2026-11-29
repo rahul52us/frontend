@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Box,
   Text,
   useBreakpointValue,
   useDisclosure,
@@ -58,6 +57,30 @@ import {
   readBlobErrorMessage,
   splitPhoneParts,
 } from "./customers/utils";
+
+const toSafeLocalInputIso = (rawValue?: string): string | undefined => {
+  const trimmed = String(rawValue || "").trim();
+  if (!trimmed) return undefined;
+
+  if (trimmed.includes("T")) {
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+  }
+
+  const [y, m, d] = trimmed.split("-").map(Number);
+  if (!y || !m || !d) {
+    const fallback = new Date(trimmed);
+    return Number.isNaN(fallback.getTime()) ? undefined : fallback.toISOString();
+  }
+
+  const now = new Date();
+  const isToday =
+    y === now.getFullYear() &&
+    m === now.getMonth() + 1 &&
+    d === now.getDate();
+  const dateObj = isToday ? now : new Date(y, m - 1, d, 12, 0, 0);
+  return Number.isNaN(dateObj.getTime()) ? undefined : dateObj.toISOString();
+};
 
 const CustomersTab: React.FC = observer(() => {
   const { auth, buyerStore, shopStore } = stores;
@@ -1335,21 +1358,7 @@ const CustomersTab: React.FC = observer(() => {
         linkedLedgerEntryId: ledgerFormValues.linkedLedgerEntryId.trim() || undefined,
         linkedSaleRecordId: ledgerFormValues.linkedSaleRecordId.trim() || undefined,
         notes: ledgerFormValues.notes.trim() || undefined,
-        entryDate: ledgerFormValues.entryDate
-          ? (() => {
-              const [y, m, d] = ledgerFormValues.entryDate.split("-").map(Number);
-              const now = new Date();
-              // Preserve current time when saving on same day, or set to local noon
-              const isToday =
-                y === now.getFullYear() &&
-                m === now.getMonth() + 1 &&
-                d === now.getDate();
-              const dateObj = isToday
-                ? now
-                : new Date(y, m - 1, d, 12, 0, 0);
-              return dateObj.toISOString();
-            })()
-          : undefined,
+        entryDate: toSafeLocalInputIso(ledgerFormValues.entryDate),
       };
 
       await buyerStore.createBuyerLedgerEntry(selectedLedgerBuyer._id, payload);
@@ -1505,20 +1514,7 @@ const CustomersTab: React.FC = observer(() => {
     setSaleSubmitting(true);
     try {
       await buyerStore.createBuyerSaleRecord(selectedLedgerBuyer._id, {
-        saleDate: saleFormValues.saleDate
-          ? (() => {
-              const [y, m, d] = saleFormValues.saleDate.split("-").map(Number);
-              const now = new Date();
-              const isToday =
-                y === now.getFullYear() &&
-                m === now.getMonth() + 1 &&
-                d === now.getDate();
-              const dateObj = isToday
-                ? now
-                : new Date(y, m - 1, d, 12, 0, 0);
-              return dateObj.toISOString();
-            })()
-          : undefined,
+        saleDate: toSafeLocalInputIso(saleFormValues.saleDate),
         notes: saleFormValues.notes.trim() || undefined,
         postToLedger: true,
         source: "manual",
@@ -1575,9 +1571,11 @@ const CustomersTab: React.FC = observer(() => {
       linkedLedgerEntryId: entry._id || "",
       linkedSaleRecordId,
       entryDate: new Date().toISOString().split("T")[0],
-      notes: linkedSaleRecordId
-        ? `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ${selectedTransactionSingularLabel.toLowerCase()} ${formatShortId(linkedSaleRecordId)}`
-        : `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ledger entry ${formatShortId(entry._id)}`,
+      notes: entry.entryId
+        ? `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ${selectedTransactionSingularLabel.toLowerCase()} ${entry.entryId}`
+        : linkedSaleRecordId
+          ? `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ${selectedTransactionSingularLabel.toLowerCase()} #${linkedSaleRecordId.slice(-8)}`
+          : `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ledger entry ${formatShortId(entry._id)}`,
     });
     onLedgerEntryOpen();
 
@@ -1587,15 +1585,23 @@ const CustomersTab: React.FC = observer(() => {
       try {
         const res = await buyerStore.getBuyerSaleRecordDetails(selectedLedgerBuyer._id, linkedSaleRecordId);
         const billSummary = res?.data?.summary;
-        if (billSummary) {
-          const accurateDue = Number(billSummary.remainingDue);
-          const accurateRemaining = Number.isFinite(accurateDue) ? accurateDue : 0;
-          setPaymentContextEntry((prev) =>
-            prev ? { ...prev, linkedSaleSummary: billSummary } : prev
-          );
+        const fetchedEntryId = res?.data?.saleRecord?.entryId;
+        if (billSummary || fetchedEntryId) {
+          const accurateDue = Number(billSummary?.remainingDue);
+          const accurateRemaining = Number.isFinite(accurateDue) ? accurateDue : null;
+          if (billSummary) {
+            setPaymentContextEntry((prev) =>
+              prev ? { ...prev, linkedSaleSummary: billSummary, ...(fetchedEntryId ? { entryId: fetchedEntryId } : {}) } : prev
+            );
+          }
           setLedgerFormValues((prev) => ({
             ...prev,
-            amount: String(accurateRemaining),
+            ...(accurateRemaining !== null ? { amount: String(accurateRemaining) } : {}),
+            ...(fetchedEntryId
+              ? {
+                  notes: `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ${selectedTransactionSingularLabel.toLowerCase()} ${fetchedEntryId}`,
+                }
+              : {}),
           }));
         }
       } catch (e) {

@@ -51,6 +51,11 @@ export type BuyerLedgerEntry = {
   paymentDetails?: PaymentDetails;
   referenceType?: LedgerReferenceType;
   referenceId?: string;
+  paymentId?: string;
+  entryId?: string;
+  paidBy?: string;
+  paidByName?: string;
+  createdByName?: string;
   linkedLedgerEntryId?: string;
   linkedSaleRecordId?: string;
   notes?: string;
@@ -86,6 +91,7 @@ export type BuyerSaleRecord = {
   notes?: string;
   status: BuyerSaleRecordStatus;
   source?: "manual" | "import" | "order";
+  entryId?: string;
   ledgerEntryId?: string;
   postedAt?: string;
   createdAt?: string;

@@ -16,7 +16,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import React from "react";
+import React, { useMemo } from "react";
 import { FaWhatsapp } from "react-icons/fa";
 import {
   FiArrowDownLeft,
@@ -152,6 +152,20 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
     ? "linear-gradient(180deg, rgba(6, 95, 104, 0.12) 0%, rgba(11, 17, 32, 0.98) 100%)"
     : "linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%)";
 
+  const entryLookupById = useMemo(() => {
+    const map = new Map<string, BuyerLedgerEntry>();
+    for (const item of ledgerEntries) {
+      if (item._id) {
+        map.set(item._id, item);
+      }
+      const saleId = getLinkedSaleRecordIdFromEntry(item);
+      if (saleId) {
+        map.set(saleId, item);
+      }
+    }
+    return map;
+  }, [ledgerEntries]);
+
   return (
     <MotionBox
       initial={{ opacity: 0, x: 24 }}
@@ -169,9 +183,9 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
       {/* ── HERO HEADER ────────────────────────────────── */}
       <Box
         bg={headerGradient}
-        px={{ base: 3.5, md: 6 }}
+        px={{ base: 3.5, md: 5 }}
         pt={{ base: "calc(10px + var(--safe-area-top, env(safe-area-inset-top, 0px)))", md: 4 }}
-        pb={3.5}
+        pb={{ base: 3.5, md: 4 }}
         borderBottom="1px solid"
         borderColor={cBorder}
       >
@@ -396,7 +410,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
 
       {/* ── ACTIVITY SECTION ───────────────────────────── */}
       <Box
-        px={{ base: 3, md: 6 }}
+        px={{ base: 3.5, md: 5 }}
         pt={4}
         pb={isCompact ? "120px" : "80px"}
         flex="1"
@@ -530,6 +544,26 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                       const isDebit = entry.direction === "debit";
                       const isReversed = entry.status === "reversed";
                       const isSaleEntry = entry.entryType === "sale";
+                      const isPaymentEntry = entry.entryType === "payment";
+                      const entryRefCode = (linkedSaleRecordId || entry._id || "").slice(-8);
+                      const linkedTargetId = isPaymentEntry
+                        ? entry.linkedLedgerEntryId ||
+                          linkedSaleRecordId ||
+                          (entry.referenceType === "saleRecord" ? entry.referenceId : undefined)
+                        : undefined;
+                      const linkedSaleEntry = linkedTargetId
+                        ? entryLookupById.get(linkedTargetId)
+                        : undefined;
+                      const linkedTargetRefCode = linkedTargetId
+                        ? (
+                            (linkedSaleEntry
+                              ? getLinkedSaleRecordIdFromEntry(linkedSaleEntry) || linkedSaleEntry._id
+                              : linkedTargetId) || ""
+                          ).slice(-8)
+                        : "";
+                      const linkedSaleHasDetails = Boolean(
+                        linkedSaleEntry && getLinkedSaleRecordIdFromEntry(linkedSaleEntry)
+                      );
                       const hasLinkedSaleSummary = isSaleEntry && Boolean(entry.linkedSaleSummary);
                       const remainingTone = isEntryFullySettled(entry)
                         ? dashboardPalette.success
@@ -603,6 +637,24 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                     <Text fontSize="11px" color={cTextSoft}>
                                       {getLedgerEntryTypeLabel(entry.entryType, partyType)}
                                     </Text>
+                                    {(isSaleEntry || isDebit) && (entry.entryId || entryRefCode) && (
+                                      <Badge
+                                        size="xs"
+                                        borderRadius="md"
+                                        fontFamily="mono"
+                                        textTransform="none"
+                                        fontSize="9px"
+                                        fontWeight="700"
+                                        px={1.5}
+                                        py={0.2}
+                                        bg={isDarkMode ? "rgba(148, 163, 184, 0.14)" : "gray.100"}
+                                        color={isDarkMode ? "gray.200" : "gray.700"}
+                                        border="1px solid"
+                                        borderColor={isDarkMode ? "rgba(148, 163, 184, 0.28)" : "gray.200"}
+                                      >
+                                        {entry.entryId || `#${entryRefCode}`}
+                                      </Badge>
+                                    )}
                                     {entry.paymentMode && (
                                       <Badge
                                         size="xs"
@@ -617,6 +669,23 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                         borderColor={entry.paymentMode === "upi" ? "purple.200" : entry.paymentMode === "cash" ? "green.200" : "blue.200"}
                                       >
                                         {entry.paymentMode}
+                                      </Badge>
+                                    )}
+                                    {entry.paymentId && (
+                                      <Badge
+                                        size="xs"
+                                        borderRadius="md"
+                                        fontFamily="mono"
+                                        fontSize="9px"
+                                        fontWeight="700"
+                                        px={1.5}
+                                        py={0.2}
+                                        bg={isDarkMode ? "rgba(94, 234, 212, 0.14)" : "rgba(6, 95, 104, 0.08)"}
+                                        color={isDarkMode ? "#5eead4" : "var(--color-primary, #065F68)"}
+                                        border="1px solid"
+                                        borderColor={isDarkMode ? "rgba(94, 234, 212, 0.3)" : "rgba(6, 95, 104, 0.2)"}
+                                      >
+                                        {entry.paymentId}
                                       </Badge>
                                     )}
                                     <Text fontSize="11px" color={cTextSoft}>
@@ -659,6 +728,84 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                 >
                                   {entry.notes.trim()}
                                 </Text>
+                              )}
+
+                              {/* Paid by / Entry created by */}
+                              {(isPaymentEntry || entry.createdByName) && (
+                                <HStack mt={1.5} spacing={2} wrap="wrap" fontSize="11px" color={cTextSoft}>
+                                  {isPaymentEntry && (entry.paidByName || !isSelectedSupplier) && (
+                                    <Text>
+                                      Paid by:{" "}
+                                      <Text as="span" fontWeight="700" color={cText}>
+                                        {entry.paidByName || selectedBuyerName}
+                                      </Text>
+                                    </Text>
+                                  )}
+                                  {entry.createdByName && (
+                                    <Text>
+                                      {isPaymentEntry ? "· Recorded by:" : "Entry created by:"}{" "}
+                                      <Text as="span" fontWeight="700" color={cText}>
+                                        {entry.createdByName}
+                                      </Text>
+                                    </Text>
+                                  )}
+                                </HStack>
+                              )}
+
+                              {/* Linked sale / payment context */}
+                              {isPaymentEntry && (
+                                <Box mt={1.5}>
+                                  {linkedTargetId ? (
+                                    <Box
+                                      role={linkedSaleHasDetails ? "button" : undefined}
+                                      tabIndex={linkedSaleHasDetails ? 0 : undefined}
+                                      onClick={
+                                        linkedSaleHasDetails && linkedSaleEntry
+                                          ? () => onOpenSaleDetailsFromEntry(linkedSaleEntry)
+                                          : undefined
+                                      }
+                                      display="inline-flex"
+                                      alignItems="center"
+                                      flexWrap="wrap"
+                                      gap={1.5}
+                                      px={2.5}
+                                      py={1}
+                                      borderRadius="8px"
+                                      bg={isDarkMode ? "rgba(56, 189, 248, 0.1)" : "blue.50"}
+                                      border="1px solid"
+                                      borderColor={isDarkMode ? "rgba(56, 189, 248, 0.25)" : "blue.200"}
+                                      color={isDarkMode ? "#7dd3fc" : "blue.700"}
+                                      fontSize="11px"
+                                      fontWeight="600"
+                                      textAlign="left"
+                                      cursor={linkedSaleHasDetails ? "pointer" : "default"}
+                                      _hover={
+                                        linkedSaleHasDetails
+                                          ? {
+                                              bg: isDarkMode ? "rgba(56, 189, 248, 0.18)" : "blue.100",
+                                            }
+                                          : undefined
+                                      }
+                                    >
+                                      <Text as="span" fontFamily="mono" fontWeight="700">
+                                        {linkedSaleEntry?.entryId
+                                          ? `For ${linkedSaleEntry.entryId}`
+                                          : `For ${isSelectedSupplier ? "Purchase" : "Sale"} #${linkedTargetRefCode}`}
+                                      </Text>
+                                      {linkedSaleEntry && (
+                                        <Text as="span" fontWeight="500" opacity={0.9}>
+                                          · {formatCurrency(linkedSaleEntry.amount)} ·{" "}
+                                          {formatDateTime(linkedSaleEntry.entryDate || linkedSaleEntry.createdAt)}
+                                          {linkedSaleEntry.notes?.trim() ? ` (${linkedSaleEntry.notes.trim()})` : ""}
+                                        </Text>
+                                      )}
+                                    </Box>
+                                  ) : (
+                                    <Text fontSize="11px" color={cTextSoft} fontStyle="italic">
+                                      General account payment (overall balance)
+                                    </Text>
+                                  )}
+                                </Box>
                               )}
 
                               {/* Paid / remaining progress */}

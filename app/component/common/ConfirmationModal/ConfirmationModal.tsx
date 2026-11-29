@@ -15,6 +15,7 @@ import {
     Box,
     Image,
     HStack,
+    useColorModeValue,
 } from "@chakra-ui/react";
 import { FiAlertTriangle } from "react-icons/fi";
 
@@ -46,6 +47,15 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
     // Register confirmation modal for native back button dismissal
     useRegisterOverlay(isOpen, onClose, 'confirmation_modal', 10);
 
+    const surfaceBg = useColorModeValue("var(--merchant-surface, #FFFFFF)", "#0f172a");
+    const surfaceAltBg = useColorModeValue("var(--merchant-surface-alt, #F1F5F9)", "#1e293b");
+    const textColor = useColorModeValue("var(--merchant-text, #0B1120)", "#f8fafc");
+    const mutedColor = useColorModeValue("var(--merchant-text-muted, #64748B)", "#cbd5e1");
+    const borderColor = useColorModeValue("var(--merchant-border, #E2E8F0)", "rgba(148, 163, 184, 0.24)");
+    const dangerBg = useColorModeValue("red.50", "rgba(239, 68, 68, 0.16)");
+    const dangerBorder = useColorModeValue("red.100", "rgba(239, 68, 68, 0.35)");
+    const dangerColor = useColorModeValue("red.500", "red.300");
+
     return (
         <Modal isOpen={isOpen} onClose={onClose} isCentered size={{ base: "md", sm: "md" }}>
             <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(4px)" />
@@ -62,10 +72,10 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                 flexDirection="column"
                 justifyContent="space-between"
                 overflow="hidden"
-                bg="var(--color-surface, #FFFFFF)"
-                color="var(--color-text, #0B1120)"
+                bg={surfaceBg}
+                color={textColor}
                 borderWidth="1px"
-                borderColor="var(--color-border, #E2E8F0)"
+                borderColor={borderColor}
                 boxShadow={{
                     base: "0 -10px 40px rgba(0, 0, 0, 0.25)",
                     sm: "0 24px 48px rgba(0, 0, 0, 0.18)",
@@ -77,7 +87,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                     w="36px"
                     h="4px"
                     borderRadius="full"
-                    bg="var(--color-border, #CBD5E1)"
+                    bg={borderColor}
                     mx="auto"
                     mt={2.5}
                     mb={1}
@@ -91,7 +101,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                     pt={{ base: 2, sm: 4 }}
                     px={5}
                     borderBottomWidth="1px"
-                    borderBottomColor="var(--color-border, #E2E8F0)"
+                    borderBottomColor={borderColor}
                 >
                     <HStack spacing={2.5} align="center">
                         <Box
@@ -101,7 +111,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                             bg="var(--color-error, #EF4444)"
                             flexShrink={0}
                         />
-                        <Text fontSize="16px" fontWeight="800" color="var(--color-text, #0B1120)">
+                        <Text fontSize="16px" fontWeight="800" color={textColor}>
                             {title}
                         </Text>
                     </HStack>
@@ -111,14 +121,14 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                         borderRadius="10px"
                         w="32px"
                         h="32px"
-                        bg="var(--color-surface-alt, #F1F5F9)"
+                        bg={surfaceAltBg}
                         border="1px solid"
-                        borderColor="var(--color-border, #E2E8F0)"
-                        color="var(--color-text-muted, #64748B)"
+                        borderColor={borderColor}
+                        color={mutedColor}
                         _hover={{
-                            bg: "red.50",
-                            color: "red.500",
-                            borderColor: "red.200",
+                            bg: "red.500",
+                            color: "white",
+                            borderColor: "red.500",
                         }}
                     />
                 </ModalHeader>
@@ -134,10 +144,10 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                                 boxSize="40px"
                                 flexShrink={0}
                                 borderRadius="12px"
-                                bg="red.50"
-                                color="red.500"
+                                bg={dangerBg}
+                                color={dangerColor}
                                 border="1px solid"
-                                borderColor="red.100"
+                                borderColor={dangerBorder}
                                 display="flex"
                                 alignItems="center"
                                 justifyContent="center"
@@ -145,7 +155,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                                 <FiAlertTriangle size={20} />
                             </Box>
                         )}
-                        <Box fontSize="sm" color="var(--color-text-muted, #64748B)" lineHeight="1.5">
+                        <Box fontSize="sm" color={mutedColor} lineHeight="1.5">
                             {typeof message === "string" ? <Text>{message}</Text> : message}
                         </Box>
                     </Flex>
@@ -159,8 +169,8 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                     pt={2.5}
                     pb={{ base: "calc(16px + env(safe-area-inset-bottom, 0px))", sm: 4 }}
                     borderTopWidth="1px"
-                    borderTopColor="var(--color-border, #E2E8F0)"
-                    bg="var(--color-surface, #FFFFFF)"
+                    borderTopColor={borderColor}
+                    bg={surfaceBg}
                 >
                     <Button
                         variant="outline"
@@ -170,9 +180,9 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                         borderRadius="xl"
                         fontSize="13px"
                         fontWeight="700"
-                        borderColor="var(--color-border, #CBD5E1)"
-                        color="var(--color-text, #0B1120)"
-                        _hover={{ bg: "var(--color-surface-alt, #F1F5F9)" }}
+                        borderColor={borderColor}
+                        color={textColor}
+                        _hover={{ bg: surfaceAltBg }}
                         onClick={onClose}
                         isDisabled={isLoading}
                     >
