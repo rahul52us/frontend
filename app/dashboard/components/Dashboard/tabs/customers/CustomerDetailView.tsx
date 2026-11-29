@@ -11,7 +11,6 @@ import {
   HStack,
   Icon,
   IconButton,
-  SimpleGrid,
   Skeleton,
   SkeletonCircle,
   Text,
@@ -37,7 +36,6 @@ import {
   canDownloadLedgerInvoice,
   canPayEntry,
   formatCurrency,
-  formatDateOnly,
   formatDateTime,
   formatSignedAmount,
   getBuyerActionPhone,
@@ -206,10 +204,10 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
               justify="center"
               fontWeight="800"
               fontSize={{ base: "md", md: "lg" }}
-              bg="var(--color-primary-light, #e6f4f5)"
-              color="var(--color-primary, #065F68)"
+              bg={isDarkMode ? "rgba(94, 234, 212, 0.16)" : "var(--color-primary-light, #e6f4f5)"}
+              color={isDarkMode ? "#5eead4" : "var(--color-primary, #065F68)"}
               border="1.5px solid"
-              borderColor="var(--color-primary-border, rgba(6, 95, 104, 0.25))"
+              borderColor={isDarkMode ? "rgba(94, 234, 212, 0.35)" : "var(--color-primary-border, rgba(6, 95, 104, 0.25))"}
               boxShadow="0 2px 10px rgba(6, 95, 104, 0.12)"
               letterSpacing="-0.5px"
             >
@@ -256,7 +254,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                     py="2px"
                     borderRadius="6px"
                     bg="var(--merchant-surface-alt, #F1F5F9)"
-                    color="var(--color-primary, #065F68)"
+                    color={isDarkMode ? "#5eead4" : "var(--color-primary, #065F68)"}
                     border="1px solid"
                     borderColor="var(--merchant-border-strong, #E2E8F0)"
                     textTransform="none"
@@ -281,11 +279,11 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
             w="36px"
             minW="36px"
             borderRadius="12px"
-            color="red.500"
-            bg="red.50"
+            color={isDarkMode ? "red.300" : "red.500"}
+            bg={isDarkMode ? "rgba(239, 68, 68, 0.16)" : "red.50"}
             border="1px solid"
-            borderColor="red.100"
-            _hover={{ bg: "red.100", transform: "scale(1.05)" }}
+            borderColor={isDarkMode ? "rgba(239, 68, 68, 0.35)" : "red.100"}
+            _hover={{ bg: isDarkMode ? "rgba(239, 68, 68, 0.26)" : "red.100", transform: "scale(1.05)" }}
             _active={{ transform: "scale(0.95)" }}
             flexShrink={0}
           />
@@ -332,10 +330,10 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                 fontWeight="900"
                 color={
                   balanceMeta.state === "settled"
-                    ? "var(--color-primary, #065F68)"
+                    ? (isDarkMode ? "#5eead4" : "var(--color-primary, #065F68)")
                     : balanceMeta.state === "receivable"
-                      ? "green.600"
-                      : "red.500"
+                      ? (isDarkMode ? "green.300" : "green.600")
+                      : (isDarkMode ? "red.300" : "red.500")
                 }
                 letterSpacing="-0.5px"
                 lineHeight="1.1"
@@ -655,7 +653,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                 <Text
                                   mt={1.5}
                                   fontSize="xs"
-                                  color={cTextMuted}
+                                  color={isDarkMode ? "gray.300" : cTextMuted}
                                   lineHeight="1.4"
                                   noOfLines={2}
                                 >

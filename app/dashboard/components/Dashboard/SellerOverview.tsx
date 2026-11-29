@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  Badge,
   Box,
   Button,
-  Circle,
   Flex,
   HStack,
   Icon,
@@ -16,7 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiAlertTriangle,
   FiBox,
@@ -407,81 +405,6 @@ const SellerOverview = observer(() => {
           company?.location?.city
             ? `${company.location.city} • Operational Shop Console`
             : "Live operations overview, order tracking, and inventory signals"
-        }
-        badges={
-          <HStack spacing={2}>
-            <Badge
-              display="inline-flex"
-              alignItems="center"
-              gap={1.5}
-              borderRadius="10px"
-              px={2.5}
-              py={1}
-              fontSize="11.5px"
-              fontWeight="600"
-              textTransform="capitalize"
-              bg={
-                company?.shopStatus === "active"
-                  ? useColorModeValue("green.50", "rgba(34, 197, 94, 0.15)")
-                  : company?.shopStatus === "pending"
-                  ? useColorModeValue("orange.50", "rgba(245, 158, 11, 0.15)")
-                  : useColorModeValue("gray.100", "whiteAlpha.100")
-              }
-              color={
-                company?.shopStatus === "active"
-                  ? useColorModeValue("green.700", "green.300")
-                  : company?.shopStatus === "pending"
-                  ? useColorModeValue("orange.700", "orange.300")
-                  : useColorModeValue("gray.700", "gray.300")
-              }
-              border="1px solid"
-              borderColor={
-                company?.shopStatus === "active"
-                  ? useColorModeValue("green.200", "rgba(34, 197, 94, 0.3)")
-                  : company?.shopStatus === "pending"
-                  ? useColorModeValue("orange.200", "rgba(245, 158, 11, 0.3)")
-                  : useColorModeValue("gray.200", "whiteAlpha.200")
-              }
-            >
-              <Circle
-                size="6px"
-                bg={
-                  company?.shopStatus === "active"
-                    ? "green.500"
-                    : company?.shopStatus === "pending"
-                    ? "orange.500"
-                    : "gray.400"
-                }
-              />
-              {company?.shopStatus || "Active"}
-            </Badge>
-
-            {unreadCount > 0 && (
-              <Badge
-                display="inline-flex"
-                alignItems="center"
-                gap={1.5}
-                borderRadius="10px"
-                px={2.5}
-                py={1}
-                fontSize="11.5px"
-                fontWeight="600"
-                bg={useColorModeValue("red.50", "rgba(239, 68, 68, 0.15)")}
-                color={useColorModeValue("red.700", "red.300")}
-                border="1px solid"
-                borderColor={useColorModeValue("red.200", "rgba(239, 68, 68, 0.3)")}
-                cursor="pointer"
-                onClick={() => router.push("/dashboard/super-admin/notifications")}
-                transition="all 0.2s"
-                _hover={{
-                  bg: useColorModeValue("red.100", "rgba(239, 68, 68, 0.25)"),
-                }}
-              >
-                <Circle size="6px" bg="red.500" />
-                {unreadCount} {unreadCount === 1 ? "Alert" : "Alerts"}
-              </Badge>
-            )}
-          </HStack>
         }
         actions={
           <HStack spacing={2}>

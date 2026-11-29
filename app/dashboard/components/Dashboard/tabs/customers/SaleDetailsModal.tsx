@@ -799,7 +799,6 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           onClose={onClose}
           title={`${selectedTransactionSingularLabel} Details`}
           subtitle={displaySubtitle}
-          categoryTag={selectedPartyType === "customer" ? "Customer Sale" : "Supplier Purchase"}
           size="full"
           bodyProps={{
             px: 3,
@@ -815,7 +814,6 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           close={onClose}
           title={`${selectedTransactionSingularLabel} Details`}
           subtitle={displaySubtitle}
-          categoryTag={selectedPartyType === "customer" ? "Customer Sale" : "Supplier Purchase"}
           size="md"
           loading={loading && !saleRecordDetails}
           showDivider={true}
@@ -840,10 +838,10 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
           w={{ base: "100%", md: "auto" }}
           maxW={{ base: "100%", md: "460px" }}
           overflow="hidden"
-          bg="var(--color-surface, #FFFFFF)"
-          color="var(--color-text, #0B1120)"
+          bg={cSurface}
+          color={cText}
           borderWidth="1px"
-          borderColor="var(--color-border, #E2E8F0)"
+          borderColor={cBorder}
           boxShadow={{
             base: "0 -10px 40px rgba(0, 0, 0, 0.25)",
             md: "0 24px 48px rgba(0, 0, 0, 0.2)",
@@ -873,7 +871,7 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
             pt={{ base: 2, md: 4 }}
             px={5}
             borderBottomWidth="1px"
-            borderBottomColor="var(--color-border, #E2E8F0)"
+            borderBottomColor={cBorder}
           >
             <HStack spacing={2.5} align="center">
               <Box
@@ -883,7 +881,7 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                 bg="var(--color-primary, #065F68)"
                 flexShrink={0}
               />
-              <Text fontSize="16px" fontWeight="800" color="var(--color-text, #0B1120)">
+              <Text fontSize="16px" fontWeight="800" color={cText}>
                 Include ledger history?
               </Text>
             </HStack>
@@ -893,21 +891,21 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
               borderRadius="10px"
               w="30px"
               h="30px"
-              bg="var(--color-surface-alt, #F1F5F9)"
+              bg={cSurfaceAlt}
               border="1px solid"
-              borderColor="var(--color-border, #E2E8F0)"
-              color="var(--color-text-muted, #64748B)"
+              borderColor={cBorder}
+              color={cTextSoft}
               _hover={{
-                bg: "red.50",
-                color: "red.500",
-                borderColor: "red.200",
+                bg: "red.500",
+                color: "white",
+                borderColor: "red.500",
               }}
             />
           </ModalHeader>
 
           <ModalBody px={5} py={4}>
             <VStack align="stretch" spacing={3.5}>
-              <Text fontSize="xs" color="var(--color-text-muted, #64748B)" lineHeight="1.5">
+              <Text fontSize="xs" color={cTextSoft} lineHeight="1.5">
                 Add the linked ledger timeline to this invoice, including posting, payments
                 received, corrections, and remaining balance.
               </Text>
@@ -915,8 +913,8 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                 align="center"
                 gap={3}
                 border="1px solid"
-                borderColor="var(--color-primary-border, rgba(6, 95, 104, 0.2))"
-                bg="var(--color-primary-light, #f0fdfa)"
+                borderColor={cBorderStrong}
+                bg={cSurfaceAlt}
                 borderRadius="xl"
                 p={3.5}
               >
@@ -927,18 +925,18 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                   align="center"
                   justify="center"
                   borderRadius="lg"
-                  bg="white"
-                  color="var(--color-primary, #065F68)"
+                  bg={cSurface}
+                  color={cAccentStrong}
                   border="1px solid"
-                  borderColor="var(--color-primary-border, rgba(6, 95, 104, 0.2))"
+                  borderColor={cBorder}
                 >
                   <Icon as={FiClock} boxSize={4} />
                 </Flex>
                 <Box minW={0}>
-                  <Text fontSize="xs" color="var(--color-text, #0B1120)" fontWeight="700">
+                  <Text fontSize="xs" color={cText} fontWeight="700">
                     Payment Receipts & Audit History
                   </Text>
-                  <Text mt={0.5} fontSize="11px" color="var(--color-text-muted, #64748B)">
+                  <Text mt={0.5} fontSize="11px" color={cTextSoft}>
                     Include full payment breakdown table in the PDF for transparent accounting proof.
                   </Text>
                 </Box>
@@ -954,8 +952,8 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
             pt={2}
             pb={{ base: "calc(16px + env(safe-area-inset-bottom, 0px))", md: 4 }}
             borderTopWidth="1px"
-            borderTopColor="var(--color-border, #E2E8F0)"
-            bg="var(--color-surface, #FFFFFF)"
+            borderTopColor={cBorder}
+            bg={cSurface}
           >
             <Button
               variant="outline"
@@ -965,9 +963,9 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
               borderRadius="xl"
               fontSize="13px"
               fontWeight="700"
-              borderColor="var(--color-border, #CBD5E1)"
-              color="var(--color-text, #0B1120)"
-              _hover={{ bg: "var(--color-surface-alt, #F1F5F9)" }}
+              borderColor={cBorderStrong}
+              color={cText}
+              _hover={{ bg: cSurfaceAlt }}
               onClick={() => onConfirmInvoiceOption(false)}
               isLoading={isInvoiceBusy}
             >
