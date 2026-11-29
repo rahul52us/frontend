@@ -675,18 +675,7 @@ const SuperAdminUsersPage = observer(() => {
         gap={{ base: 2.5, lg: 3 }}
       >
         {/* Category Dropdown Selector (Dedicated switch) */}
-        <HStack spacing={2} align="center" w={{ base: "100%", lg: "auto" }}>
-          <Text
-            display={{ base: "none", md: "block" }}
-            fontSize="xs"
-            fontWeight="700"
-            color="var(--merchant-text-muted)"
-            textTransform="uppercase"
-            letterSpacing="0.04em"
-            flexShrink={0}
-          >
-            Category:
-          </Text>
+        <Box w={{ base: "100%", lg: "auto" }}>
           <Select
             size="sm"
             value={userType}
@@ -714,7 +703,7 @@ const SuperAdminUsersPage = observer(() => {
               </option>
             ))}
           </Select>
-        </HStack>
+        </Box>
 
         {/* Right Controls: Date Range + Search Bar + Active Status Filter + Export Excel Button */}
         <Flex
