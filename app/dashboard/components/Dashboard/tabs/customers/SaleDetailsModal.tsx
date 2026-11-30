@@ -706,6 +706,11 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                           </Text>
                           <Text fontSize="xs" color={cTextSoft} mt={0.5}>
                             {formatDateTime(entry.entryDate || entry.createdAt)}
+                            {entry.createdAt &&
+                            entry.entryDate &&
+                            formatDateTime(entry.createdAt) !== formatDateTime(entry.entryDate)
+                              ? ` · Created ${formatDateTime(entry.createdAt)}`
+                              : ""}
                           </Text>
                         </Box>
                         <Box textAlign="right" flexShrink={0}>
@@ -783,29 +788,51 @@ export const SaleDetailsModal: React.FC<SaleDetailsModalProps> = ({
                         ) : null}
                       </HStack>
 
-                      {entry.notes || entry.referenceId || entry.paidByName ? (
+                      {entry.notes || entry.referenceId || entry.paidByName || entry.createdByName ? (
                         <Box mt={2.5} pt={2.5} borderTop="1px dashed" borderTopColor={cBorder}>
                           {entry.notes ? (
                             <Text fontSize="sm" color={cText} wordBreak="break-word">
                               {entry.notes}
                             </Text>
                           ) : null}
-                          {entry.paidByName ? (
-                            <Text fontSize="xs" color={cTextSoft} fontWeight="600" mt={entry.notes ? 1 : 0}>
-                              Paid by:{" "}
-                              <Text as="span" color={cText} fontWeight="700">
-                                {entry.paidByName}
-                              </Text>
-                            </Text>
+                          {entry.paidByName || entry.createdByName ? (
+                            <HStack
+                              spacing={2}
+                              wrap="wrap"
+                              fontSize="xs"
+                              color={cTextSoft}
+                              fontWeight="600"
+                              mt={entry.notes ? 1 : 0}
+                            >
+                              {entry.paidByName ? (
+                                <Text>
+                                  Paid by:{" "}
+                                  <Text as="span" color={cText} fontWeight="700">
+                                    {entry.paidByName}
+                                  </Text>
+                                </Text>
+                              ) : null}
+                              {entry.createdByName ? (
+                                <Text>
+                                  {entry.paidByName ? "· Recorded by:" : "Entry created by:"}{" "}
+                                  <Text as="span" color={cText} fontWeight="700">
+                                    {entry.createdByName}
+                                  </Text>
+                                </Text>
+                              ) : null}
+                            </HStack>
                           ) : null}
                           {entry.referenceId ? (
                             <Text
                               fontSize="xs"
                               color={cTextSoft}
-                              mt={entry.notes || entry.paidByName ? 1 : 0}
+                              mt={entry.notes || entry.paidByName || entry.createdByName ? 1 : 0}
                               wordBreak="break-word"
                             >
-                              Ref: {formatLedgerReference(entry)}
+                              Ref:{" "}
+                              {entry.referenceType === "saleRecord" && saleRecord.entryId
+                                ? saleRecord.entryId
+                                : formatLedgerReference(entry)}
                             </Text>
                           ) : null}
                         </Box>

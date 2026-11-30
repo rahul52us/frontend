@@ -66,14 +66,15 @@ export interface CustomerDetailViewProps {
   ledgerPage: number;
   ledgerTotalPages: number;
   isCompact: boolean;
-  invoiceDownloadingLedgerEntryId: string;
+  invoiceDownloadingLedgerEntryId?: string;
+  viewerRole?: "seller" | "customer";
   onBack: () => void;
-  onDeleteBuyer: (buyer: BuyerProfile) => void;
+  onDeleteBuyer?: (buyer: BuyerProfile) => void;
   onRecordPayment: () => void;
-  onAddSaleRecord: () => void;
+  onAddSaleRecord?: () => void;
   onPayEntry: (entry: BuyerLedgerEntry) => void;
   onOpenSaleDetailsFromEntry: (entry: BuyerLedgerEntry) => void;
-  onDownloadLedgerInvoice: (entry: BuyerLedgerEntry) => void;
+  onDownloadLedgerInvoice?: (entry: BuyerLedgerEntry) => void;
   onLedgerPageChange: (newPage: number) => void;
 }
 
@@ -85,7 +86,8 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
   ledgerPage,
   ledgerTotalPages,
   isCompact,
-  invoiceDownloadingLedgerEntryId,
+  invoiceDownloadingLedgerEntryId = "",
+  viewerRole = "seller",
   onBack,
   onDeleteBuyer,
   onRecordPayment,
@@ -119,16 +121,36 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
     dashboardPalette,
   } = theme;
 
+  const isCustomerViewer = viewerRole === "customer";
   const partyType = getBuyerPartyType(selectedLedgerBuyer);
   const isSelectedSupplier = partyType === "supplier";
-  const partySingularLabel = isSelectedSupplier ? "Supplier" : "Customer";
-  const partyPluralLabel = isSelectedSupplier ? "Suppliers" : "Customers";
+  const effectivePartyType: "customer" | "supplier" = isCustomerViewer ? "supplier" : partyType;
+  const effectiveIsSupplier = isCustomerViewer || isSelectedSupplier;
+  const partySingularLabel = isCustomerViewer ? "Seller" : isSelectedSupplier ? "Supplier" : "Customer";
+  const partyPluralLabel = isCustomerViewer ? "Sellers" : isSelectedSupplier ? "Suppliers" : "Customers";
 
-  const balanceMeta: any = getBuyerBalanceMeta(selectedLedgerBuyer, partyType, {
+  const rawBalanceMeta: any = getBuyerBalanceMeta(selectedLedgerBuyer, partyType, {
     textMuted: cTextMuted,
     success: theme.cSuccess,
     danger: theme.cDanger,
   });
+  const balanceMeta = isCustomerViewer
+    ? {
+        ...rawBalanceMeta,
+        state:
+          rawBalanceMeta.state === "receivable"
+            ? "payable"
+            : rawBalanceMeta.state === "payable"
+              ? "receivable"
+              : "settled",
+        detailLabel:
+          rawBalanceMeta.state === "settled"
+            ? "Account Settled"
+            : rawBalanceMeta.state === "receivable"
+              ? "You Owe Seller"
+              : "Advance With Seller",
+      }
+    : rawBalanceMeta;
 
   const phone = getBuyerActionPhone(selectedLedgerBuyer);
   const email = String(selectedLedgerBuyer.buyerId?.emailNormalized || "").trim();
@@ -283,24 +305,26 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
             )}
           </Box>
 
-          <IconButton
-            aria-label={`Delete ${partySingularLabel}`}
-            icon={<FiTrash2 size={15} />}
-            onClick={() => onDeleteBuyer(selectedLedgerBuyer)}
-            size="sm"
-            variant="ghost"
-            h="36px"
-            w="36px"
-            minW="36px"
-            borderRadius="12px"
-            color={isDarkMode ? "red.300" : "red.500"}
-            bg={isDarkMode ? "rgba(239, 68, 68, 0.16)" : "red.50"}
-            border="1px solid"
-            borderColor={isDarkMode ? "rgba(239, 68, 68, 0.35)" : "red.100"}
-            _hover={{ bg: isDarkMode ? "rgba(239, 68, 68, 0.26)" : "red.100", transform: "scale(1.05)" }}
-            _active={{ transform: "scale(0.95)" }}
-            flexShrink={0}
-          />
+          {!isCustomerViewer && onDeleteBuyer && (
+            <IconButton
+              aria-label={`Delete ${partySingularLabel}`}
+              icon={<FiTrash2 size={15} />}
+              onClick={() => onDeleteBuyer(selectedLedgerBuyer)}
+              size="sm"
+              variant="ghost"
+              h="36px"
+              w="36px"
+              minW="36px"
+              borderRadius="12px"
+              color={isDarkMode ? "red.300" : "red.500"}
+              bg={isDarkMode ? "rgba(239, 68, 68, 0.16)" : "red.50"}
+              border="1px solid"
+              borderColor={isDarkMode ? "rgba(239, 68, 68, 0.35)" : "red.100"}
+              _hover={{ bg: isDarkMode ? "rgba(239, 68, 68, 0.26)" : "red.100", transform: "scale(1.05)" }}
+              _active={{ transform: "scale(0.95)" }}
+              flexShrink={0}
+            />
+          )}
         </Flex>
 
         {/* Balance + contact actions */}
@@ -434,24 +458,26 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
               {ledgerTotal}
             </Box>
           </HStack>
-          <Button
-            size="xs"
-            variant="outline"
-            borderRadius="full"
-            borderColor={cBorderStrong}
-            color={cTextMuted}
-            fontWeight="600"
-            fontSize="xs"
-            h="30px"
-            px={3}
-            leftIcon={<AddIcon fontSize="8px" />}
-            bg={cSurfaceElevated}
-            _hover={{ bg: cSurfaceMuted }}
-            _active={{ transform: "scale(0.97)" }}
-            onClick={onRecordPayment}
-          >
-            Record payment
-          </Button>
+          {!(isCustomerViewer && isSelectedSupplier) && (
+            <Button
+              size="xs"
+              variant="outline"
+              borderRadius="full"
+              borderColor={cBorderStrong}
+              color={cTextMuted}
+              fontWeight="600"
+              fontSize="xs"
+              h="30px"
+              px={3}
+              leftIcon={<AddIcon fontSize="8px" />}
+              bg={cSurfaceElevated}
+              _hover={{ bg: cSurfaceMuted }}
+              _active={{ transform: "scale(0.97)" }}
+              onClick={onRecordPayment}
+            >
+              Record payment
+            </Button>
+          )}
         </Flex>
 
         {/* States */}
@@ -539,7 +565,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
 
                   <VStack align="stretch" spacing={2}>
                     {group.items.map((entry) => {
-                      const title = getTimelineTitle(entry, isSelectedSupplier);
+                      const title = getTimelineTitle(entry, effectiveIsSupplier);
                       const linkedSaleRecordId = getLinkedSaleRecordIdFromEntry(entry);
                       const isDebit = entry.direction === "debit";
                       const isReversed = entry.status === "reversed";
@@ -635,7 +661,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                   </Text>
                                   <HStack mt={0.5} spacing={1.5} wrap="wrap">
                                     <Text fontSize="11px" color={cTextSoft}>
-                                      {getLedgerEntryTypeLabel(entry.entryType, partyType)}
+                                      {getLedgerEntryTypeLabel(entry.entryType, effectivePartyType)}
                                     </Text>
                                     {(isSaleEntry || isDebit) && (entry.entryId || entryRefCode) && (
                                       <Badge
@@ -691,6 +717,13 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                     <Text fontSize="11px" color={cTextSoft}>
                                       {"·"} {formatDateTime(entry.entryDate || entry.createdAt)}
                                     </Text>
+                                    {entry.createdAt &&
+                                      entry.entryDate &&
+                                      formatDateTime(entry.createdAt) !== formatDateTime(entry.entryDate) && (
+                                        <Text fontSize="10px" color={cTextSoft} opacity={0.85}>
+                                          (Created {formatDateTime(entry.createdAt)})
+                                        </Text>
+                                      )}
                                   </HStack>
                                 </Box>
 
@@ -712,7 +745,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                   >
                                     {isReversed
                                       ? "reversed"
-                                      : getLedgerEffectLabel(entry, partyType).toLowerCase()}
+                                      : getLedgerEffectLabel(entry, effectivePartyType).toLowerCase()}
                                   </Text>
                                 </Box>
                               </Flex>
@@ -737,7 +770,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                     <Text>
                                       Paid by:{" "}
                                       <Text as="span" fontWeight="700" color={cText}>
-                                        {entry.paidByName || selectedBuyerName}
+                                        {entry.paidByName || (isCustomerViewer ? "You" : selectedBuyerName)}
                                       </Text>
                                     </Text>
                                   )}
@@ -790,7 +823,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                       <Text as="span" fontFamily="mono" fontWeight="700">
                                         {linkedSaleEntry?.entryId
                                           ? `For ${linkedSaleEntry.entryId}`
-                                          : `For ${isSelectedSupplier ? "Purchase" : "Sale"} #${linkedTargetRefCode}`}
+                                          : `For ${effectiveIsSupplier ? "Purchase" : "Sale"} #${linkedTargetRefCode}`}
                                       </Text>
                                       {linkedSaleEntry && (
                                         <Text as="span" fontWeight="500" opacity={0.9}>
@@ -827,7 +860,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                   </Box>
                                   <Flex justify="space-between" align="center" mt={1.5} gap={2}>
                                     <Text fontSize="11px" color={cTextSoft} noOfLines={1}>
-                                      {isSelectedSupplier ? "Paid out " : "Paid "}
+                                      {effectiveIsSupplier ? "Paid out " : "Paid "}
                                       <Text
                                         as="span"
                                         fontWeight="700"
@@ -872,7 +905,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                       Details
                                     </Button>
                                   )}
-                                  {canDownloadLedgerInvoice(entry, partyType) && (
+                                  {!isCustomerViewer && onDownloadLedgerInvoice && canDownloadLedgerInvoice(entry, partyType) && (
                                     <Button
                                       size="xs"
                                       variant="outline"
@@ -889,7 +922,7 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
                                       Invoice
                                     </Button>
                                   )}
-                                  {canPayEntry(entry) && (
+                                  {!(isCustomerViewer && isSelectedSupplier) && canPayEntry(entry) && (
                                     <Button
                                       size="xs"
                                       ml="auto"
@@ -966,33 +999,35 @@ export const CustomerDetailView: React.FC<CustomerDetailViewProps> = ({
       </Box>
 
       {/* ── FLOATING ACTION BUTTON ─────────────────────── */}
-      <Box
-        position={isCompact ? "fixed" : "absolute"}
-        bottom={
-          isCompact
-            ? "calc(76px + env(safe-area-inset-bottom, 0px))"
-            : "16px"
-        }
-        right={{ base: "16px", md: "20px" }}
-        zIndex={110}
-      >
-        <Button
-          h={{ base: "42px", md: "46px" }}
-          px={{ base: 4, md: 5 }}
-          borderRadius="full"
-          bg={dashboardPalette.accent}
-          color="white"
-          leftIcon={<AddIcon fontSize="9px" />}
-          fontWeight="700"
-          fontSize="sm"
-          boxShadow={cFabShadow}
-          _hover={{ opacity: 0.92 }}
-          _active={{ transform: "scale(0.96)" }}
-          onClick={onAddSaleRecord}
+      {!isCustomerViewer && onAddSaleRecord && (
+        <Box
+          position={isCompact ? "fixed" : "absolute"}
+          bottom={
+            isCompact
+              ? "calc(76px + env(safe-area-inset-bottom, 0px))"
+              : "16px"
+          }
+          right={{ base: "16px", md: "20px" }}
+          zIndex={110}
         >
-          New entry
-        </Button>
-      </Box>
+          <Button
+            h={{ base: "42px", md: "46px" }}
+            px={{ base: 4, md: 5 }}
+            borderRadius="full"
+            bg={dashboardPalette.accent}
+            color="white"
+            leftIcon={<AddIcon fontSize="9px" />}
+            fontWeight="700"
+            fontSize="sm"
+            boxShadow={cFabShadow}
+            _hover={{ opacity: 0.92 }}
+            _active={{ transform: "scale(0.96)" }}
+            onClick={onAddSaleRecord}
+          >
+            New entry
+          </Button>
+        </Box>
+      )}
     </MotionBox>
   );
 };

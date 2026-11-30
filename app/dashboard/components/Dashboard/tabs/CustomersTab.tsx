@@ -51,36 +51,14 @@ import {
   getLinkedSaleRecordIdFromEntry,
   getLinkedSaleRemainingDue,
   getReadableErrorMessage,
+  getLocalTodayDateInput,
   isMissingImportEndpointError,
   isValidImportEmail,
   isValidImportPhone,
   readBlobErrorMessage,
   splitPhoneParts,
+  toSafeLocalInputIso,
 } from "./customers/utils";
-
-const toSafeLocalInputIso = (rawValue?: string): string | undefined => {
-  const trimmed = String(rawValue || "").trim();
-  if (!trimmed) return undefined;
-
-  if (trimmed.includes("T")) {
-    const parsed = new Date(trimmed);
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
-  }
-
-  const [y, m, d] = trimmed.split("-").map(Number);
-  if (!y || !m || !d) {
-    const fallback = new Date(trimmed);
-    return Number.isNaN(fallback.getTime()) ? undefined : fallback.toISOString();
-  }
-
-  const now = new Date();
-  const isToday =
-    y === now.getFullYear() &&
-    m === now.getMonth() + 1 &&
-    d === now.getDate();
-  const dateObj = isToday ? now : new Date(y, m - 1, d, 12, 0, 0);
-  return Number.isNaN(dateObj.getTime()) ? undefined : dateObj.toISOString();
-};
 
 const CustomersTab: React.FC = observer(() => {
   const { auth, buyerStore, shopStore } = stores;
@@ -1570,7 +1548,7 @@ const CustomersTab: React.FC = observer(() => {
       referenceId: entry.referenceId || entry._id || "",
       linkedLedgerEntryId: entry._id || "",
       linkedSaleRecordId,
-      entryDate: new Date().toISOString().split("T")[0],
+      entryDate: getLocalTodayDateInput(),
       notes: entry.entryId
         ? `${isSelectedSupplier ? "Payment sent for" : "Payment received for"} ${selectedTransactionSingularLabel.toLowerCase()} ${entry.entryId}`
         : linkedSaleRecordId

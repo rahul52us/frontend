@@ -72,6 +72,7 @@ export type SellerPurchaseItem = {
 
 export type SellerPurchaseRecord = {
   _id: string;
+  entryId?: string | null;
   saleDate: string | null;
   grandTotal: number;
   subtotal: number;
@@ -95,6 +96,27 @@ export type SellerPurchaseDetailsSummary = {
   shownRecords: number;
 };
 
+export type SellerLedgerEntry = {
+  _id: string;
+  entryType: "sale" | "payment" | "adjustment";
+  amount: number;
+  direction: "debit" | "credit";
+  paymentMode?: string | null;
+  referenceType?: string | null;
+  referenceId?: string | null;
+  paymentId?: string | null;
+  entryId?: string | null;
+  paidBy?: string | null;
+  paidByName?: string | null;
+  createdByName?: string | null;
+  linkedLedgerEntryId?: string | null;
+  linkedSaleRecordId?: string | null;
+  notes?: string;
+  entryDate: string | null;
+  balanceAfter: number;
+  createdAt: string | null;
+};
+
 export type SellerPurchaseDetails = {
   profileId: string;
   partyType: "customer" | "supplier";
@@ -102,5 +124,6 @@ export type SellerPurchaseDetails = {
   displayName: string | null;
   summary: SellerPurchaseDetailsSummary;
   records: SellerPurchaseRecord[];
+  ledgerEntries?: SellerLedgerEntry[];
 };
 

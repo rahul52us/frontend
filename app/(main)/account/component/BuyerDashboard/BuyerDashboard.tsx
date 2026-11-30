@@ -768,6 +768,12 @@ export default function BuyerDashboard() {
         purchaseDetails={purchaseDetails}
         loading={purchaseLoading}
         error={purchaseError}
+        onPaymentSuccess={() => {
+          fetchDashboardData();
+          if (selectedConnection) {
+            openPurchaseDrawer(selectedConnection);
+          }
+        }}
       />
     </VStack>
   );

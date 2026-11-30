@@ -740,3 +740,35 @@ export const ensureDeviceContactsPermission = async (capacitorContacts: any) => 
     throw new Error("Contacts permission was denied");
   }
 };
+
+export const getLocalTodayDateInput = (): string => {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+};
+
+export const toSafeLocalInputIso = (rawValue?: string): string | undefined => {
+  const trimmed = String(rawValue || "").trim();
+  if (!trimmed) return undefined;
+
+  if (trimmed.includes("T")) {
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+  }
+
+  const [y, m, d] = trimmed.split("-").map(Number);
+  if (!y || !m || !d) {
+    const fallback = new Date(trimmed);
+    return Number.isNaN(fallback.getTime()) ? undefined : fallback.toISOString();
+  }
+
+  const now = new Date();
+  const isToday =
+    y === now.getFullYear() &&
+    m === now.getMonth() + 1 &&
+    d === now.getDate();
+  const dateObj = isToday ? now : new Date(y, m - 1, d, 12, 0, 0);
+  return Number.isNaN(dateObj.getTime()) ? undefined : dateObj.toISOString();
+};
