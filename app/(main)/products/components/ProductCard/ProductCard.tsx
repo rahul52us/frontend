@@ -7,13 +7,15 @@ import {
   Button,
   Flex,
   HStack,
+  Icon,
+  IconButton,
   Image,
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import React, { useState, memo } from "react";
-import { FiCheck, FiPlus } from "react-icons/fi";
+import { FiCheck, FiShoppingBag } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
 import ProductLikeButton from "./ProductLikeButton";
@@ -47,16 +49,16 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const [justAdded, setJustAdded] = useState(false);
 
   // Theme color tokens
-  const cardBg = useColorModeValue("white", "var(--color-surface)");
-  const borderColor = useColorModeValue("var(--color-border)", "var(--color-border)");
-  const imageBg = useColorModeValue("gray.50", "var(--color-surface-hover)");
-  const textPrimary = useColorModeValue("var(--color-text)", "var(--color-text)");
-  const textMuted = useColorModeValue("var(--color-text-muted)", "var(--color-text-muted)");
-  const priceColor = useColorModeValue("var(--color-text)", "var(--color-text)");
-  const hoverColor = useColorModeValue("brand.600", "brand.300");
-  const addBtnBg = useColorModeValue("blue.50", "whiteAlpha.150");
-  const addBtnColor = useColorModeValue("blue.600", "blue.300");
-  const addBtnBorder = useColorModeValue("blue.100", "whiteAlpha.200");
+  const cardBg = useColorModeValue("white", "#0F172A");
+  const borderColor = useColorModeValue("gray.200", "rgba(148, 163, 184, 0.16)");
+  const imageBg = useColorModeValue("gray.50", "#162033");
+  const textPrimary = useColorModeValue("#282C3F", "#F8FAFC");
+  const textMuted = useColorModeValue("#535766", "#94A3B8");
+  const priceColor = useColorModeValue("#1E293B", "#FFFFFF");
+  const hoverColor = useColorModeValue("#FF3F6C", "#FF6B8E");
+  const addBtnBg = useColorModeValue("rgba(255, 63, 108, 0.1)", "rgba(255, 63, 108, 0.16)");
+  const addBtnColor = useColorModeValue("#FF3F6C", "#FF6B8E");
+  const addBtnBorder = useColorModeValue("rgba(255, 63, 108, 0.25)", "rgba(255, 63, 108, 0.3)");
 
   const { showAddToCartToast } = useCartToast();
   const { cartStore } = stores;
@@ -86,6 +88,8 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
     directOutOfStock === true;
 
   const productTitle = name || title || "Product";
+  const rawBrand = String(product?.brand || "").trim();
+  const displayBrand = rawBrand && rawBrand.toLowerCase() !== "brand" ? rawBrand : "";
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -111,13 +115,16 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
       role="group"
       cursor="pointer"
       onClick={navigateToProduct}
-      borderRadius="2xl"
+      borderRadius="xl"
       overflow="hidden"
       bg={cardBg}
-      boxShadow="0 2px 8px rgba(0, 0, 0, 0.04)"
-      transition="all 0.3s cubic-bezier(0.16, 1, 0.3, 1)"
+      border="1px solid"
+      borderColor={borderColor}
+      transition="all 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
       _hover={{
         transform: "translateY(-4px)",
+        borderColor: "rgba(255, 63, 108, 0.45)",
+        boxShadow: "0 14px 28px -10px rgba(0, 0, 0, 0.22)",
       }}
       _active={{ transform: "scale(0.98)" }}
       h="full"
@@ -128,8 +135,14 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
         animationDelay: typeof i === "number" ? `${i * 50}ms` : undefined,
       }}
     >
-      {/* Product Image Container */}
-      <Box position="relative" overflow="hidden" bg={imageBg}>
+      {/* Product Image Container (Compact 1:1) */}
+      <Box
+        position="relative"
+        overflow="hidden"
+        bg={imageBg}
+        borderBottom="1px solid"
+        borderColor={borderColor}
+      >
         <AspectRatio ratio={1} w="full">
           <Image
             src={primaryImage}
@@ -137,60 +150,88 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
             objectFit="cover"
             loading="lazy"
             transition="transform 0.5s ease, opacity 0.3s ease, filter 0.3s ease"
-            _groupHover={{ transform: "scale(1.05)" }}
+            _groupHover={{ transform: "scale(1.04)" }}
             opacity={isOutOfStock ? 0.5 : 1}
             filter={isOutOfStock ? "grayscale(100%)" : "none"}
             fallbackSrc="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=500&q=80"
           />
         </AspectRatio>
 
-        {/* Top-Left: Discount Badge matching Lovable (e.g. "20% off") */}
+        {/* Top-Left: Discount Badge */}
         {discountPercent > 0 && (
           <Badge
             position="absolute"
-            top={2}
-            left={2}
+            top={2.5}
+            left={2.5}
             zIndex={2}
-            borderRadius="full"
-            bgGradient="linear(to-r, var(--color-primary), var(--color-secondary))"
+            borderRadius="md"
+            bg="#FF3F6C"
             color="white"
-            px={2.5}
+            px={2}
             py={0.5}
-            fontSize="xs"
-            fontWeight="bold"
-            boxShadow="0 2px 8px rgba(37, 99, 235, 0.35)"
-            textTransform="none"
+            fontSize="10px"
+            fontWeight="800"
+            letterSpacing="0.04em"
+            textTransform="uppercase"
           >
-            {discountPercent}% off
+            {discountPercent}% OFF
           </Badge>
         )}
 
         {/* Top-Right: Wishlist / Like Button */}
         <Box
           position="absolute"
-          top={2}
-          right={2}
+          top={2.5}
+          right={2.5}
           zIndex={3}
           onClick={(e) => e.stopPropagation()}
         >
           <ProductLikeButton product={product} />
         </Box>
 
+        {/* Bottom-Left: Rating Pill */}
+        {!isOutOfStock && Number(product?.rating || product?.averageRating || 0) > 0 && (
+          <HStack
+            position="absolute"
+            bottom={2.5}
+            left={2.5}
+            zIndex={2}
+            spacing={1}
+            px={2}
+            py={0.5}
+            borderRadius="md"
+            bg="rgba(15, 23, 42, 0.78)"
+            backdropFilter="blur(6px)"
+          >
+            <Text fontSize="10px" fontWeight="800" color="white">
+              {Number(product?.rating || product?.averageRating).toFixed(1)}
+            </Text>
+            <Text fontSize="10px" color="#2DD4BF" lineHeight="1">
+              ★
+            </Text>
+            {Number(product?.reviewCount || product?.numReviews || 0) > 0 && (
+              <Text fontSize="10px" color="gray.300" fontWeight="600">
+                | {Number(product?.reviewCount || product?.numReviews)}
+              </Text>
+            )}
+          </HStack>
+        )}
+
         {/* Bottom-Center: Out of Stock Banner */}
         {isOutOfStock && (
           <Box
             position="absolute"
-            insetX={2}
-            bottom={2}
+            insetX={2.5}
+            bottom={2.5}
             zIndex={2}
-            borderRadius="full"
+            borderRadius="lg"
             bg="rgba(0, 0, 0, 0.75)"
             backdropFilter="blur(4px)"
             py={1}
             textAlign="center"
             color="white"
             fontSize="xs"
-            fontWeight="semibold"
+            fontWeight="700"
           >
             Out of stock
           </Box>
@@ -198,81 +239,94 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
       </Box>
 
       {/* Product Information Body */}
-      <Box p={3} flex={1} display="flex" flexDirection="column" justifyContent="space-between">
-        {/* Title */}
-        <Text
-          fontSize="sm"
-          fontWeight="semibold"
-          color={textPrimary}
-          noOfLines={1}
-          lineHeight="shorter"
-          title={productTitle}
-          _groupHover={{ color: hoverColor }}
-          transition="color 0.2s ease"
-        >
-          {productTitle}
-        </Text>
-
-        {/* Price Row + Add to Cart Button */}
-        <Flex
-          mt={1.5}
-          align="center"
-          justify="space-between"
-          gap={2}
-        >
-          <HStack spacing={1.5} align="baseline" minW={0} flex={1}>
+      <Box p={{ base: 2, md: 2.5 }} flex={1} display="flex" flexDirection="column" justifyContent="space-between">
+        <Box minW={0}>
+          {displayBrand && (
             <Text
-              fontSize={{ base: "sm", md: "md" }}
-              fontWeight="bold"
-              color={priceColor}
-              lineHeight="1"
+              fontSize="10px"
+              fontWeight="800"
+              color={textMuted}
+              textTransform="uppercase"
+              letterSpacing="0.08em"
               noOfLines={1}
+              lineHeight="1.2"
+              mb={0.5}
             >
-              ₹{finalPrice.toLocaleString("en-IN")}
+              {displayBrand}
             </Text>
+          )}
+          <Text
+            fontSize={{ base: "xs", md: "sm" }}
+            fontWeight="700"
+            color={textPrimary}
+            noOfLines={1}
+            lineHeight="1.3"
+            title={productTitle}
+            _groupHover={{ color: hoverColor }}
+            transition="color 0.2s ease"
+          >
+            {productTitle}
+          </Text>
+        </Box>
 
-            {hasDiscount && (
+        {/* Price + MRP + % OFF + Clean Add to Bag */}
+        <Flex mt={2} pt={1.5} borderTop="1px solid" borderColor={borderColor} align="center" justify="space-between" gap={1.5}>
+          <Box minW={0} flex={1}>
+            <HStack spacing={1.5} align="baseline" wrap="wrap">
               <Text
-                fontSize="xs"
-                color={textMuted}
-                textDecoration="line-through"
-                lineHeight="1"
+                fontSize={{ base: "sm", md: "md" }}
+                fontWeight="800"
+                color={priceColor}
+                lineHeight="1.1"
                 noOfLines={1}
               >
-                ₹{rawOriginalPrice.toLocaleString("en-IN")}
+                ₹{finalPrice.toLocaleString("en-IN")}
+              </Text>
+
+              {hasDiscount && (
+                <Text
+                  fontSize="11px"
+                  color={textMuted}
+                  textDecoration="line-through"
+                  lineHeight="1"
+                  noOfLines={1}
+                >
+                  ₹{rawOriginalPrice.toLocaleString("en-IN")}
+                </Text>
+              )}
+            </HStack>
+            {hasDiscount && (
+              <Text fontSize="10px" fontWeight="700" color="#FF905A" mt={0.5}>
+                {discountPercent}% OFF
               </Text>
             )}
-          </HStack>
+          </Box>
 
-          {/* Cart Button */}
-          {/* <Button
-            size="xs"
-            h="28px"
-            px={2.5}
-            borderRadius="lg"
-            bg={justAdded ? "green.500" : addBtnBg}
-            color={justAdded ? "white" : addBtnColor}
-            border="1px solid"
-            borderColor={justAdded ? "green.500" : addBtnBorder}
-            fontWeight="bold"
-            fontSize="xs"
-            isLoading={isAdding}
-            isDisabled={isOutOfStock}
-            leftIcon={
-              justAdded ? <FiCheck size={11} /> : <FiPlus size={11} />
-            }
-            _hover={{
-              bg: justAdded ? "green.600" : "blue.600",
-              color: "white",
-              borderColor: justAdded ? "green.600" : "blue.600",
-            }}
-            _active={{ transform: "scale(0.94)" }}
-            flexShrink={0}
-            transition="all 0.15s ease"
-            onClick={handleAddToCart}
-          >
-            {justAdded ? "Added" : "Add"}
-          </Button> */}
+          {!isOutOfStock && (
+            <Button
+              size="xs"
+              h="28px"
+              px={2.5}
+              borderRadius="lg"
+              bg={justAdded ? "green.500" : addBtnBg}
+              color={justAdded ? "white" : addBtnColor}
+              border="1px solid"
+              borderColor={justAdded ? "green.500" : addBtnBorder}
+              fontWeight="700"
+              fontSize="11px"
+              flexShrink={0}
+              isLoading={isAdding}
+              leftIcon={<Icon as={justAdded ? FiCheck : FiShoppingBag} boxSize={3} />}
+              _hover={{
+                bg: justAdded ? "green.600" : "#FF3F6C",
+                color: "white",
+                borderColor: justAdded ? "green.600" : "#FF3F6C",
+              }}
+              onClick={handleAddToCart}
+            >
+              {justAdded ? "Added" : "Add"}
+            </Button>
+          )}
         </Flex>
       </Box>
     </Box>

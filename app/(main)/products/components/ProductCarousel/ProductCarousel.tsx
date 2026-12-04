@@ -63,10 +63,15 @@ const mapApiProductToProduct = (apiProduct: any, index: number): Product => {
           : apiProduct.images?.[0]?.url) ||
         `https://picsum.photos/seed/prod-${apiProduct._id || index}/400/400`;
 
-  const categoryName =
+  const rawCategory =
     typeof apiProduct.category === 'string'
       ? apiProduct.category
-      : apiProduct.category?.name || apiProduct.categoryName || 'Local Pick';
+      : apiProduct.category?.name || apiProduct.categoryName || '';
+  const isObjectId = /^[a-f\d]{24}$/i.test(String(rawCategory || '').trim());
+  const categoryName =
+    rawCategory && !isObjectId
+      ? String(rawCategory).trim()
+      : apiProduct.categoryName || 'Local Pick';
 
   const isRecent =
     Boolean(apiProduct.isNew) ||
@@ -195,10 +200,10 @@ const ProductCardItem = memo(
 
     return (
       <MotionBox
-        w={{ base: '162px', sm: '195px', md: '232px' }}
+        w={{ base: '164px', sm: '196px', md: '228px' }}
         flexShrink={0}
         bg={cardBg}
-        borderRadius="2xl"
+        borderRadius="lg"
         border="1px solid"
         borderColor={borderColor}
         overflow="hidden"
@@ -208,17 +213,17 @@ const ProductCardItem = memo(
         role="group"
         position="relative"
         onClick={handleCardClick}
-        whileHover={{ y: -4 }}
+        whileHover={{ y: -3 }}
         transition={{ duration: 0.18 }}
         _hover={{
-          boxShadow: '0 12px 28px -8px rgba(37, 99, 235, 0.12)',
+          boxShadow: '0 10px 24px -8px rgba(15, 23, 42, 0.14)',
         }}
       >
-        {/* Image Box */}
+        {/* Compact Image Box */}
         <Box
           position="relative"
           w="full"
-          h={{ base: '145px', sm: '170px', md: '195px' }}
+          h={{ base: '175px', sm: '195px', md: '215px' }}
           bg="gray.50"
           overflow="hidden"
         >
@@ -327,59 +332,87 @@ const ProductCardItem = memo(
           </HStack>
         </Box>
 
-        {/* Card Details */}
+        {/* Card Details (Myntra 3-line compact typography) */}
         <Flex
           direction="column"
-          p={{ base: 2.5, md: 3.5 }}
+          px={{ base: 2.5, md: 3 }}
+          py={{ base: 2.5, md: 3 }}
           flex="1"
           justify="space-between"
         >
-          <Box>
-            <Text
-              fontSize={{ base: 'xs', md: 'sm' }}
-              fontWeight="700"
-              color={titleColor}
-              noOfLines={2}
-              lineHeight="1.3"
-              mt={0.5}
-              minH={{ base: '31px', md: '36px' }}
-              _groupHover={{ color: hoverColor }}
-              transition="color 0.15s ease"
-            >
-              {product.name}
-            </Text>
+          <Box minW={0}>
+            {(() => {
+              const rawBrand = String(product.raw?.brand || '').trim();
+              const cleanBrand = rawBrand && rawBrand.toLowerCase() !== 'brand' ? rawBrand : '';
+              const isCatObjectId = /^[a-f\d]{24}$/i.test(String(product.category || '').trim());
+              const eyebrow = cleanBrand || (!isCatObjectId ? product.category : '') || 'Featured';
+              return (
+                <>
+                  <Text
+                    fontSize="10px"
+                    fontWeight="800"
+                    color="gray.500"
+                    _dark={{ color: 'gray.400' }}
+                    textTransform="uppercase"
+                    letterSpacing="0.06em"
+                    noOfLines={1}
+                    lineHeight="1.2"
+                  >
+                    {eyebrow}
+                  </Text>
+                  <Text
+                    fontSize={{ base: 'xs', md: 'sm' }}
+                    fontWeight="700"
+                    color={titleColor}
+                    noOfLines={1}
+                    lineHeight="1.3"
+                    mt={0.5}
+                    _groupHover={{ color: hoverColor }}
+                    transition="color 0.15s ease"
+                  >
+                    {product.name}
+                  </Text>
+                </>
+              );
+            })()}
           </Box>
 
-          {/* Bottom Price + Add Button */}
+          {/* Bottom Price + MRP + % OFF + Quick Add */}
           <Flex
             align="center"
             justify="space-between"
-            mt={2.5}
-            pt={2}
-            borderTop="1px solid"
-            borderColor={borderColor}
-            gap={1}
+            mt={2}
+            gap={1.5}
           >
-            <Box minW={0}>
+            <HStack spacing={1.5} align="baseline" minW={0} flex={1} wrap="wrap">
               <Text
-                fontSize={{ base: 'sm', md: 'md' }}
-                fontWeight="700"
-                color="gray.900"
+                fontSize={{ base: 'xs', md: 'sm' }}
+                fontWeight="800"
+                color={titleColor}
                 lineHeight="1.1"
               >
                 ₹{Math.round(product.price).toLocaleString('en-IN')}
               </Text>
               {product.originalPrice > product.price && (
-                <Text
-                  fontSize="10px"
-                  color="gray.400"
-                  textDecoration="line-through"
-                  fontWeight="500"
-                >
-                  ₹{Math.round(product.originalPrice).toLocaleString('en-IN')}
-                </Text>
+                <>
+                  <Text
+                    fontSize="11px"
+                    color="gray.400"
+                    textDecoration="line-through"
+                    fontWeight="400"
+                  >
+                    ₹{Math.round(product.originalPrice).toLocaleString('en-IN')}
+                  </Text>
+                  <Text
+                    fontSize="11px"
+                    color="#FF905A"
+                    fontWeight="700"
+                  >
+                    ({discount}% OFF)
+                  </Text>
+                </>
               )}
-            </Box>
+            </HStack>
 
             <IconButton
               size="xs"
@@ -419,10 +452,10 @@ const ProductCarousel = observer(() => {
   const [canScrollRight, setCanScrollRight] = useState(true);
 
   // Hoisted theme tokens
-  const sectionBg = useColorModeValue('#F8FAFC', 'gray.900');
-  const cardBg = useColorModeValue('white', 'gray.800');
-  const borderColor = useColorModeValue('gray.100', 'gray.800');
-  const cardBorderColor = useColorModeValue('gray.100', 'gray.700');
+  const sectionBg = 'transparent';
+  const cardBg = useColorModeValue('white', '#0F172A');
+  const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.14)');
+  const cardBorderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.16)');
   const titleColor = useColorModeValue('gray.900', 'white');
   const cardTitleColor = useColorModeValue('gray.800', 'gray.100');
   const hoverColor = useColorModeValue('brand.600', 'brand.300');
@@ -540,9 +573,7 @@ const ProductCarousel = observer(() => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 6, md: 10 }}
-      borderBottom="1px solid"
-      borderColor={borderColor}
+      py={{ base: 5, md: 7 }}
     >
       {/* Compact Section Header */}
       <Flex
@@ -665,58 +696,7 @@ const ProductCarousel = observer(() => {
           />
         ))}
 
-        {/* End Card: Explore All Products */}
-        <Flex
-          as="button"
-          onClick={handleViewAllProducts}
-          w={{ base: '130px', sm: '150px', md: '180px' }}
-          flexShrink={0}
-          bg="white"
-          border="1px dashed"
-          borderColor="var(--color-border)"
-          rounded="2xl"
-          p={4}
-          direction="column"
-          align="center"
-          justify="center"
-          gap={2.5}
-          role="group"
-          transition="all 0.2s ease"
-          _hover={{
-            borderColor: 'brand.400',
-            bg: 'brand.50',
-          }}
-        >
-          <Flex
-            w="42px"
-            h="42px"
-            rounded="full"
-            bg="var(--color-surface-hover)"
-            color="var(--color-primary)"
-            align="center"
-            justify="center"
-            transition="transform 0.2s ease"
-            _groupHover={{
-              bg: 'brand.600',
-              color: 'white',
-              transform: 'scale(1.08)',
-            }}
-          >
-            <Icon as={FiShoppingCart} boxSize={4} />
-          </Flex>
-          <VStack spacing={0.5}>
-            <Text fontSize="xs" fontWeight="700" color="gray.800">
-              View All Products
-            </Text>
-            <Text
-              fontSize="10px"
-              color="var(--color-primary)"
-              fontWeight="600"
-            >
-              Explore {products.length}+ items →
-            </Text>
-          </VStack>
-        </Flex>
+        {/* Product Cards */}
       </Flex>
     </Box>
   );

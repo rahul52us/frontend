@@ -159,9 +159,9 @@ const CategorySection = observer(() => {
   const [canScrollRight, setCanScrollRight] = useState(true);
 
   // Hoisted theme tokens
-  const sectionBg = useColorModeValue('white', 'gray.900');
+  const sectionBg = 'transparent';
   const cardHoverBg = useColorModeValue('white', 'gray.750');
-  const borderColor = useColorModeValue('gray.100', 'gray.700');
+  const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.12)');
   const hoverBorderColor = useColorModeValue('blue.200', 'blue.500');
   const titleColor = useColorModeValue('gray.900', 'white');
   const imageBg = useColorModeValue('white', 'gray.700');
@@ -282,9 +282,7 @@ const CategorySection = observer(() => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 5, md: 8 }}
-      borderBottom="1px solid"
-      borderColor={borderColor}
+      py={{ base: 5, md: 7 }}
     >
       {/* Compact Section Header */}
       <Flex
@@ -398,56 +396,6 @@ const CategorySection = observer(() => {
               imageBg={imageBg}
             />
           ))}
-
-          {/* End Card: Browse All Categories */}
-          <Flex
-            as="button"
-            onClick={handleViewAll}
-            w={{ base: '105px', sm: '130px', md: '155px' }}
-            flexShrink={0}
-            bgGradient="linear(to-br, blue.50, purple.50)"
-            border="1px dashed"
-            borderColor="var(--color-border)"
-            rounded={{ base: 'xl', md: '2xl' }}
-            p={3}
-            direction="column"
-            align="center"
-            justify="center"
-            gap={2}
-            role="group"
-            transition="all 0.2s ease"
-            _hover={{
-              borderColor: 'blue.400',
-              bgGradient: 'linear(to-br, blue.100, purple.100)',
-            }}
-          >
-            <Flex
-              w={{ base: '36px', md: '44px' }}
-              h={{ base: '36px', md: '44px' }}
-              rounded="full"
-              bg="white"
-              color="var(--color-primary)"
-              align="center"
-              justify="center"
-              boxShadow="xs"
-              transition="transform 0.2s ease"
-              _groupHover={{ transform: 'scale(1.1)' }}
-            >
-              <Icon as={FiArrowRight} boxSize={{ base: 4, md: 5 }} />
-            </Flex>
-            <VStack spacing={0}>
-              <Text fontSize="xs" fontWeight="700" color="var(--color-primary)">
-                See All
-              </Text>
-              <Text
-                fontSize="10px"
-                color="var(--color-primary)"
-                fontWeight="500"
-              >
-                {categories.length}+ Categories
-              </Text>
-            </VStack>
-          </Flex>
         </Flex>
       </Box>
     </Box>

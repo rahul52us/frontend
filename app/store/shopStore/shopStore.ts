@@ -77,7 +77,21 @@ class ShopStore {
     }
   };
 
-  getAllShopProducts = async (forceRefresh: boolean = false) => {
+  getAllShopProducts = async (
+    forceRefresh: boolean = false,
+    queryParams?: Record<string, string | number | boolean | undefined>
+  ) => {
+    const hasQueryParams = Boolean(
+      queryParams && Object.values(queryParams).some((v) => v !== undefined && v !== "" && v !== false)
+    );
+    if (hasQueryParams) {
+      try {
+        const response = await axios.get(`/product/allproducts`, { params: queryParams });
+        return response.data;
+      } catch (err: any) {
+        return Promise.reject(err?.response?.data || err.message);
+      }
+    }
     if (!forceRefresh && this.allShopProductsCache) {
       return this.allShopProductsCache;
     }
