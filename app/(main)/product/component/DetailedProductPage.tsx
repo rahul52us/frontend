@@ -338,11 +338,12 @@ const DetailedProductPage = memo(
       <Box
         bg={pageBg}
         minH="100vh"
+        pt={{ base: 3, md: 5 }}
         pb={{
           base: "70px",
           lg: 12,
         }}
-        px={{ base: 2, sm: 4, md: 6, lg: 8 }}
+        px={{ base: 3, sm: 5, md: 8 }}
       >
         {/* 1. Top Navigation Bar */}
         <Flex

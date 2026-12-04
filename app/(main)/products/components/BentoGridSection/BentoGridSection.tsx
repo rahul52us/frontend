@@ -1019,7 +1019,7 @@ const BentoGridSection = observer(() => {
   const catSpan = (i: number) => (i === 0 || (i === catCount - 1 && (catCount - 1) % 2 === 1) ? 2 : 1);
 
   return (
-    <Box bg={bg} color={C.ink} _dark={{ color: '#F2F3FF' }} position="relative" overflowX="clip" py={{ base: 3, md: 12 }}>
+    <Box bg="transparent" color={C.ink} _dark={{ color: '#F2F3FF' }} position="relative" overflowX="clip" py={{ base: 4, md: 8 }}>
         {/* Header */}
         <Flex justify="space-between" align="center" mb="10px" gap={3}>
           <Box minW={0}>

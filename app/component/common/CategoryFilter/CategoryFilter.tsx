@@ -167,6 +167,8 @@ const CategorySection = observer(() => {
   const imageBg = useColorModeValue('white', 'gray.700');
   const skeletonStart = useColorModeValue('gray.100', 'gray.800');
   const skeletonEnd = useColorModeValue('gray.200', 'gray.700');
+  const arrowHoverBg = useColorModeValue('gray.100', 'whiteAlpha.200');
+  const arrowHoverBorder = useColorModeValue('gray.300', 'whiteAlpha.300');
 
   useEffect(() => {
     categoryStore.getTopCategories(10);
@@ -345,7 +347,7 @@ const CategorySection = observer(() => {
               variant="outline"
               borderColor={borderColor}
               color={titleColor}
-              _hover={{ bg: 'gray.50', borderColor: 'gray.300' }}
+              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
               _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
             />
             <IconButton
@@ -360,7 +362,7 @@ const CategorySection = observer(() => {
               variant="outline"
               borderColor={borderColor}
               color={titleColor}
-              _hover={{ bg: 'gray.50', borderColor: 'gray.300' }}
+              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
               _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
             />
           </HStack>

@@ -460,6 +460,8 @@ const ProductCarousel = observer(() => {
   const cardTitleColor = useColorModeValue('gray.800', 'gray.100');
   const hoverColor = useColorModeValue('brand.600', 'brand.300');
   const subTextColor = useColorModeValue('gray.500', 'gray.400');
+  const arrowHoverBg = useColorModeValue('gray.100', 'whiteAlpha.200');
+  const arrowHoverBorder = useColorModeValue('gray.300', 'whiteAlpha.300');
 
   useEffect(() => {
     let isMounted = true;
@@ -641,11 +643,10 @@ const ProductCarousel = observer(() => {
               h="34px"
               w="34px"
               rounded="full"
-              bg="white"
               variant="outline"
-              borderColor="gray.200"
+              borderColor={borderColor}
               color={titleColor}
-              _hover={{ bg: 'gray.50', borderColor: 'gray.300' }}
+              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
               _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
             />
             <IconButton
@@ -657,11 +658,10 @@ const ProductCarousel = observer(() => {
               h="34px"
               w="34px"
               rounded="full"
-              bg="white"
               variant="outline"
-              borderColor="gray.200"
+              borderColor={borderColor}
               color={titleColor}
-              _hover={{ bg: 'gray.50', borderColor: 'gray.300' }}
+              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
               _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
             />
           </HStack>

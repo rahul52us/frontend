@@ -8,7 +8,6 @@ import {
   Flex,
   HStack,
   Icon,
-  IconButton,
   Image,
   Text,
   useColorModeValue,
@@ -47,6 +46,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
 
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   // Theme color tokens
   const cardBg = useColorModeValue("white", "#0F172A");
@@ -70,7 +70,8 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const primaryImage =
     extractImageUrl(image) ||
     normalizedImages[0] ||
-    "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=500&q=80";
+    "";
+  const hasValidImage = Boolean(primaryImage) && !imgError;
 
   // Price & Discount Calculation matching Lovable reference
   const finalPrice = Number(price ?? sellingPrice ?? 0);
@@ -144,17 +145,54 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
         borderColor={borderColor}
       >
         <AspectRatio ratio={1} w="full">
-          <Image
-            src={primaryImage}
-            alt={productTitle}
-            objectFit="cover"
-            loading="lazy"
-            transition="transform 0.5s ease, opacity 0.3s ease, filter 0.3s ease"
-            _groupHover={{ transform: "scale(1.04)" }}
-            opacity={isOutOfStock ? 0.5 : 1}
-            filter={isOutOfStock ? "grayscale(100%)" : "none"}
-            fallbackSrc="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=500&q=80"
-          />
+          {hasValidImage ? (
+            <Image
+              src={primaryImage}
+              alt={productTitle}
+              objectFit="cover"
+              loading="lazy"
+              decoding="async"
+              transition="transform 0.5s ease, opacity 0.3s ease, filter 0.3s ease"
+              _groupHover={{ transform: "scale(1.04)" }}
+              opacity={isOutOfStock ? 0.5 : 1}
+              filter={isOutOfStock ? "grayscale(100%)" : "none"}
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <Flex
+              w="100%"
+              h="100%"
+              align="center"
+              justify="center"
+              direction="column"
+              gap={2.5}
+              px={4}
+              bgGradient="linear(to-br, rgba(255, 63, 108, 0.14), rgba(59, 130, 246, 0.12))"
+            >
+              <Flex
+                w="48px"
+                h="48px"
+                rounded="2xl"
+                bg="whiteAlpha.150"
+                border="1px solid"
+                borderColor="whiteAlpha.200"
+                align="center"
+                justify="center"
+                color="#FF6B8E"
+              >
+                <Icon as={FiShoppingBag} boxSize={5} />
+              </Flex>
+              <Text
+                fontSize="11px"
+                fontWeight="600"
+                color={textMuted}
+                textAlign="center"
+                noOfLines={1}
+              >
+                {displayBrand || productTitle}
+              </Text>
+            </Flex>
+          )}
         </AspectRatio>
 
         {/* Top-Left: Discount Badge */}
