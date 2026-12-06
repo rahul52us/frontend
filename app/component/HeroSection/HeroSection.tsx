@@ -178,11 +178,9 @@ const ProgressPill = memo(({
 });
 ProgressPill.displayName = "ProgressPill";
 
-// Floating glass chip
-const GlassChip = memo(({ children, delay = 0, ...props }: any) => (
-  <MotionBox
-    animate={{ y: [0, -6, 0] }}
-    transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut", delay }}
+// Glass chip
+const GlassChip = memo(({ children, delay: _delay = 0, ...props }: any) => (
+  <Box
     position="absolute"
     zIndex={3}
     bg="blackAlpha.500"
@@ -195,7 +193,7 @@ const GlassChip = memo(({ children, delay = 0, ...props }: any) => (
     {...props}
   >
     {children}
-  </MotionBox>
+  </Box>
 ));
 GlassChip.displayName = "GlassChip";
 

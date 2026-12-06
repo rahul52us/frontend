@@ -1,8 +1,7 @@
 "use client";
 import { Box, Skeleton, useColorModeValue, VStack } from "@chakra-ui/react";
-import { observer } from "mobx-react-lite";
 import dynamic from "next/dynamic";
-import { Suspense, memo, useEffect, useRef, useState, ReactNode } from "react";
+import { memo, useEffect, useRef, useState, ReactNode } from "react";
 import CategoryFilter from "../../component/common/CategoryFilter/CategoryFilter";
 import HeroSection from "../../component/HeroSection/HeroSection";
 import ProductsListSection from "../products/components/ProductCard/ProductsListSection";
@@ -78,71 +77,68 @@ const BentoGridSection = dynamic(
   }
 );
 
-const Page = memo(
-  observer(() => {
-    const dividerColor = useColorModeValue("gray.200", "whiteAlpha.100");
+const Page = memo(() => {
+  const dividerColor = useColorModeValue("gray.200", "whiteAlpha.100");
 
-    return (
-      <Box
-        w="full"
-        px={{ base: 3, sm: 5, md: 8 }}
-        pt={{ base: 2, md: 4 }}
-        pb={{ base: 6, md: 10 }}
-        overflowX="hidden"
-      >
-        <VStack spacing={0} align="stretch" w="full">
-          {/* 1. Hero + Trust Strip */}
-          <Box pb={{ base: 5, md: 6 }}>
-            <HeroSection />
-          </Box>
+  return (
+    <Box
+      w="full"
+      px={{ base: 3, sm: 5, md: 8 }}
+      pt={{ base: 2, md: 4 }}
+      pb={{ base: 6, md: 10 }}
+      overflowX="hidden"
+    >
+      <VStack spacing={0} align="stretch" w="full">
+        {/* 1. Hero + Trust Strip */}
+        <Box pb={{ base: 5, md: 6 }}>
+          <HeroSection />
+        </Box>
 
-          {/* 2. Shop by Category */}
-          <Box borderTop="1px solid" borderColor={dividerColor}>
-            <CategoryFilter />
-          </Box>
+        {/* 2. Shop by Category */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <CategoryFilter />
+        </Box>
 
-          {/* 3. Top Rated Products Carousel */}
-          <Box borderTop="1px solid" borderColor={dividerColor}>
-            <ProductCarousel />
-          </Box>
+        {/* 3. Top Rated Products Carousel */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <ProductCarousel />
+        </Box>
 
-          {/* 4. Verified Local Shops Grid */}
-          <Box w="full" borderTop="1px solid" borderColor={dividerColor}>
-            <Suspense fallback={null}>
-              <ProductsListSection />
-            </Suspense>
-          </Box>
+        {/* 4. Verified Local Shops Grid */}
+        <Box w="full" borderTop="1px solid" borderColor={dividerColor}>
+          <ProductsListSection />
+        </Box>
 
-          {/* 5. Featured Promo Banner */}
-          <Box borderTop="1px solid" borderColor={dividerColor}>
-            <LazySection fallback={<Skeleton height="300px" borderRadius="24px" my={6} />}>
-              <ProductBanner />
-            </LazySection>
-          </Box>
+        {/* 5. Featured Promo Banner */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <LazySection fallback={<Skeleton height="300px" borderRadius="24px" my={6} />}>
+            <ProductBanner />
+          </LazySection>
+        </Box>
 
-          {/* 6. Local Store Discovery (Nearby Map + State Filter) */}
-          <Box borderTop="1px solid" borderColor={dividerColor}>
-            <LazySection fallback={<Skeleton height="350px" borderRadius="24px" my={6} />}>
-              <MapComponent />
-            </LazySection>
-          </Box>
+        {/* 6. Local Store Discovery (Nearby Map + State Filter) */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <LazySection fallback={<Skeleton height="350px" borderRadius="24px" my={6} />}>
+            <MapComponent />
+          </LazySection>
+        </Box>
 
-          <Box borderTop="1px solid" borderColor={dividerColor}>
-            <LazySection fallback={<Skeleton height="280px" borderRadius="24px" my={6} />}>
-              <IndianStateFilter />
-            </LazySection>
-          </Box>
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <LazySection fallback={<Skeleton height="280px" borderRadius="24px" my={6} />}>
+            <IndianStateFilter />
+          </LazySection>
+        </Box>
 
-          {/* 7. Bento Grid Showcase */}
-          <Box borderTop="1px solid" borderColor={dividerColor}>
-            <LazySection fallback={<Skeleton height="400px" borderRadius="24px" my={6} />}>
-              <BentoGridSection />
-            </LazySection>
-          </Box>
-        </VStack>
-      </Box>
-    );
-  })
-);
+        {/* 7. Bento Grid Showcase */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <LazySection fallback={<Skeleton height="400px" borderRadius="24px" my={6} />}>
+            <BentoGridSection />
+          </LazySection>
+        </Box>
+      </VStack>
+    </Box>
+  );
+});
+Page.displayName = "HomePage";
 
 export default Page;
