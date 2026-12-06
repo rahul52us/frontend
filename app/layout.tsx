@@ -44,6 +44,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${headingFont.variable} ${bodyFont.variable}`} suppressHydrationWarning>
       <head>
+        <title>Business Sahayata — Local Marketplace</title>
+        <link rel="icon" type="image/svg+xml" href="/images/business-sahayata-logo.svg" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"
