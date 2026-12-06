@@ -13,13 +13,17 @@ import {
   MenuDivider,
   MenuItem,
   MenuList,
+  SimpleGrid,
   Text,
+  Tooltip,
   useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
 import { keyframes } from "@emotion/react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { FaCheck } from "react-icons/fa";
 import {
   FiGrid,
   FiHeart,
@@ -43,6 +47,17 @@ const riseIn = keyframes`
   from { opacity: 0; transform: translateY(8px) scale(0.97); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 `;
+
+const PRESET_THEME_COLORS = [
+  { name: "Teal Brand", code: "#065F68" },
+  { name: "Classic Blue", code: "#094a82" },
+  { name: "Ocean Blue", code: "#007acc" },
+  { name: "Emerald", code: "#10b981" },
+  { name: "Amber Yellow", code: "#d97706" },
+  { name: "Sunset Orange", code: "#ea580c" },
+  { name: "Crimson Red", code: "#e11d48" },
+  { name: "Royal Purple", code: "#7c3aed" },
+];
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 // `backwards` = hidden only during the delay, fully normal styles afterwards
@@ -138,6 +153,31 @@ const QuickTile = ({ label, icon, color, onClick, index }: Omit<RowProps, "dange
 const UserMenu = observer(() => {
   const router = useRouter();
   const { user, logout } = stores.auth;
+  const { setThemeConfig } = stores.themeStore;
+  const [activePrimaryColor, setActivePrimaryColor] = useState<string>("#094a82");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const stored =
+        localStorage.getItem("vendor_primary_theme_color") ||
+        localStorage.getItem("business_primary_theme_color");
+      if (stored) {
+        setActivePrimaryColor(stored);
+      }
+    }
+  }, []);
+
+  const handleSelectThemeColor = (colorHex: string) => {
+    setActivePrimaryColor(colorHex);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vendor_primary_theme_color", colorHex);
+      localStorage.setItem("business_primary_theme_color", colorHex);
+      document.documentElement.style.setProperty("--color-primary", colorHex);
+      window.dispatchEvent(new Event("vendor_theme_color_changed"));
+    }
+    setThemeConfig("colors.custom.light.primary", colorHex);
+    setThemeConfig("colors.custom.dark.primary", colorHex);
+  };
   const {
     isOpen: isWishlistOpen,
     onOpen: onWishlistOpen,
@@ -175,6 +215,7 @@ const UserMenu = observer(() => {
     "0 18px 40px rgba(15,23,42,0.18)",
     "0 18px 40px rgba(0,0,0,0.55)"
   );
+  const tileBg = useColorModeValue("gray.50", "whiteAlpha.100");
 
   // Running index so the stagger order matches what is rendered
   let i = 0;
@@ -372,9 +413,9 @@ const UserMenu = observer(() => {
 
           <MenuDivider m={0} borderColor={border} />
 
-          {/* Appearance */}
-          <Box animation={anim(slideIn, next())} px={3.5} py={2}>
-            <Flex align="center" justify="space-between" gap={3}>
+          {/* Appearance & Theme Color Palette */}
+          <Box animation={anim(slideIn, next())} px={3.5} py={2.5}>
+            <Flex align="center" justify="space-between" gap={3} mb={2}>
               <Text
                 fontSize="10px"
                 fontWeight="700"
@@ -386,6 +427,51 @@ const UserMenu = observer(() => {
               </Text>
               <ThemeModeSwitcher size="sm" />
             </Flex>
+
+            <Box px={2} py={2} borderRadius="xl" bg={tileBg}>
+              <Text
+                fontSize="9px"
+                fontWeight="700"
+                color={muted}
+                textTransform="uppercase"
+                letterSpacing="wider"
+                mb={1.5}
+              >
+                Theme Color
+              </Text>
+              <SimpleGrid columns={4} spacing={1.5}>
+                {PRESET_THEME_COLORS.map((item) => {
+                  const isSelected =
+                    activePrimaryColor.toLowerCase() === item.code.toLowerCase();
+                  return (
+                    <Tooltip key={item.code} label={item.name} fontSize="10px" hasArrow>
+                      <Box
+                        as="button"
+                        onClick={() => handleSelectThemeColor(item.code)}
+                        w="100%"
+                        h="24px"
+                        borderRadius="md"
+                        bg={item.code}
+                        display="flex"
+                        alignItems="center"
+                        justifyContent="center"
+                        cursor="pointer"
+                        border={isSelected ? "2px solid white" : "1px solid rgba(0,0,0,0.15)"}
+                        boxShadow={
+                          isSelected
+                            ? `0 0 0 2px ${item.code}, 0 2px 6px rgba(0,0,0,0.25)`
+                            : "none"
+                        }
+                        transition="all 0.15s ease"
+                        _hover={{ transform: "scale(1.06)" }}
+                      >
+                        {isSelected && <FaCheck size={9} color="white" />}
+                      </Box>
+                    </Tooltip>
+                  );
+                })}
+              </SimpleGrid>
+            </Box>
           </Box>
 
           <MenuDivider m={0} borderColor={border} />
@@ -404,8 +490,12 @@ const UserMenu = observer(() => {
         </MenuList>
       </Menu>
 
-      <WishlistDrawer isOpen={isWishlistOpen} onClose={onWishlistClose} />
-      <CartDrawer isOpen={isCartOpen} onClose={onCartClose} />
+      {isWishlistOpen && (
+        <WishlistDrawer isOpen={isWishlistOpen} onClose={onWishlistClose} />
+      )}
+      {isCartOpen && (
+        <CartDrawer isOpen={isCartOpen} onClose={onCartClose} />
+      )}
     </>
   );
 });

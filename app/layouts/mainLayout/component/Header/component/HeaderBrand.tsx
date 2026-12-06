@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Box,
-  Flex,
-  Image,
-  Text,
-  useColorModeValue,
-} from "@chakra-ui/react";
+import { Flex, Image } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import React from "react";
 
@@ -18,41 +12,23 @@ export const HeaderBrand: React.FC = () => {
       as="button"
       onClick={() => router.push("/")}
       align="center"
-      gap={2.5}
-      textAlign="left"
+      flexShrink={0}
       _focus={{ outline: "none" }}
+      role="group"
+      aria-label="Business Sahayata Home"
     >
       <Image
-        src="/images/logo3.jpg"
+        src="/images/business-sahayata-logo.svg"
         alt="Business Sahayata"
-        h={{ base: "30px", md: "38px" }}
-        w="auto"
+        w={{ base: "42px", md: "52px" }}
+        h={{ base: "42px", md: "52px" }}
+        flexShrink={0}
         objectFit="contain"
-        borderRadius="md"
+        transition="transform 0.2s ease"
+        _groupHover={{ transform: "scale(1.06)" }}
       />
-      <Box display={{ base: "block", sm: "block" }}>
-        <Text
-          fontWeight="800"
-          fontSize={{ base: "13px", md: "md" }}
-          bgGradient="linear(to-r, var(--color-primary), var(--color-secondary))"
-          bgClip="text"
-          letterSpacing="tight"
-          lineHeight="1.1"
-        >
-          Business Sahayata
-        </Text>
-        <Text
-          display={{ base: "none", lg: "block" }}
-          fontSize="10px"
-          color="gray.500"
-          fontWeight="medium"
-        >
-          Local Marketplace
-        </Text>
-      </Box>
     </Flex>
   );
 };
 
 export default HeaderBrand;
-

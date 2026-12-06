@@ -881,8 +881,6 @@ const BentoGridSection = observer(() => {
   const [loading, setLoading] = useState(true);
   const [likedItems, setLikedItems] = useState<Set<string>>(new Set());
   const [categoryImages, setCategoryImages] = useState<Map<string, string[]>>(new Map());
-  const [imageIndices, setImageIndices] = useState<Map<string, number>>(new Map());
-  const intervalRefs = useRef<Map<string, ReturnType<typeof setInterval>>>(new Map());
 
   // new storefront state
   const [filter, setFilter] = useState<Filter>('All');
@@ -946,26 +944,7 @@ const BentoGridSection = observer(() => {
       [cat.image || FALLBACK_IMAGE],
     ]);
     setCategoryImages(new Map<string, string[]>(entries));
-    setImageIndices(new Map<string, number>(categories.map((c) => [c._id, 0] as [string, number])));
   }, [categories]);
-
-  // 3. Auto-rotate category images (every 3s, off for reduced motion)
-  useEffect(() => {
-    if (categoryImages.size === 0 || reduced) return;
-    intervalRefs.current.forEach(clearInterval);
-    intervalRefs.current.clear();
-    Array.from(categoryImages.entries()).forEach(([catId, images]) => {
-      if (images.length <= 1) return;
-      const interval = setInterval(() => {
-        setImageIndices((prev) => new Map(prev).set(catId, ((prev.get(catId) || 0) + 1) % images.length));
-      }, 3000);
-      intervalRefs.current.set(catId, interval);
-    });
-    return () => {
-      intervalRefs.current.forEach(clearInterval);
-      intervalRefs.current.clear();
-    };
-  }, [categoryImages, reduced]);
 
   useEffect(() => () => { if (addTimer.current) clearTimeout(addTimer.current); }, []);
 
@@ -1019,7 +998,7 @@ const BentoGridSection = observer(() => {
   const catSpan = (i: number) => (i === 0 || (i === catCount - 1 && (catCount - 1) % 2 === 1) ? 2 : 1);
 
   return (
-    <Box bg="transparent" color={C.ink} _dark={{ color: '#F2F3FF' }} position="relative" overflowX="clip" py={{ base: 4, md: 8 }}>
+    <Box bg="transparent" color={C.ink} _dark={{ color: '#F2F3FF' }} position="relative" overflowX="clip" py={{ base: 5, md: 6 }}>
         {/* Header */}
         <Flex justify="space-between" align="center" mb="10px" gap={3}>
           <Box minW={0}>
@@ -1145,7 +1124,7 @@ const BentoGridSection = observer(() => {
                   return (
                     <CategoryTile
                       key={cat._id}
-                      cat={{ ...cat, __idx: imageIndices.get(cat._id) || 0 }}
+                      cat={{ ...cat, __idx: 0 }}
                       images={images}
                       index={idx}
                       span={catSpan(idx)}
@@ -1160,22 +1139,26 @@ const BentoGridSection = observer(() => {
           </Box>
         )}
 
-      <QuickView
-        product={qv}
-        isOpen={qvOpen}
-        onClose={() => setQvOpen(false)}
-        liked={qv ? likedItems.has(qv.id) : false}
-        onLike={(e) => qv && toggleLike(qv.id, e)}
-        added={qv ? justAdded === qv.id : false}
-        onAdd={(qty) => qv && addToCart(qv.id, qty)}
-      />
-      <CartDrawer
-        isOpen={cartOpen}
-        onClose={() => setCartOpen(false)}
-        lines={cartLines}
-        onQty={setQty}
-        onCheckout={() => toast({ title: 'Checkout is not connected yet', status: 'info', duration: 2500 })}
-      />
+      {qvOpen && (
+        <QuickView
+          product={qv}
+          isOpen={qvOpen}
+          onClose={() => setQvOpen(false)}
+          liked={qv ? likedItems.has(qv.id) : false}
+          onLike={(e) => qv && toggleLike(qv.id, e)}
+          added={qv ? justAdded === qv.id : false}
+          onAdd={(qty) => qv && addToCart(qv.id, qty)}
+        />
+      )}
+      {cartOpen && (
+        <CartDrawer
+          isOpen={cartOpen}
+          onClose={() => setCartOpen(false)}
+          lines={cartLines}
+          onQty={setQty}
+          onCheckout={() => toast({ title: 'Checkout is not connected yet', status: 'info', duration: 2500 })}
+        />
+      )}
     </Box>
   );
 });

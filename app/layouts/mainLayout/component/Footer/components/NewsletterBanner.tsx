@@ -11,48 +11,15 @@ import {
 //   keyframes,
   usePrefersReducedMotion,
 } from "@chakra-ui/react";
-import { keyframes } from "@emotion/react";
-import { FiMail, FiZap, FiMapPin, FiGift } from "react-icons/fi";
-
-/* ---------- keyframes ---------- */
-const fadeSlideUp = keyframes`
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-`;
-const float = keyframes`
-  0%, 100% { transform: translateY(0) scale(1); }
-  50%      { transform: translateY(-12px) scale(1.05); }
-`;
-const pulseRing = keyframes`
-  0%   { transform: scale(1);   opacity: 0.55; }
-  100% { transform: scale(1.9); opacity: 0; }
-`;
-const shimmer = keyframes`
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-`;
-const wiggle = keyframes`
-  0%, 100% { transform: rotate(0); }
-  25%      { transform: rotate(-10deg); }
-  75%      { transform: rotate(10deg); }
-`;
+import { FiMail, FiZap, FiMapPin, FiTag } from "react-icons/fi";
 
 const perks = [
   { icon: FiZap, label: "Flash sales" },
   { icon: FiMapPin, label: "Local stores" },
-  { icon: FiGift, label: "₹500 voucher" },
+  { icon: FiTag, label: "New arrivals" },
 ];
 
-/* ---------- component ---------- */
-// Keep your existing state + handler:
-// const [email, setEmail] = useState("");
-// const [isSubscribing, setIsSubscribing] = useState(false);
-// const handleSubscribe = (e) => { ... };
-
-const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) => {
-  const reduceMotion = usePrefersReducedMotion();
-  const anim = (value: string) => (reduceMotion ? undefined : value);
-
+const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }: any) => {
   return (
     <Box
       position="relative"
@@ -65,15 +32,8 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
       py={{ base: 5, md: 6 }}
       mb={{ base: 6, md: 8 }}
       boxShadow="sm"
-      transition="all 0.3s ease"
-      _hover={{
-        boxShadow: "md",
-        borderColor: "var(--color-primary)",
-        transform: "translateY(-2px)",
-      }}
-      animation={anim(`${fadeSlideUp} 0.6s ease-out both`)}
     >
-      {/* decorative floating orbs */}
+      {/* decorative ambient orbs */}
       <Box
         position="absolute"
         top="-40px"
@@ -81,11 +41,10 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
         w="140px"
         h="140px"
         borderRadius="full"
-        bg="blue.200"
-        opacity={0.35}
-        filter="blur(30px)"
+        bg="blue.400"
+        opacity={0.18}
+        filter="blur(35px)"
         pointerEvents="none"
-        animation={anim(`${float} 7s ease-in-out infinite`)}
       />
       <Box
         position="absolute"
@@ -94,11 +53,10 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
         w="120px"
         h="120px"
         borderRadius="full"
-        bg="purple.200"
-        opacity={0.35}
-        filter="blur(28px)"
+        bg="purple.400"
+        opacity={0.14}
+        filter="blur(32px)"
         pointerEvents="none"
-        animation={anim(`${float} 9s ease-in-out infinite reverse`)}
       />
 
       <Flex
@@ -110,36 +68,24 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
         gap={{ base: 4, lg: 10 }}
       >
         {/* left: copy */}
-        <Box flex="1" animation={anim(`${fadeSlideUp} 0.6s ease-out 0.1s both`)}>
-          <HStack spacing={2.5} mb={2}>
-            <Box position="relative" role="group">
-              <Box
-                position="absolute"
-                inset={0}
-                borderRadius="full"
-                bg="blue.300"
-                animation={anim(`${pulseRing} 2.2s ease-out infinite`)}
-              />
-              <Flex
-                position="relative"
-                w="28px"
-                h="28px"
-                align="center"
-                justify="center"
-                borderRadius="full"
-                bg="var(--color-surface-hover)"
-                boxShadow="sm"
-                _groupHover={{ animation: anim(`${wiggle} 0.5s ease`) }}
-              >
-                <Icon as={FiMail} color="var(--color-primary)" boxSize={3.5} />
-              </Flex>
-            </Box>
+        <Box flex="1">
+          <HStack spacing={2} mb={2}>
+            <Flex
+              w="26px"
+              h="26px"
+              align="center"
+              justify="center"
+              borderRadius="full"
+              bg="rgba(37, 99, 235, 0.14)"
+            >
+              <Icon as={FiMail} color="#2563EB" boxSize={3.5} />
+            </Flex>
             <Text
               fontSize="10px"
               fontWeight="800"
               textTransform="uppercase"
               letterSpacing="widest"
-              color="var(--color-primary)"
+              color="#2563EB"
             >
               Stay Updated
             </Text>
@@ -155,12 +101,10 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
             Get Exclusive Local Deals &{" "}
             <Box
               as="span"
-              bgGradient="linear(to-r, var(--color-primary), var(--color-secondary), var(--color-primary))"
+              bgGradient="linear(to-r, #2563EB, #60A5FA)"
               bgClip="text"
-              backgroundSize="200% auto"
-              animation={anim(`${shimmer} 6s linear infinite`)}
             >
-              ₹500 Welcome Voucher
+              Fresh Store Offers
             </Box>
           </Heading>
 
@@ -170,7 +114,7 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
 
           {/* perk chips */}
           <HStack spacing={2} mt={3} flexWrap="wrap" rowGap={2}>
-            {perks.map((perk, i) => (
+            {perks.map((perk) => (
               <HStack
                 key={perk.label}
                 spacing={1.5}
@@ -183,11 +127,8 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
                 fontSize="11px"
                 fontWeight="600"
                 color="var(--color-text)"
-                transition="all 0.2s"
-                _hover={{ transform: "translateY(-2px)", borderColor: "var(--color-primary)", bg: "var(--color-surface)" }}
-                animation={anim(`${fadeSlideUp} 0.5s ease-out ${0.25 + i * 0.1}s both`)}
               >
-                <Icon as={perk.icon} color="var(--color-primary)" boxSize={3} />
+                <Icon as={perk.icon} color="#2563EB" boxSize={3} />
                 <Text>{perk.label}</Text>
               </HStack>
             ))}
@@ -200,7 +141,6 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
           onSubmit={handleSubscribe}
           w={{ base: "full", lg: "420px" }}
           flexShrink={0}
-          animation={anim(`${fadeSlideUp} 0.6s ease-out 0.2s both`)}
         >
           <Stack direction={{ base: "column", sm: "row" }} spacing={{ base: 2.5, sm: 2 }}>
             <Input
@@ -217,12 +157,11 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
               borderRadius="full"
               h="46px"
               px={5}
-              boxShadow="sm"
               _placeholder={{ color: "var(--color-text-muted)" }}
-              _hover={{ borderColor: "var(--color-primary)" }}
+              _hover={{ borderColor: "#2563EB" }}
               _focus={{
-                borderColor: "var(--color-primary)",
-                boxShadow: "0 0 0 3px rgba(6, 95, 104, 0.25)",
+                borderColor: "#2563EB",
+                boxShadow: "0 0 0 2px rgba(37, 99, 235, 0.25)",
               }}
               transition="all 0.2s"
             />
@@ -236,16 +175,13 @@ const NewsletterBanner = ({ email, setEmail, handleSubscribe, isSubscribing }) =
               fontWeight="700"
               fontSize="sm"
               borderRadius="full"
-              bgGradient="linear(to-r, var(--color-primary), var(--color-secondary), var(--color-primary))"
-              backgroundSize="200% auto"
-              boxShadow="0 6px 16px rgba(6, 95, 104, 0.3)"
+              bgGradient="linear(to-r, #2563EB, #4F46E5)"
               isLoading={isSubscribing}
               loadingText="Subscribing"
-              transition="all 0.25s ease"
+              transition="all 0.2s ease"
               _hover={{
-                animation: anim(`${shimmer} 2s linear infinite`),
-                transform: "translateY(-2px)",
-                boxShadow: "0 10px 22px rgba(6, 95, 104, 0.4)",
+                bgGradient: "linear(to-r, #1D4ED8, #4338CA)",
+                transform: "translateY(-1px)",
               }}
               _active={{ transform: "translateY(0) scale(0.97)" }}
             >

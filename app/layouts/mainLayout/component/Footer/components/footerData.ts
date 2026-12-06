@@ -41,35 +41,23 @@ export const footerData = {
   },
   sections: [
     {
-      title: "Quick Links",
+      title: "Shop & Discover",
       links: [
-        { name: "Home", href: "/" },
-        { name: "About Us", href: "/about" },
-        { name: "Find Businesses", href: "/businesses" },
-        { name: "Register Your Business", href: "/register-business" },
-        { name: "Contact Us", href: "/contact" },
-        { name: "FAQ", href: "/faq" }
+        { name: "All Categories", href: "/categories" },
+        { name: "Browse Products", href: "/products" },
+        { name: "Local Shops", href: "/shops" },
+        { name: "Today's Deals", href: "/deals" },
+        { name: "Trending", href: "/trending" }
       ]
     },
-    // {
-    //   title: "Business Categories",
-    //   links: [
-    //     { name: "Grocery Stores", href: "/category/grocery" },
-    //     { name: "Electronics & Appliances", href: "/category/electronics" },
-    //     { name: "Clothing & Fashion", href: "/category/clothing" },
-    //     { name: "Restaurants & Cafes", href: "/category/restaurants" },
-    //     { name: "Beauty & Wellness", href: "/category/beauty" },
-    //     { name: "Healthcare & Pharmacies", href: "/category/healthcare" }
-    //   ]
-    // },
     {
-      title: "Services for Businesses",
+      title: "Sellers & Support",
       links: [
-        { name: "Business Marketing", href: "/services/marketing" },
-        { name: "Digital Presence", href: "/services/digital-presence" },
-        { name: "Vendor Management", href: "/services/vendor-management" },
-        { name: "Financial Support", href: "/services/financial-support" },
-        { name: "Online Orders", href: "/services/online-orders" }
+        { name: "Sell on Business Sahayata", href: "/register?role=seller" },
+        { name: "About Us", href: "/about" },
+        { name: "My Account", href: "/account" },
+        { name: "Contact Us", href: "/contact" },
+        { name: "Help & FAQ", href: "/faq" }
       ]
     }
   ],

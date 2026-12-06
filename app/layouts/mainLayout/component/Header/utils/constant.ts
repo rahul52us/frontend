@@ -15,7 +15,7 @@ export const navItems = [
         children: [
             { title: "Electronics", link: "/categories?slug=electronics" },
             { title: "Clothing", link: "/categories?slug=clothing" },
-            { title: "Home & Gardeen", link: "/homegardeen" },
+            { title: "Home & Garden", link: "/homegardeen" },
             { title: "Sports", link: "/categories?slug=sports" },
             { title: "Toys", link: "/categories?slug=toys" },
             { title: "Health & Beauty", link: "/categories?slug=healthbeauty" },

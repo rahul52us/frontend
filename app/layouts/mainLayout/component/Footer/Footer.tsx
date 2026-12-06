@@ -9,7 +9,6 @@ import {
   Link,
   Text,
   useColorModeValue,
-  useToast,
   VStack,
 } from "@chakra-ui/react";
 import dynamic from "next/dynamic";
@@ -37,10 +36,6 @@ const MobileFooterAccordion = dynamic(
   { ssr: false }
 );
 
-const NewsletterBanner = dynamic(() => import("./components/NewsletterBanner"), {
-  ssr: true,
-});
-
 const PaymentSecurityStrip = dynamic(
   () => import("./components/PaymentSecurityStrip"),
   { ssr: true }
@@ -62,10 +57,7 @@ const socialLinks = [
 ];
 
 export const Footer: React.FC<FooterProps> = ({ hideBottomNav = false }) => {
-  const [email, setEmail] = useState("");
-  const [isSubscribing, setIsSubscribing] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const toast = useToast();
 
   // Color Mode Tokens
   const bg = useColorModeValue("white", "gray.950");
@@ -83,37 +75,6 @@ export const Footer: React.FC<FooterProps> = ({ hideBottomNav = false }) => {
   const scrollToTop = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
-
-  const handleSubscribe = useCallback(
-    (e?: React.FormEvent) => {
-      e?.preventDefault();
-      if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-        toast({
-          title: "Invalid email",
-          description: "Please enter a valid email address.",
-          status: "error",
-          duration: 2500,
-          isClosable: true,
-          position: "top-right",
-        });
-        return;
-      }
-      setIsSubscribing(true);
-      setTimeout(() => {
-        toast({
-          title: "Subscribed! 🎉",
-          description: "You're now subscribed for local deals & offers.",
-          status: "success",
-          duration: 3500,
-          isClosable: true,
-          position: "top-right",
-        });
-        setEmail("");
-        setIsSubscribing(false);
-      }, 800);
-    },
-    [email, toast]
-  );
 
   const contactSectionStyles = {
     "& h1, & h2, & h3, & h4, & > div > p:first-of-type": {
@@ -154,15 +115,7 @@ export const Footer: React.FC<FooterProps> = ({ hideBottomNav = false }) => {
           md: 6,
         }}
       >
-        {/* 1. Newsletter Banner */}
-        <NewsletterBanner
-          email={email}
-          setEmail={setEmail}
-          isSubscribing={isSubscribing}
-          handleSubscribe={handleSubscribe}
-        />
-
-        {/* 2. Main Footer Grid: Balanced 4-Column on Desktop + Mobile Accordion */}
+        {/* 1. Main Footer Grid: Balanced 4-Column on Desktop + Mobile Accordion */}
         <Grid
           templateColumns={{
             base: "1fr",

@@ -1,15 +1,11 @@
 'use client';
 
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import {
   Badge,
   Box,
-  Button,
   Flex,
-  Heading,
   HStack,
   Icon,
-  IconButton,
   Image,
   Skeleton,
   Text,
@@ -19,9 +15,11 @@ import {
 import { motion } from 'framer-motion';
 import { observer } from 'mobx-react-lite';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useEffect, useRef, useState, memo } from 'react';
-import { FiArrowRight, FiArrowUpRight, FiGrid } from 'react-icons/fi';
+import React, { useCallback, useEffect, memo } from 'react';
+import { FiArrowUpRight, FiGrid } from 'react-icons/fi';
+import { useHorizontalScroll } from '../../../hooks/useHorizontalScroll';
 import categoryStore from '../../../store/categoryStore/categoryStore';
+import SectionHeader from '../SectionHeader/SectionHeader';
 
 const MotionBox = motion(Box);
 
@@ -132,8 +130,8 @@ const CategoryCardItem = memo(
             fontSize={{ base: '11px', md: '12px' }}
             fontWeight="700"
             color={titleColor}
-            noOfLines={1}
-            lineHeight="1.2"
+            noOfLines={2}
+            lineHeight="1.25"
             textAlign="center"
             _groupHover={{ color: 'var(--color-primary)' }}
             transition="color 0.15s ease"
@@ -153,10 +151,7 @@ const CategorySection = observer(() => {
   const { topCategories, topLoading } = categoryStore;
   const categories = topCategories;
   const loading = topLoading;
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
+  const { scrollRef, canScrollLeft, canScrollRight, scroll } = useHorizontalScroll(340, categories.length);
 
   // Hoisted theme tokens
   const sectionBg = 'transparent';
@@ -167,44 +162,10 @@ const CategorySection = observer(() => {
   const imageBg = useColorModeValue('white', 'gray.700');
   const skeletonStart = useColorModeValue('gray.100', 'gray.800');
   const skeletonEnd = useColorModeValue('gray.200', 'gray.700');
-  const arrowHoverBg = useColorModeValue('gray.100', 'whiteAlpha.200');
-  const arrowHoverBorder = useColorModeValue('gray.300', 'whiteAlpha.300');
 
   useEffect(() => {
-    categoryStore.getTopCategories(10);
+    categoryStore.getTopCategories(20);
   }, []);
-
-  const checkScroll = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanScrollLeft(scrollLeft > 4);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    let rafId: number | null = null;
-    const onScrollOrResize = () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        checkScroll();
-        rafId = null;
-      });
-    };
-
-    el.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-    checkScroll();
-
-    return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      el.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
-    };
-  }, [checkScroll, categories.length]);
 
   const handleCategoryClick = useCallback(
     (category: { slug?: string; name?: string }) => {
@@ -218,60 +179,79 @@ const CategorySection = observer(() => {
     router.push('/categories');
   }, [router]);
 
-  const scroll = useCallback((direction: 'left' | 'right') => {
-    if (!scrollRef.current) return;
-    const scrollAmount = direction === 'left' ? -340 : 340;
-    scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-  }, []);
-
   const isLoading = loading && categories.length === 0;
 
   if (isLoading) {
     return (
-      <Box
-        bg={sectionBg}
-        py={{ base: 5, md: 8 }}
-        borderBottom="1px solid"
-        borderColor={borderColor}
-      >
-        <Flex justify="space-between" align="center" mb={4}>
+      <Box bg={sectionBg} py={{ base: 5, md: 6 }}>
+        <Flex justify="space-between" align="flex-end" mb={{ base: 3, md: 3.5 }}>
           <Box>
             <Skeleton
-              h="14px"
-              w="110px"
-              mb={2}
+              h="12px"
+              w="90px"
+              mb={1.5}
               rounded="md"
               startColor={skeletonStart}
               endColor={skeletonEnd}
             />
             <Skeleton
-              h="24px"
-              w="200px"
+              h="22px"
+              w="180px"
               rounded="md"
               startColor={skeletonStart}
               endColor={skeletonEnd}
             />
           </Box>
-          <Skeleton
-            h="32px"
-            w="90px"
-            rounded="full"
-            startColor={skeletonStart}
-            endColor={skeletonEnd}
-          />
-        </Flex>
-
-        <Flex gap={{ base: 2.5, md: 4 }} overflow="hidden">
-          {[...Array(7)].map((_, i) => (
+          <HStack spacing={2}>
             <Skeleton
-              key={i}
-              w={{ base: '115px', sm: '140px', md: '170px' }}
-              h={{ base: '150px', sm: '175px', md: '205px' }}
-              borderRadius="2xl"
-              flexShrink={0}
+              h="30px"
+              w="80px"
+              rounded="full"
               startColor={skeletonStart}
               endColor={skeletonEnd}
             />
+            <Skeleton
+              h="34px"
+              w="34px"
+              rounded="full"
+              display={{ base: 'none', md: 'block' }}
+              startColor={skeletonStart}
+              endColor={skeletonEnd}
+            />
+            <Skeleton
+              h="34px"
+              w="34px"
+              rounded="full"
+              display={{ base: 'none', md: 'block' }}
+              startColor={skeletonStart}
+              endColor={skeletonEnd}
+            />
+          </HStack>
+        </Flex>
+
+        <Flex gap={{ base: 2.5, sm: 3.5, md: 4 }} overflow="hidden" py={1}>
+          {[...Array(12)].map((_, i) => (
+            <VStack
+              key={i}
+              w={{ base: '78px', sm: '92px', md: '104px' }}
+              flexShrink={0}
+              spacing={2}
+            >
+              <Skeleton
+                w={{ base: '64px', sm: '76px', md: '88px' }}
+                h={{ base: '64px', sm: '76px', md: '88px' }}
+                borderRadius="full"
+                startColor={skeletonStart}
+                endColor={skeletonEnd}
+              />
+              <Skeleton
+                h="11px"
+                w="75%"
+                rounded="sm"
+                startColor={skeletonStart}
+                endColor={skeletonEnd}
+              />
+            </VStack>
           ))}
         </Flex>
       </Box>
@@ -284,90 +264,24 @@ const CategorySection = observer(() => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 5, md: 7 }}
+      py={{ base: 5, md: 6 }}
     >
       {/* Compact Section Header */}
-      <Flex
-        justify="space-between"
-        align="flex-end"
-        mb={{ base: 3.5, md: 5 }}
-        gap={4}
-      >
-        <Box>
-          <HStack spacing={1.5} mb={1}>
-            <Icon as={FiGrid} color="var(--color-primary)" boxSize={3.5} />
-            <Text
-              fontSize="11px"
-              fontWeight="700"
-              textTransform="uppercase"
-              letterSpacing="wider"
-              color="var(--color-primary)"
-            >
-              Categories
-            </Text>
-          </HStack>
-          <Heading
-            as="h2"
-            fontSize={{ base: 'lg', sm: 'xl', md: '2xl' }}
-            fontWeight="800"
-            color={titleColor}
-            letterSpacing="tight"
-            lineHeight="1.2"
-          >
-            Shop by Category
-          </Heading>
-        </Box>
-
-        {/* Right Controls: View All + Desktop Scroll Arrows */}
-        <HStack spacing={2} flexShrink={0}>
-          <Button
-            size="xs"
-            h={{ base: '30px', md: '34px' }}
-            px={3.5}
-            rounded="full"
-            variant="ghost"
-            colorScheme="brand"
-            fontWeight="600"
-            rightIcon={<FiArrowRight />}
-            onClick={handleViewAll}
-          >
-            View All
-          </Button>
-
-          <HStack spacing={1.5} display={{ base: 'none', md: 'flex' }}>
-            <IconButton
-              aria-label="Scroll categories left"
-              icon={<ChevronLeftIcon boxSize={5} />}
-              onClick={() => scroll('left')}
-              isDisabled={!canScrollLeft}
-              size="sm"
-              h="34px"
-              w="34px"
-              rounded="full"
-              variant="outline"
-              borderColor={borderColor}
-              color={titleColor}
-              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
-              _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
-            />
-            <IconButton
-              aria-label="Scroll categories right"
-              icon={<ChevronRightIcon boxSize={5} />}
-              onClick={() => scroll('right')}
-              isDisabled={!canScrollRight}
-              size="sm"
-              h="34px"
-              w="34px"
-              rounded="full"
-              variant="outline"
-              borderColor={borderColor}
-              color={titleColor}
-              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
-              _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
-            />
-          </HStack>
-        </HStack>
-      </Flex>
+      <SectionHeader
+        eyebrow="Categories"
+        eyebrowIcon={FiGrid}
+        title="Shop by Category"
+        subtitle="Browse products across popular neighborhood categories"
+        onViewAll={handleViewAll}
+        scrollControls={{
+          canScrollLeft,
+          canScrollRight,
+          onScrollLeft: () => scroll('left'),
+          onScrollRight: () => scroll('right'),
+          leftAriaLabel: 'Scroll categories left',
+          rightAriaLabel: 'Scroll categories right',
+        }}
+      />
 
       {/* Horizontal Category Rail */}
       <Box position="relative">

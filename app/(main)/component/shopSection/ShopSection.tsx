@@ -10,19 +10,15 @@ import {
   VStack,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { AnimatePresence, motion } from "framer-motion";
 import { observer } from "mobx-react-lite";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { FiShoppingBag } from "react-icons/fi";
 import useDebounce from "../../../component/config/component/customHooks/useDebounce";
 import stores from "../../../store/stores";
 import ShopCardSkeleton from "./ShopSkeletonCard/ShowSkeletonCard";
 import ShopCard from "./element/ShopCard";
 
-const MotionSimpleGrid = motion(SimpleGrid);
-const MotionBox = motion(Box);
-
-const tablePageLimit = 8;
+const tablePageLimit = 10;
 
 interface GeoFilter {
   lat: number | null;
@@ -40,29 +36,7 @@ interface ShopSectionProps {
 
 const DEFAULT_GEO_FILTER: GeoFilter = { lat: null, lng: null, radiusKm: 5 };
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.06,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 14 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.3,
-      ease: "easeOut",
-    },
-  },
-};
-
-const ShopSection = observer(
+const ShopSection = memo(observer(
   ({
     searchQuery = "",
     activeCategory = null,
@@ -207,33 +181,24 @@ const ShopSection = observer(
     const loading = shop?.loading && currentPage === 1;
 
     return (
-      <Box position="relative" w="full" pb={{ base: 2, md: 6 }}>
-    <AnimatePresence mode="wait">
-          {!loading && shops.length > 0 && (
-            <MotionSimpleGrid
-              columns={{ base: 1, md: 2, lg: 3, xl: 5 }}
-              spacing={{ base: 2.5, md: 4 }}
-              variants={containerVariants}
-              initial="hidden"
-              animate="show"
-            >
-              {shops.map((shopItem: any, index: number) => (
-                <MotionBox
-                  key={shopItem._id || index}
-                  variants={itemVariants}
-                  h="full"
-                >
-                  <ShopCard shop={shopItem} />
-                </MotionBox>
-              ))}
-            </MotionSimpleGrid>
-          )}
-        </AnimatePresence>
+      <Box position="relative" w="full" pb={enableInfiniteLoad ? { base: 2, md: 6 } : 0}>
+        {!loading && shops.length > 0 && (
+          <SimpleGrid
+            columns={{ base: 1, md: 2, lg: 3, xl: 5 }}
+            spacing={{ base: 2.5, md: 4 }}
+          >
+            {shops.map((shopItem: any, index: number) => (
+              <Box key={shopItem._id || index} h="full">
+                <ShopCard shop={shopItem} />
+              </Box>
+            ))}
+          </SimpleGrid>
+        )}
 
         {loading && (
           <SimpleGrid
-            columns={{ base: 1, sm: 2, lg: 3, xl: 4 }}
-            spacing={{ base: 3.5, sm: 4, md: 5 }}
+            columns={{ base: 1, md: 2, lg: 3, xl: 5 }}
+            spacing={{ base: 2.5, md: 4 }}
           >
             {Array.from({ length: tablePageLimit }).map((_, index) => (
               <Box key={index} borderRadius="2xl" overflow="hidden">
@@ -289,6 +254,8 @@ const ShopSection = observer(
       </Box>
     );
   }
-);
+));
+
+ShopSection.displayName = "ShopSection";
 
 export default ShopSection;

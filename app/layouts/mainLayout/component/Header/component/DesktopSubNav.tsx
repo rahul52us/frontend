@@ -8,7 +8,7 @@ import {
   HStack,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import React from "react";
 import { FiGrid, FiTrendingUp } from "react-icons/fi";
 import NavItemsLayout from "./NavItemsLayout";
@@ -22,13 +22,21 @@ const QuickLinks = [
 
 export const DesktopSubNav: React.FC = () => {
   const router = useRouter();
+  const pathname = usePathname();
 
-  const subNavBg = useColorModeValue("gray.50", "var(--color-surface-alt)");
-  const subNavBorder = useColorModeValue("gray.100", "var(--color-border)");
-  const subNavDivider = useColorModeValue("gray.300", "var(--color-border-strong)");
-  const subNavText = useColorModeValue("gray.600", "var(--color-text-secondary)");
-  const iconColor = useColorModeValue("gray.700", "var(--color-text-primary)");
-  const hoverBg = useColorModeValue("white", "var(--color-surface)");
+  const subNavBg = useColorModeValue("white", "rgba(15, 23, 42, 0.72)");
+  const subNavBorder = useColorModeValue("gray.100", "whiteAlpha.100");
+  const subNavDivider = useColorModeValue("gray.200", "whiteAlpha.200");
+  const subNavText = useColorModeValue("gray.700", "gray.200");
+  const activeColor = "var(--color-primary)";
+  const activeBg = "var(--color-primary-soft)";
+  const hoverBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const allCatBg = "var(--color-primary)";
+  const allCatHoverBg = "var(--color-primary-hover)";
+
+  if (pathname === "/shop" || pathname?.startsWith("/shop/")) {
+    return null;
+  }
 
   return (
     <Box
@@ -37,58 +45,72 @@ export const DesktopSubNav: React.FC = () => {
       borderTop="1px solid"
       borderColor={subNavBorder}
       px={8}
-      py={1}
+      py={1.5}
     >
       <Flex mx="auto" align="center" justify="space-between" gap={4}>
-        <HStack spacing={1} overflowX="auto" className="no-scrollbar" py={0.5}>
+        <HStack spacing={2} overflowX="auto" className="no-scrollbar" py={0.5}>
           <Button
             size="xs"
-            variant="ghost"
-            color={iconColor}
-            fontWeight="600"
+            h="28px"
+            bg={allCatBg}
+            color="white"
+            fontWeight="700"
             leftIcon={<FiGrid />}
             onClick={() => router.push("/categories")}
-            _hover={{ bg: hoverBg, color: "var(--color-primary)" }}
+            _hover={{
+              bg: allCatHoverBg,
+            }}
+            transition="all 0.2s ease"
             borderRadius="md"
-            px={2.5}
+            px={3}
+            flexShrink={0}
           >
             All Categories
           </Button>
 
-          <Divider orientation="vertical" h="14px" borderColor={subNavDivider} />
+          <Divider orientation="vertical" h="16px" borderColor={subNavDivider} />
 
           <Box flexShrink={0}>
             <NavItemsLayout />
           </Box>
 
-          <Divider orientation="vertical" h="14px" borderColor={subNavDivider} />
+          <Divider orientation="vertical" h="16px" borderColor={subNavDivider} />
 
-          {QuickLinks.map((item) => (
-            <Button
-              key={item.label}
-              size="xs"
-              variant="ghost"
-              color={subNavText}
-              fontWeight="500"
-              onClick={() => router.push(item.path)}
-              _hover={{ bg: hoverBg, color: "var(--color-primary)" }}
-              borderRadius="md"
-              px={2.5}
-            >
-              {item.label}
-            </Button>
-          ))}
+          {QuickLinks.map((item) => {
+            const isItemActive = pathname === item.path;
+            return (
+              <Button
+                key={item.label}
+                size="xs"
+                h="28px"
+                variant="ghost"
+                bg={isItemActive ? activeBg : "transparent"}
+                color={isItemActive ? activeColor : subNavText}
+                fontWeight={isItemActive ? "700" : "500"}
+                onClick={() => router.push(item.path)}
+                _hover={{ bg: hoverBg, color: activeColor }}
+                borderRadius="md"
+                px={2.5}
+                flexShrink={0}
+              >
+                {item.label}
+              </Button>
+            );
+          })}
         </HStack>
 
         <Button
           size="xs"
+          h="28px"
           variant="ghost"
-          colorScheme="orange"
+          color={subNavText}
           leftIcon={<FiTrendingUp />}
           onClick={() => router.push("/trending")}
-          borderRadius="full"
+          borderRadius="md"
+          px={2.5}
           fontWeight="600"
           flexShrink={0}
+          _hover={{ bg: hoverBg, color: activeColor }}
         >
           Trending
         </Button>

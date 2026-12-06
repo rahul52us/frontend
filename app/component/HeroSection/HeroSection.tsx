@@ -276,7 +276,7 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
                 w="full"
                 h="full"
                 objectFit="cover"
-                loading="lazy"
+                loading={slide.id === 1 ? "eager" : "lazy"}
                 decoding="async"
               />
             </MotionBox>
@@ -310,14 +310,12 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
         pr={{ base: 2, md: 8 }}
       >
         <Box position="relative" h={{ base: "74%", md: "86%" }} sx={{ aspectRatio: "1 / 1" }}>
-          <MotionBox
+          <Box
             position="absolute"
             inset={{ base: "-6px", md: "-12px" }}
             rounded="full"
             border="2px dashed"
             borderColor="whiteAlpha.500"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
           />
           <MotionBox
             initial={{ opacity: 0, scale: 0.6 }}
@@ -338,7 +336,7 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
                 w="full"
                 h="full"
                 objectFit="cover"
-                loading="lazy"
+                loading={slide.id === 1 ? "eager" : "lazy"}
                 decoding="async"
               />
             </MotionBox>
@@ -368,8 +366,8 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
         backgroundSize="18px 18px"
       />
 
-      {/* Floating orbs */}
-      <MotionBox
+      {/* Ambient glow orbs (static for zero continuous GPU repaint) */}
+      <Box
         position="absolute"
         top="-60px"
         left="-40px"
@@ -379,10 +377,9 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
         bg={slide.orbA}
         opacity={0.35}
         filter="blur(50px)"
-        animate={{ x: [0, 30, 0], y: [0, 20, 0] }}
-        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        pointerEvents="none"
       />
-      <MotionBox
+      <Box
         position="absolute"
         bottom="-70px"
         right="30%"
@@ -392,8 +389,7 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
         bg={slide.orbB}
         opacity={0.3}
         filter="blur(55px)"
-        animate={{ x: [0, -25, 0], y: [0, -20, 0] }}
-        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+        pointerEvents="none"
       />
 
       <Flex
@@ -588,7 +584,7 @@ const HeroSection = () => {
   const handleResume = useCallback(() => setIsPaused(false), []);
 
   return (
-    <Box bg="var(--color-bg)" borderBottom="1px solid" borderColor="var(--color-border)" pb={{ base: 3, md: 6 }}>
+    <Box bg="transparent">
       {/* HERO BANNER */}
       <MotionBox
         position="relative"

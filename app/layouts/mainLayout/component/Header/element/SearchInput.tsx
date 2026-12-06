@@ -11,14 +11,13 @@ import {
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import stores from "../../../../../store/stores";
 
-const placeholderSuggestions = [
-  "Search products, brands, and more...",
-  "Find local sellers near you...",
+const basePlaceholderSuggestions = [
   "Explore today's exclusive deals...",
-  "Discover trending items...",
+  "Discover trending items near you...",
+  "Find verified neighborhood stores...",
 ];
 
 const SearchInput = observer(() => {
@@ -27,7 +26,19 @@ const SearchInput = observer(() => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { layout } = stores;
+  const { layout, auth } = stores;
+  const userCity =
+    auth?.user?.location?.area ||
+    auth?.user?.location?.city ||
+    auth?.guestLocation?.area ||
+    auth?.guestLocation?.city ||
+    "";
+  const placeholderSuggestions = useMemo(() => {
+    const localPrompt = userCity
+      ? `Search products or shops in ${userCity}...`
+      : "Search products or local shops near you...";
+    return [localPrompt, ...basePlaceholderSuggestions];
+  }, [userCity]);
   const inputRef = useRef<HTMLInputElement>(null);
   const searchUrlSyncTimerRef = useRef<number | null>(null);
 

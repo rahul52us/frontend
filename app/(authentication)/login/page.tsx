@@ -431,14 +431,22 @@ const LoginFormContent = observer(() => {
           />
 
           {/* Logo */}
-          <HStack spacing={2} mb="auto" zIndex={1}>
-            <Box
-              w="32px" h="32px" borderRadius="8px"
-              bg={meta.accent} display="flex" alignItems="center" justifyContent="center"
-              boxShadow={`0 4px 12px ${meta.accent}40`}
-            >
-              <Icon as={FiShoppingBag} color="white" boxSize={4} />
-            </Box>
+          <HStack
+            as="button"
+            type="button"
+            onClick={() => router.push("/")}
+            spacing={2.5}
+            mb="auto"
+            zIndex={1}
+            w="fit-content"
+          >
+            <Image
+              src="/images/business-sahayata-logo.svg"
+              alt="Business Sahayata"
+              w="36px"
+              h="36px"
+              objectFit="contain"
+            />
             <Text fontWeight="800" fontSize="lg" color="gray.800" letterSpacing="-0.02em">
               Business Sahayta
             </Text>

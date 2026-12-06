@@ -14,38 +14,40 @@ import { FiCheckCircle, FiShield } from "react-icons/fi";
 import { SiGooglepay, SiPhonepe } from "react-icons/si";
 
 const paymentMethods = [
-  { name: "UPI", icon: FaAmazonPay },
-  { name: "GPay", icon: SiGooglepay },
-  { name: "PhonePe", icon: SiPhonepe },
-  { name: "Visa", icon: FaCcVisa },
-  { name: "Mastercard", icon: FaCcMastercard },
-  { name: "COD", icon: FiCheckCircle },
+  { name: "UPI", icon: FaAmazonPay, color: "#10B981" },
+  { name: "GPay", icon: SiGooglepay, color: "#4285F4" },
+  { name: "PhonePe", icon: SiPhonepe, color: "#7C3AED" },
+  { name: "Visa", icon: FaCcVisa, color: "#2563EB" },
+  { name: "Mastercard", icon: FaCcMastercard, color: "#EA580C" },
+  { name: "Cash on Delivery", icon: FiCheckCircle, color: "#F59E0B" },
 ];
 
 export const PaymentSecurityStrip: React.FC = () => {
-  const subtleBg = useColorModeValue("#F8FAFC", "gray.900");
-  const cardBg = useColorModeValue("white", "gray.800");
-  const textColor = useColorModeValue("gray.600", "gray.400");
+  const subtleBg = useColorModeValue("#F8FAFC", "rgba(15, 23, 42, 0.7)");
+  const cardBg = useColorModeValue("white", "whiteAlpha.100");
+  const textColor = useColorModeValue("gray.700", "gray.200");
   const headingColor = useColorModeValue("gray.900", "white");
-  const borderColor = useColorModeValue("gray.100", "gray.800");
-  const mutedText = useColorModeValue("gray.500", "gray.400");
+  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
+  const secureBg = useColorModeValue("rgba(16, 185, 129, 0.1)", "rgba(16, 185, 129, 0.14)");
+  const secureColor = useColorModeValue("green.700", "#34D399");
 
   return (
     <Flex
       bg={subtleBg}
-      borderRadius="xl"
-      px={{ base: 3, md: 4 }}
-      py={2.5}
+      borderRadius="2xl"
+      px={{ base: 3.5, md: 5 }}
+      pr={{ base: 3.5, md: 20 }}
+      py={3}
       mb={4}
       direction={{ base: "column", md: "row" }}
       align="center"
       justify="space-between"
-      gap={2.5}
+      gap={3}
       border="1px solid"
       borderColor={borderColor}
     >
       <HStack
-        spacing={1.5}
+        spacing={2}
         overflowX="auto"
         w={{ base: "full", md: "auto" }}
         sx={{
@@ -60,7 +62,7 @@ export const PaymentSecurityStrip: React.FC = () => {
           whiteSpace="nowrap"
           mr={1}
         >
-          Payments:
+          Accepted Payments
         </Text>
         {paymentMethods.map((method) => (
           <Badge
@@ -69,30 +71,34 @@ export const PaymentSecurityStrip: React.FC = () => {
             color={textColor}
             border="1px solid"
             borderColor={borderColor}
-            px={2}
-            py={0.5}
-            borderRadius="md"
-            fontSize="10px"
+            px={2.5}
+            py={1}
+            borderRadius="lg"
+            fontSize="10.5px"
             fontWeight="600"
             display="flex"
             alignItems="center"
-            gap={1}
+            gap={1.5}
             flexShrink={0}
             textTransform="none"
           >
-            <method.icon size={11} />
+            <method.icon size={13} color={method.color} />
             {method.name}
           </Badge>
         ))}
       </HStack>
 
-      <HStack spacing={1.5} flexShrink={0}>
-        <Icon as={FiShield} boxSize={3.5} color="green.500" />
-        <Text fontSize="11px" color={mutedText}>
-          <Text as="span" color="green.600" fontWeight="700">
-            100% Secure
-          </Text>{" "}
-          · SSL Encrypted Checkout
+      <HStack
+        spacing={1.5}
+        flexShrink={0}
+        bg={secureBg}
+        px={3}
+        py={1}
+        rounded="full"
+      >
+        <Icon as={FiShield} boxSize={3.5} color={secureColor} />
+        <Text fontSize="11px" fontWeight="700" color={secureColor}>
+          100% Secure · SSL Encrypted Checkout
         </Text>
       </HStack>
     </Flex>

@@ -23,6 +23,18 @@ class AuthStore {
   notification: Notification | null = null;
   company: any = null
   wishlist: any[] = [];
+  guestLocation: any = null;
+
+  setGuestLocation = (location: any) => {
+    this.guestLocation = location;
+    if (typeof window !== "undefined" && location) {
+      try {
+        localStorage.setItem("guest_delivery_location", JSON.stringify(location));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  };
 
 
   constructor() {
@@ -384,6 +396,12 @@ class AuthStore {
     postalCode?: string;
     area?: string;
   }) => {
+    // For guest users (not logged in), store location locally without calling auth API
+    if (!this.user) {
+      this.setGuestLocation(locationData);
+      return { status: "success", data: { location: locationData } };
+    }
+
     try {
       const { data } = await axios.put("/user/location/update-current", locationData);
       if (data?.data) {

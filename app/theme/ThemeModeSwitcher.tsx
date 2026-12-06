@@ -30,8 +30,6 @@ export const ThemeModeSwitcher: React.FC<ThemeModeSwitcherProps> = ({ size }) =>
 
   const toggle = () => setMode(isDark ? "light" : "dark");
 
-  const bgBtn = useColorModeValue("gray.50", "rgba(255, 255, 255, 0.06)");
-  const borderBtn = useColorModeValue("gray.200", "rgba(255, 255, 255, 0.12)");
   const textBtn = useColorModeValue("gray.700", "gray.200");
   const hoverBg = useColorModeValue("gray.100", "rgba(255, 255, 255, 0.1)");
 
@@ -40,17 +38,13 @@ export const ThemeModeSwitcher: React.FC<ThemeModeSwitcherProps> = ({ size }) =>
       <IconButton
         aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
         onClick={toggle}
-        size={size}
+        size={size || "sm"}
         variant="ghost"
-        bg={bgBtn}
         color={textBtn}
-        border="1px solid"
-        borderColor={borderBtn}
-        borderRadius="12px"
+        borderRadius="full"
         _hover={{
           color: "var(--color-primary)",
           bg: hoverBg,
-          borderColor: "var(--color-primary-border)",
         }}
         _active={{ transform: "scale(0.92)" }}
         icon={

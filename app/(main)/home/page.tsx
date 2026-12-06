@@ -86,12 +86,15 @@ const Page = memo(
       <Box
         w="full"
         px={{ base: 3, sm: 5, md: 8 }}
-        py={{ base: 2, md: 4 }}
+        pt={{ base: 2, md: 4 }}
+        pb={{ base: 6, md: 10 }}
         overflowX="hidden"
       >
-        <VStack spacing={{ base: 2, md: 4 }} align="stretch" w="full">
+        <VStack spacing={0} align="stretch" w="full">
           {/* 1. Hero + Trust Strip */}
-          <HeroSection />
+          <Box pb={{ base: 5, md: 6 }}>
+            <HeroSection />
+          </Box>
 
           {/* 2. Shop by Category */}
           <Box borderTop="1px solid" borderColor={dividerColor}>
@@ -103,7 +106,7 @@ const Page = memo(
             <ProductCarousel />
           </Box>
 
-          {/* 4. Curated Storefront Picks + CTA to /products */}
+          {/* 4. Verified Local Shops Grid */}
           <Box w="full" borderTop="1px solid" borderColor={dividerColor}>
             <Suspense fallback={null}>
               <ProductsListSection />
@@ -111,28 +114,28 @@ const Page = memo(
           </Box>
 
           {/* 5. Featured Promo Banner */}
-          <Box borderTop="1px solid" borderColor={dividerColor} pt={{ base: 3, md: 5 }}>
-            <LazySection fallback={<Skeleton height="300px" borderRadius="24px" />}>
+          <Box borderTop="1px solid" borderColor={dividerColor}>
+            <LazySection fallback={<Skeleton height="300px" borderRadius="24px" my={6} />}>
               <ProductBanner />
             </LazySection>
           </Box>
 
           {/* 6. Local Store Discovery (Nearby Map + State Filter) */}
-          <Box borderTop="1px solid" borderColor={dividerColor} pt={{ base: 3, md: 5 }}>
-            <LazySection fallback={<Skeleton height="350px" borderRadius="24px" />}>
+          <Box borderTop="1px solid" borderColor={dividerColor}>
+            <LazySection fallback={<Skeleton height="350px" borderRadius="24px" my={6} />}>
               <MapComponent />
             </LazySection>
           </Box>
 
-          <Box borderTop="1px solid" borderColor={dividerColor} pt={{ base: 3, md: 5 }}>
-            <LazySection fallback={<Skeleton height="280px" borderRadius="24px" />}>
+          <Box borderTop="1px solid" borderColor={dividerColor}>
+            <LazySection fallback={<Skeleton height="280px" borderRadius="24px" my={6} />}>
               <IndianStateFilter />
             </LazySection>
           </Box>
 
           {/* 7. Bento Grid Showcase */}
-          <Box borderTop="1px solid" borderColor={dividerColor} pt={{ base: 3, md: 5 }}>
-            <LazySection fallback={<Skeleton height="400px" borderRadius="24px" />}>
+          <Box borderTop="1px solid" borderColor={dividerColor}>
+            <LazySection fallback={<Skeleton height="400px" borderRadius="24px" my={6} />}>
               <BentoGridSection />
             </LazySection>
           </Box>

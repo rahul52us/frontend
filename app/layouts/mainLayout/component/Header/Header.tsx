@@ -37,7 +37,7 @@ const WishlistDrawer = dynamic(
 export const Header = observer(() => {
   const router = useRouter();
   const {
-    auth: { user, logout },
+    auth: { user, logout, guestLocation, setGuestLocation },
     cartStore,
   } = stores;
 
@@ -96,23 +96,80 @@ export const Header = observer(() => {
     onMobileNavClose();
   };
 
+  // Auto-detect current location for guest users (or restore from localStorage)
+  useEffect(() => {
+    if (!isMounted || user?.location || guestLocation) return;
+
+    try {
+      const saved = localStorage.getItem("guest_delivery_location");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.city || parsed?.area || parsed?.address) {
+          setGuestLocation(parsed);
+          return;
+        }
+      }
+    } catch {
+      // ignore invalid storage
+    }
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=14`
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          const addr = data?.address || {};
+          const city =
+            addr.city || addr.town || addr.village || addr.state_district || "";
+          const area =
+            addr.suburb || addr.neighbourhood || addr.road || city || "";
+          const state = addr.state || "";
+          if (city || area) {
+            setGuestLocation({
+              coordinates: [longitude, latitude],
+              area,
+              city: city || state,
+              state,
+              postalCode: addr.postcode || "",
+              address: data?.display_name || `${area}, ${city}`,
+            });
+          }
+        } catch {
+          // ignore reverse-geocode failure
+        }
+      },
+      () => {
+        // user declined or unavailable — fallback shows "Select Location"
+      },
+      { timeout: 8000, maximumAge: 300000 }
+    );
+  }, [isMounted, user?.location, guestLocation, setGuestLocation]);
+
   // Memoized delivery location
-  const userLocation = user?.location;
+  const userLocation = user?.location || guestLocation;
   const userAddresses = user?.addresses || stores.auth.addresses || [];
   const defaultAddress = userAddresses.find((a: any) => a.isDefault) || userAddresses[0];
 
   const cleanLocality = useMemo(() => {
     if (userLocation?.area && userLocation?.city) {
-      return `${userLocation.area}, ${userLocation.city}`;
+      return userLocation.area === userLocation.city
+        ? `${userLocation.city}${userLocation.state ? `, ${userLocation.state}` : ""}`
+        : `${userLocation.area}, ${userLocation.city}`;
     }
     if (userLocation?.city) {
-      return `${userLocation.city}, ${userLocation.state || "MP"}`;
+      return `${userLocation.city}${userLocation.state ? `, ${userLocation.state}` : ""}`;
     }
     if (defaultAddress?.city) {
       const landmarkOrArea = defaultAddress.addressLine2 || defaultAddress.name || defaultAddress.city;
       return `${landmarkOrArea}, ${defaultAddress.city}`;
     }
-    return "Gwalior, Madhya Pradesh";
+    return "Select Location";
   }, [userLocation, defaultAddress]);
 
   const fullDisplayAddress = useMemo(() => {
@@ -129,7 +186,7 @@ export const Header = observer(() => {
         .filter(Boolean)
         .join(", ");
     }
-    return "Gwalior, Madhya Pradesh - 474001";
+    return "Click to select or detect your delivery location";
   }, [userLocation, defaultAddress]);
 
   const userAvatar =
@@ -161,9 +218,9 @@ export const Header = observer(() => {
     >
       {/* Primary Header Row */}
       <Box px={{ base: 3, md: 8 }} py={{ base: 2, md: 2.5 }}>
-        <Flex mx="auto" align="center" justify="space-between" gap={{ base: 2, md: 6 }}>
+        <Flex mx="auto" align="center" justify="space-between" gap={{ base: 1.5, md: 6 }}>
           {/* Brand + Delivery Location */}
-          <HStack spacing={{ base: 2, md: 4 }} flexShrink={0}>
+          <HStack spacing={{ base: 1.5, sm: 2.5, md: 4 }} minW={0} flex={{ base: "1", md: "0 0 auto" }}>
             <HeaderBrand />
 
             <Box

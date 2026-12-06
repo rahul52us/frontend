@@ -351,10 +351,8 @@ const StateFilter = observer(() => {
   return (
     <Box
       as="section"
-      py={{ base: 5, md: 9 }}
+      py={{ base: 5, md: 6 }}
       bg={sectionBg}
-      borderBottom="1px solid"
-      borderColor={borderColor}
     >
       {/* 1. Compact Header + Searchable State Dropdown */}
       <Flex

@@ -31,8 +31,8 @@ export interface ThemeConfig {
  */
 export const themeConfig: ThemeConfig = {
   colors: {
-    primary: "#065F68",
-    secondary: "#2A8A94",
+    primary: "#094a82",
+    secondary: "#2563EB",
     accent: "#DF837C",
   },
 };

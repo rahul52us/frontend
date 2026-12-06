@@ -102,7 +102,7 @@ const ProductBanner = observer(() => {
     try {
       const payload: any = {
         page: 1,
-        limit: 100,
+        limit: 16,
         ...(selectedCategory !== 'all' && { category: selectedCategory }),
         ...(searchQuery.trim() && { search: searchQuery.trim() }),
       };
@@ -226,10 +226,8 @@ const ProductBanner = observer(() => {
   return (
     <Box
       as="section"
-      py={{ base: 5, md: 9 }}
+      py={{ base: 5, md: 6 }}
       bg={sectionBg}
-      borderBottom="1px solid"
-      borderColor={borderColor}
     >
       {/* 1. Compact Flash Sale Header Banner */}
       <Flex
@@ -242,7 +240,7 @@ const ProductBanner = observer(() => {
         <Box>
           <HStack spacing={2} mb={1}>
             <Badge
-              bgGradient="linear(to-r, orange.500, red.500)"
+              bg="var(--color-primary)"
               color="white"
               fontSize="10px"
               fontWeight="800"
@@ -256,7 +254,7 @@ const ProductBanner = observer(() => {
               <Icon as={FiZap} boxSize={2.5} />
               FLASH DEALS
             </Badge>
-            <Text fontSize="xs" fontWeight="600" color="orange.600">
+            <Text fontSize="xs" fontWeight="600" color="var(--color-primary)">
               Up to 50% Off Local Favorites
             </Text>
           </HStack>
@@ -305,14 +303,14 @@ const ProductBanner = observer(() => {
               flexShrink={0}
               fontSize="xs"
               fontWeight="700"
-              bg={isSelected ? 'blue.600' : cardBg}
+              bg={isSelected ? 'var(--color-primary)' : cardBg}
               color={isSelected ? 'white' : titleColor}
               border="1px solid"
-              borderColor={isSelected ? 'blue.600' : borderColor}
+              borderColor={isSelected ? 'var(--color-primary)' : borderColor}
               boxShadow="2xs"
               _hover={{
-                bg: isSelected ? 'blue.700' : subtleBg,
-                borderColor: isSelected ? 'blue.700' : 'blue.200',
+                bg: isSelected ? 'var(--color-primary-hover)' : subtleBg,
+                borderColor: isSelected ? 'var(--color-primary-hover)' : 'var(--color-primary-border)',
               }}
               onClick={() => setSelectedCategory(cat._id)}
             >
@@ -355,7 +353,7 @@ const ProductBanner = observer(() => {
               fontSize="xs"
               _focus={{
                 bg: cardBg,
-                borderColor: 'blue.500',
+                borderColor: 'var(--color-primary)',
                 boxShadow: '0 0 0 2px rgba(37, 99, 235, 0.12)',
               }}
             />

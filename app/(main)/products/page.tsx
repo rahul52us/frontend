@@ -151,7 +151,7 @@ const ProductsListingContent = observer(() => {
   const borderColor = useColorModeValue("gray.200", "rgba(148, 163, 184, 0.16)");
   const textPrimary = useColorModeValue("#282C3F", "#F8FAFC");
   const textMuted = useColorModeValue("#535766", "#94A3B8");
-  const accentColor = "#FF3F6C";
+  const accentColor = "var(--color-primary)";
 
   const buildQueryParams = (opts: {
     categories: string[];

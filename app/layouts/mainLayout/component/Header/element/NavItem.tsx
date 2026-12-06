@@ -5,11 +5,13 @@ import {
   Box,
   Collapse,
   Flex,
+  Icon,
   Popover,
   PopoverBody,
   PopoverContent,
   PopoverTrigger,
   Portal,
+  SimpleGrid,
   Text,
   useBreakpointValue,
   useColorModeValue,
@@ -18,6 +20,35 @@ import {
 } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
+import {
+  FiArrowRight,
+  FiAward,
+  FiBox,
+  FiCpu,
+  FiGlobe,
+  FiGrid,
+  FiHeart,
+  FiHome,
+  FiMapPin,
+  FiShoppingBag,
+  FiSmile,
+  FiTruck,
+} from "react-icons/fi";
+
+function getNavChildMeta(title: string) {
+  const t = title.toLowerCase();
+  if (t.includes("electron")) return { icon: FiCpu, color: "#3B82F6", bg: "rgba(59, 130, 246, 0.14)", sub: "Gadgets & tech" };
+  if (t.includes("cloth")) return { icon: FiShoppingBag, color: "#FF3F6C", bg: "rgba(255, 63, 108, 0.14)", sub: "Fashion & wear" };
+  if (t.includes("home") || t.includes("garden")) return { icon: FiHome, color: "#10B981", bg: "rgba(16, 185, 129, 0.14)", sub: "Decor & living" };
+  if (t.includes("sport")) return { icon: FiAward, color: "#F59E0B", bg: "rgba(245, 158, 11, 0.14)", sub: "Gear & fitness" };
+  if (t.includes("toy")) return { icon: FiSmile, color: "#EC4899", bg: "rgba(236, 72, 153, 0.14)", sub: "Kids & fun" };
+  if (t.includes("health") || t.includes("beauty")) return { icon: FiHeart, color: "#A855F7", bg: "rgba(168, 85, 247, 0.14)", sub: "Care & wellness" };
+  if (t.includes("auto")) return { icon: FiTruck, color: "#06B6D4", bg: "rgba(6, 182, 212, 0.14)", sub: "Parts & gear" };
+  if (t.includes("local")) return { icon: FiMapPin, color: "#10B981", bg: "rgba(16, 185, 129, 0.14)", sub: "Near your area" };
+  if (t.includes("online")) return { icon: FiGlobe, color: "#3B82F6", bg: "rgba(59, 130, 246, 0.14)", sub: "All verified stores" };
+  if (t.includes("all")) return { icon: FiGrid, color: "#2563EB", bg: "rgba(37, 99, 235, 0.14)", sub: "Full directory" };
+  return { icon: FiBox, color: "#6366F1", bg: "rgba(99, 102, 241, 0.14)", sub: "Explore more" };
+}
 
 interface NavItemProps {
   item: {
@@ -42,17 +73,17 @@ const NavItem: React.FC<NavItemProps> = ({ item, onClose }) => {
     item.children?.some((child) => pathname === child.link);
 
   // Theme-aware styles for active & hover states
-  const activeBg = useColorModeValue("white", "rgba(6, 95, 104, 0.18)");
-  const activeColor = useColorModeValue("var(--color-primary)", "brand.200");
-  const inactiveColor = useColorModeValue("gray.600", "var(--color-text-secondary)");
-  const activeGlow = useColorModeValue(
-    "0 1px 3px rgba(0, 0, 0, 0.08)",
-    "0 0 14px rgba(42, 138, 148, 0.4), inset 0 0 0 1px rgba(42, 138, 148, 0.35)"
-  );
-  const hoverBg = useColorModeValue("white", "rgba(255, 255, 255, 0.06)");
-  const popoverBg = useColorModeValue("white", "var(--color-surface)");
-  const popoverBorder = useColorModeValue("gray.100", "var(--color-border)");
-  const itemActiveBg = useColorModeValue("blue.50", "rgba(6, 95, 104, 0.2)");
+  const activeBg = "var(--color-primary-soft)";
+  const activeColor = "var(--color-primary)";
+  const inactiveColor = useColorModeValue("gray.600", "gray.300");
+  const activeGlow = "none";
+  const hoverBg = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
+  const popoverBg = useColorModeValue("white", "#0F172A");
+  const popoverBorder = useColorModeValue("gray.200", "whiteAlpha.150");
+  const popoverHeaderColor = useColorModeValue("gray.500", "gray.400");
+  const itemActiveBg = "var(--color-primary-soft)";
+  const cardHoverBg = useColorModeValue("gray.50", "whiteAlpha.100");
+  const titleTextColor = useColorModeValue("gray.800", "gray.100");
 
   const handleNavigate = (link: string) => {
     router.push(link);
@@ -154,21 +185,17 @@ const NavItem: React.FC<NavItemProps> = ({ item, onClose }) => {
           as="button"
           align="center"
           gap={1}
-          px={2.5}
+          px={3}
           py={1}
           cursor="pointer"
           position="relative"
           role="group"
-          borderRadius="md"
+          borderRadius="full"
           bg={isActive ? activeBg : "transparent"}
           color={isActive ? activeColor : inactiveColor}
-          boxShadow={isActive ? activeGlow : "none"}
           _hover={{
-            bg: hoverBg,
+            bg: isActive ? activeBg : hoverBg,
             color: activeColor,
-            boxShadow: isActive
-              ? activeGlow
-              : "0 0 10px rgba(42, 138, 148, 0.25)",
           }}
           transition="all 0.15s ease"
           whiteSpace="nowrap"
@@ -199,60 +226,125 @@ const NavItem: React.FC<NavItemProps> = ({ item, onClose }) => {
       {hasChildren && (
         <Portal>
           <PopoverContent
-            w="200px"
+            w={item.children!.length > 4 ? "400px" : "260px"}
             bg={popoverBg}
             borderRadius="xl"
-            boxShadow="lg"
+            boxShadow="0 16px 36px -10px rgba(15, 23, 42, 0.18)"
             border="1px solid"
             borderColor={popoverBorder}
             overflow="hidden"
-            _focus={{ outline: "none", boxShadow: "lg" }}
+            _focus={{ outline: "none" }}
             zIndex="1500"
           >
-            <PopoverBody p={1.5}>
-              <VStack align="stretch" spacing={0.5}>
-                {item.children!.map((child) => {
-                  const isChildActive = pathname === child.link;
-                  return (
-                    <Flex
-                      as="button"
-                      key={child.title}
-                      align="center"
-                      justify="space-between"
-                      px={3}
-                      py={2}
-                      fontSize="xs"
-                      fontWeight={isChildActive ? "600" : "500"}
-                      cursor="pointer"
-                      borderRadius="lg"
-                      color={isChildActive ? activeColor : inactiveColor}
-                      bg={isChildActive ? itemActiveBg : "transparent"}
-                      boxShadow={isChildActive ? activeGlow : "none"}
-                      role="group"
-                      transition="all 0.15s ease"
-                      _hover={{
-                        bg: hoverBg,
-                        color: activeColor,
-                      }}
-                      textAlign="left"
-                      onClick={() => handleNavigate(child.link)}
-                    >
-                      <Text noOfLines={1}>{child.title}</Text>
-                      <ChevronRightIcon
-                        boxSize={3.5}
-                        opacity={0}
-                        transform="translateX(-4px)"
-                        transition="all 0.15s ease"
-                        color="var(--color-primary)"
-                        _groupHover={{
-                          opacity: 1,
-                          transform: "translateX(0)",
+            <PopoverBody p={3}>
+              <Text
+                fontSize="10px"
+                fontWeight="800"
+                textTransform="uppercase"
+                letterSpacing="0.12em"
+                color={popoverHeaderColor}
+                px={2}
+                pb={2.5}
+              >
+                Explore {item.title}
+              </Text>
+
+              <SimpleGrid
+                columns={item.children!.length > 4 ? 2 : 1}
+                spacing={2}
+              >
+                {item.children!
+                  .filter((c) => !c.title.toLowerCase().includes("show all"))
+                  .map((child) => {
+                    const isChildActive = pathname === child.link;
+                    const meta = getNavChildMeta(child.title);
+                    const ChildIcon = meta.icon;
+                    return (
+                      <Flex
+                        as="button"
+                        key={child.title}
+                        align="center"
+                        gap={2.5}
+                        px={2.5}
+                        py={2}
+                        cursor="pointer"
+                        borderRadius="xl"
+                        border="1px solid"
+                        borderColor={isChildActive ? "rgba(37, 99, 235, 0.35)" : "transparent"}
+                        bg={isChildActive ? itemActiveBg : "transparent"}
+                        role="group"
+                        transition="all 0.18s ease"
+                        _hover={{
+                          bg: cardHoverBg,
+                          borderColor: popoverBorder,
+                          transform: "translateY(-1px)",
+                          boxShadow: "xs",
                         }}
-                      />
-                    </Flex>
-                  );
-                })}
-              </VStack>
+                        textAlign="left"
+                        onClick={() => handleNavigate(child.link)}
+                      >
+                        <Flex
+                          w="34px"
+                          h="34px"
+                          rounded="xl"
+                          bg={meta.bg}
+                          color={meta.color}
+                          align="center"
+                          justify="center"
+                          flexShrink={0}
+                          transition="transform 0.18s ease"
+                          _groupHover={{ transform: "scale(1.1)" }}
+                        >
+                          <Icon as={ChildIcon} boxSize={4} />
+                        </Flex>
+                        <Box minW={0} flex={1}>
+                          <Text
+                            fontSize="xs"
+                            fontWeight="700"
+                            color={isChildActive ? activeColor : titleTextColor}
+                            _groupHover={{ color: activeColor }}
+                            noOfLines={1}
+                            lineHeight="1.25"
+                          >
+                            {child.title}
+                          </Text>
+                          <Text
+                            fontSize="10px"
+                            color={popoverHeaderColor}
+                            noOfLines={1}
+                            lineHeight="1.2"
+                          >
+                            {meta.sub}
+                          </Text>
+                        </Box>
+                      </Flex>
+                    );
+                  })}
+              </SimpleGrid>
+
+              {item.children!.some((c) => c.title.toLowerCase().includes("show all")) && (
+                <Flex
+                  as="button"
+                  w="full"
+                  mt={2.5}
+                  py={2}
+                  px={3}
+                  rounded="xl"
+                  bg={itemActiveBg}
+                  align="center"
+                  justify="space-between"
+                  fontSize="xs"
+                  fontWeight="700"
+                  color={activeColor}
+                  cursor="pointer"
+                  transition="all 0.15s ease"
+                  _hover={{ opacity: 0.9, transform: "translateY(-1px)" }}
+                  onClick={() => handleNavigate(item.link)}
+                >
+                  <Text>View All {item.title}</Text>
+                  <Icon as={FiArrowRight} boxSize={3.5} />
+                </Flex>
+              )}
             </PopoverBody>
           </PopoverContent>
         </Portal>

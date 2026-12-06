@@ -1,13 +1,9 @@
 'use client';
 
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import {
   Badge,
   Box,
-  Button,
-  Container,
   Flex,
-  Heading,
   HStack,
   Icon,
   IconButton,
@@ -21,10 +17,12 @@ import {
 import { motion } from 'framer-motion';
 import { observer } from 'mobx-react-lite';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useEffect, useRef, useState, memo } from 'react';
+import React, { useCallback, useEffect, useState, memo } from 'react';
 import { FaCartPlus, FaHeart, FaRegHeart, FaStar } from 'react-icons/fa';
-import { FiArrowRight, FiAward, FiShoppingCart } from 'react-icons/fi';
+import { FiAward } from 'react-icons/fi';
+import SectionHeader from '../../../../component/common/SectionHeader/SectionHeader';
 import { useCartToast } from '../../../../hooks/useCartToast';
+import { useHorizontalScroll } from '../../../../hooks/useHorizontalScroll';
 import { shopStore } from '../../../../store/shopStore/shopStore';
 import stores from '../../../../store/stores';
 
@@ -101,50 +99,51 @@ const mapApiProductToProduct = (apiProduct: any, index: number): Product => {
 
 // ─── Compact Skeleton Loader ────────────────────────────────────────────
 const ProductCarouselSkeleton = memo(() => {
-  const sectionBg = useColorModeValue('#F8FAFC', 'gray.900');
-  const cardBg = useColorModeValue('white', 'gray.800');
-  const borderColor = useColorModeValue('gray.100', 'gray.700');
+  const cardBg = useColorModeValue('white', '#0F172A');
+  const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.16)');
 
   return (
-    <Box bg={sectionBg} py={{ base: 6, md: 10 }}>
-      <Container maxW="8xl" px={{ base: 3, md: 8 }}>
-        <Flex justify="space-between" align="flex-end" mb={{ base: 4, md: 6 }}>
-          <Box>
-            <Skeleton h="14px" w="100px" mb={2} rounded="md" />
-            <Skeleton h="26px" w="210px" rounded="md" />
-          </Box>
-          <Skeleton h="32px" w="90px" rounded="full" />
-        </Flex>
+    <Box w="full" py={{ base: 5, md: 6 }}>
+      <Flex justify="space-between" align="flex-end" mb={{ base: 3, md: 3.5 }}>
+        <Box>
+          <Skeleton h="12px" w="110px" mb={1.5} rounded="md" />
+          <Skeleton h="22px" w="190px" mb={1} rounded="md" />
+          <Skeleton h="12px" w="260px" display={{ base: 'none', sm: 'block' }} rounded="md" />
+        </Box>
+        <HStack spacing={2}>
+          <Skeleton h="30px" w="80px" rounded="full" />
+          <Skeleton h="34px" w="34px" rounded="full" display={{ base: 'none', md: 'block' }} />
+          <Skeleton h="34px" w="34px" rounded="full" display={{ base: 'none', md: 'block' }} />
+        </HStack>
+      </Flex>
 
-        <Flex gap={{ base: 3, md: 4 }} overflow="hidden">
-          {[...Array(5)].map((_, i) => (
-            <Box
-              key={i}
-              w={{ base: '162px', sm: '195px', md: '230px' }}
-              bg={cardBg}
-              rounded="2xl"
-              p={2.5}
-              border="1px solid"
-              borderColor={borderColor}
-              flexShrink={0}
-            >
-              <Skeleton
-                h={{ base: '140px', sm: '165px', md: '190px' }}
-                w="full"
-                rounded="xl"
-                mb={3}
-              />
-              <Skeleton h="10px" w="50%" mb={2} rounded="sm" />
-              <Skeleton h="14px" w="90%" mb={1.5} rounded="sm" />
-              <Skeleton h="14px" w="65%" mb={3} rounded="sm" />
-              <Flex justify="space-between" align="center" pt={1}>
-                <Skeleton h="20px" w="45%" rounded="md" />
-                <Skeleton h="30px" w="64px" rounded="lg" />
-              </Flex>
-            </Box>
-          ))}
-        </Flex>
-      </Container>
+      <Flex gap={{ base: 2.5, sm: 3.5, md: 4 }} overflow="hidden">
+        {[...Array(7)].map((_, i) => (
+          <Box
+            key={i}
+            w={{ base: '150px', sm: '170px', md: '195px' }}
+            bg={cardBg}
+            rounded="xl"
+            p={2.5}
+            border="1px solid"
+            borderColor={borderColor}
+            flexShrink={0}
+          >
+            <Skeleton
+              h={{ base: '130px', sm: '148px', md: '172px' }}
+              w="full"
+              rounded="lg"
+              mb={3}
+            />
+            <Skeleton h="10px" w="45%" mb={2} rounded="sm" />
+            <Skeleton h="14px" w="88%" mb={2.5} rounded="sm" />
+            <Flex justify="space-between" align="center" pt={1}>
+              <Skeleton h="16px" w="55%" rounded="md" />
+              <Skeleton h="24px" w="24px" rounded="lg" />
+            </Flex>
+          </Box>
+        ))}
+      </Flex>
     </Box>
   );
 });
@@ -384,22 +383,24 @@ const ProductCardItem = memo(
             mt={2}
             gap={1.5}
           >
-            <HStack spacing={1.5} align="baseline" minW={0} flex={1} wrap="wrap">
+            <HStack spacing={1.5} align="baseline" minW={0} flex={1} wrap="nowrap" overflow="hidden">
               <Text
                 fontSize={{ base: 'xs', md: 'sm' }}
                 fontWeight="800"
                 color={titleColor}
                 lineHeight="1.1"
+                whiteSpace="nowrap"
               >
                 ₹{Math.round(product.price).toLocaleString('en-IN')}
               </Text>
               {product.originalPrice > product.price && (
                 <>
                   <Text
-                    fontSize="11px"
+                    fontSize="10.5px"
                     color="gray.400"
                     textDecoration="line-through"
                     fontWeight="400"
+                    whiteSpace="nowrap"
                   >
                     ₹{Math.round(product.originalPrice).toLocaleString('en-IN')}
                   </Text>
@@ -444,12 +445,10 @@ ProductCardItem.displayName = 'ProductCardItem';
 const ProductCarousel = observer(() => {
   const router = useRouter();
   const toast = useToast();
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
+  const { scrollRef, canScrollLeft, canScrollRight, scroll } = useHorizontalScroll(440, products.length);
 
   // Hoisted theme tokens
   const sectionBg = 'transparent';
@@ -460,8 +459,6 @@ const ProductCarousel = observer(() => {
   const cardTitleColor = useColorModeValue('gray.800', 'gray.100');
   const hoverColor = useColorModeValue('brand.600', 'brand.300');
   const subTextColor = useColorModeValue('gray.500', 'gray.400');
-  const arrowHoverBg = useColorModeValue('gray.100', 'whiteAlpha.200');
-  const arrowHoverBorder = useColorModeValue('gray.300', 'whiteAlpha.300');
 
   useEffect(() => {
     let isMounted = true;
@@ -488,44 +485,6 @@ const ProductCarousel = observer(() => {
     return () => {
       isMounted = false;
     };
-  }, []);
-
-  const checkScroll = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanScrollLeft(scrollLeft > 4);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    let rafId: number | null = null;
-    const onScrollOrResize = () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        checkScroll();
-        rafId = null;
-      });
-    };
-
-    el.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize);
-    checkScroll();
-
-    return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      el.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
-    };
-  }, [checkScroll, products.length]);
-
-  const scroll = useCallback((direction: 'left' | 'right') => {
-    if (!scrollRef.current) return;
-    const scrollAmount = direction === 'left' ? -440 : 440;
-    scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
   }, []);
 
   const { cartStore } = stores;
@@ -575,98 +534,24 @@ const ProductCarousel = observer(() => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 5, md: 7 }}
+      py={{ base: 5, md: 6 }}
     >
       {/* Compact Section Header */}
-      <Flex
-        justify="space-between"
-        align="flex-end"
-        mb={{ base: 4, md: 6 }}
-        gap={4}
-      >
-        <Box>
-          <HStack spacing={1.5} mb={1}>
-            <Icon as={FiAward} color="var(--color-primary)" boxSize={3.5} />
-            <Text
-              fontSize="11px"
-              fontWeight="700"
-              textTransform="uppercase"
-              letterSpacing="wider"
-              color="var(--color-primary)"
-            >
-              Customer Favorites
-            </Text>
-          </HStack>
-          <Heading
-            as="h2"
-            fontSize={{ base: 'lg', sm: 'xl', md: '2xl' }}
-            fontWeight="800"
-            color={titleColor}
-            letterSpacing="tight"
-            lineHeight="1.2"
-          >
-            Top Rated Products
-          </Heading>
-          <Text
-            display={{ base: 'none', sm: 'block' }}
-            fontSize="xs"
-            color={subTextColor}
-            mt={0.5}
-          >
-            Most loved items from verified neighborhood stores near you
-          </Text>
-        </Box>
-
-        {/* Right Controls: View All + Desktop Scroll Arrows */}
-        <HStack spacing={2} flexShrink={0}>
-          <Button
-            size="xs"
-            h={{ base: '30px', md: '34px' }}
-            px={3.5}
-            rounded="full"
-            variant="ghost"
-            colorScheme="brand"
-            fontWeight="600"
-            rightIcon={<FiArrowRight />}
-            onClick={handleViewAllProducts}
-          >
-            View All
-          </Button>
-
-          <HStack spacing={1.5} display={{ base: 'none', md: 'flex' }}>
-            <IconButton
-              aria-label="Previous products"
-              icon={<ChevronLeftIcon boxSize={5} />}
-              onClick={() => scroll('left')}
-              isDisabled={!canScrollLeft}
-              size="sm"
-              h="34px"
-              w="34px"
-              rounded="full"
-              variant="outline"
-              borderColor={borderColor}
-              color={titleColor}
-              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
-              _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
-            />
-            <IconButton
-              aria-label="Next products"
-              icon={<ChevronRightIcon boxSize={5} />}
-              onClick={() => scroll('right')}
-              isDisabled={!canScrollRight}
-              size="sm"
-              h="34px"
-              w="34px"
-              rounded="full"
-              variant="outline"
-              borderColor={borderColor}
-              color={titleColor}
-              _hover={{ bg: arrowHoverBg, borderColor: arrowHoverBorder }}
-              _disabled={{ opacity: 0.35, cursor: 'not-allowed' }}
-            />
-          </HStack>
-        </HStack>
-      </Flex>
+      <SectionHeader
+        eyebrow="Customer Favorites"
+        eyebrowIcon={FiAward}
+        title="Top Rated Products"
+        subtitle="Most loved items from verified neighborhood stores near you"
+        onViewAll={handleViewAllProducts}
+        scrollControls={{
+          canScrollLeft,
+          canScrollRight,
+          onScrollLeft: () => scroll('left'),
+          onScrollRight: () => scroll('right'),
+          leftAriaLabel: 'Previous products',
+          rightAriaLabel: 'Next products',
+        }}
+      />
 
       {/* Horizontal Touch-Friendly Product Rail */}
       <Flex

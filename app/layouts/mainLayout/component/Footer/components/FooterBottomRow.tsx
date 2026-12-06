@@ -31,6 +31,7 @@ export const FooterBottomRow: React.FC<FooterBottomRowProps> = ({
       align="center"
       justify="space-between"
       pt={3.5}
+      pr={{ base: 0, md: 16 }}
       spacing={2}
       textAlign={{ base: "center", md: "left" }}
     >
@@ -64,12 +65,18 @@ export const FooterBottomRow: React.FC<FooterBottomRowProps> = ({
           onClick={onScrollToTop}
           spacing={1}
           fontSize="11px"
-          fontWeight="600"
+          fontWeight="700"
           color={accentColor}
-          _hover={{ textDecoration: "underline" }}
+          px={2.5}
+          py={1}
+          rounded="full"
+          border="1px solid"
+          borderColor={borderColor}
+          _hover={{ borderColor: accentColor, bg: "var(--color-primary-soft)" }}
+          transition="all 0.15s ease"
         >
           <Icon as={FiArrowUp} boxSize={3} />
-          <Text>Top</Text>
+          <Text>Back to Top</Text>
         </HStack>
       </HStack>
     </Stack>

@@ -129,7 +129,7 @@ const CategoryGridItem = memo(
         _hover={{
           transform: "translateY(-4px)",
           boxShadow: "md",
-          borderColor: "#FF3F6C",
+          borderColor: "var(--color-primary)",
         }}
         onClick={() => onClick(category)}
         role="group"
@@ -202,13 +202,13 @@ const CategoryGridItem = memo(
             fontWeight="700"
             fontSize={{ base: "xs", sm: "sm" }}
             color={titleColor}
-            _groupHover={{ color: "#FF3F6C" }}
+            _groupHover={{ color: "var(--color-primary)" }}
             noOfLines={2}
             lineHeight="1.35"
           >
             {category.name}
           </Text>
-          <HStack spacing={1} color={mutedColor} _groupHover={{ color: "#FF3F6C" }}>
+          <HStack spacing={1} color={mutedColor} _groupHover={{ color: "var(--color-primary)" }}>
             <Text fontSize="11px" fontWeight="600">
               Explore
             </Text>
@@ -401,7 +401,7 @@ const CategoryProductsView = memo(
               <BreadcrumbLink as={NextLink} href="/categories">Categories</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbItem isCurrentPage>
-              <BreadcrumbLink color="#FF3F6C" fontWeight="600">
+              <BreadcrumbLink color="var(--color-primary)" fontWeight="600">
                 {displayTitle}
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -484,12 +484,12 @@ const CategoryProductsView = memo(
                     }}
                     placeholder="Search category..."
                     bg={selectBg}
-                    borderColor={catDropdownOpen ? "#FF3F6C" : borderColor}
+                    borderColor={catDropdownOpen ? "var(--color-primary)" : borderColor}
                     color={titleColor}
                     rounded="full"
                     fontSize="xs"
                     fontWeight="600"
-                    _focus={{ borderColor: "#FF3F6C", boxShadow: "0 0 0 1px #FF3F6C" }}
+                    _focus={{ borderColor: "var(--color-primary)", boxShadow: "0 0 0 1px var(--color-primary)" }}
                   />
                 </InputGroup>
 
@@ -511,7 +511,7 @@ const CategoryProductsView = memo(
                   >
                     {catSearching ? (
                       <Flex justify="center" align="center" py={4} gap={2}>
-                        <Spinner size="xs" color="#FF3F6C" />
+                        <Spinner size="xs" color="var(--color-primary)" />
                         <Text fontSize="xs" color={mutedColor}>
                           Searching...
                         </Text>
@@ -530,8 +530,8 @@ const CategoryProductsView = memo(
                             cursor="pointer"
                             fontSize="xs"
                             fontWeight={isActive ? "700" : "500"}
-                            color={isActive ? "#FF3F6C" : titleColor}
-                            bg={isActive ? "rgba(255, 63, 108, 0.08)" : "transparent"}
+                            color={isActive ? "var(--color-primary)" : titleColor}
+                            bg={isActive ? "var(--color-primary-soft)" : "transparent"}
                             _hover={{ bg: pillBg }}
                             onClick={() => {
                               setCatDropdownOpen(false);
@@ -540,7 +540,7 @@ const CategoryProductsView = memo(
                             }}
                           >
                             <Text noOfLines={1}>{cat.name}</Text>
-                            {isActive && <Icon as={FiCheck} boxSize={3.5} color="#FF3F6C" />}
+                            {isActive && <Icon as={FiCheck} boxSize={3.5} color="var(--color-primary)" />}
                           </Flex>
                         );
                       })
@@ -574,7 +574,7 @@ const CategoryProductsView = memo(
                     color: optionColor,
                   },
                 }}
-                _focus={{ borderColor: "#FF3F6C", boxShadow: "none" }}
+                _focus={{ borderColor: "var(--color-primary)", boxShadow: "none" }}
               >
                 <option value="recommended">Sort: Recommended</option>
                 <option value="price_asc">Price: Low to High</option>
@@ -592,7 +592,7 @@ const CategoryProductsView = memo(
                 fontSize="xs"
                 flexShrink={0}
                 px={{ base: 3.5, md: 4 }}
-                _hover={{ borderColor: "#FF3F6C", color: "#FF3F6C" }}
+                _hover={{ borderColor: "var(--color-primary)", color: "var(--color-primary)" }}
               >
                 Filter & Sort
               </Button>
@@ -631,7 +631,7 @@ const CategoryProductsView = memo(
                   leftIcon={<Icon as={FiChevronLeft} />}
                   isDisabled={page <= 1}
                   onClick={() => handlePageChange(page - 1)}
-                  _hover={{ borderColor: "#FF3F6C", color: "#FF3F6C" }}
+                  _hover={{ borderColor: "var(--color-primary)", color: "var(--color-primary)" }}
                 >
                   Prev
                 </Button>
@@ -642,11 +642,11 @@ const CategoryProductsView = memo(
                     size="sm"
                     rounded="full"
                     minW="34px"
-                    bg={p === page ? "#FF3F6C" : "transparent"}
+                    bg={p === page ? "var(--color-primary)" : "transparent"}
                     color={p === page ? "white" : titleColor}
                     border="1px solid"
-                    borderColor={p === page ? "#FF3F6C" : borderColor}
-                    _hover={{ borderColor: "#FF3F6C", color: p === page ? "white" : "#FF3F6C" }}
+                    borderColor={p === page ? "var(--color-primary)" : borderColor}
+                    _hover={{ borderColor: "var(--color-primary)", color: p === page ? "white" : "var(--color-primary)" }}
                     onClick={() => handlePageChange(p)}
                   >
                     {p}
@@ -662,7 +662,7 @@ const CategoryProductsView = memo(
                   rightIcon={<Icon as={FiChevronRight} />}
                   isDisabled={page >= totalPages}
                   onClick={() => handlePageChange(page + 1)}
-                  _hover={{ borderColor: "#FF3F6C", color: "#FF3F6C" }}
+                  _hover={{ borderColor: "var(--color-primary)", color: "var(--color-primary)" }}
                 >
                   Next
                 </Button>
@@ -686,10 +686,10 @@ const CategoryProductsView = memo(
             </Text>
             <Button
               size="sm"
-              bg="#FF3F6C"
+              bg="var(--color-primary)"
               color="white"
               rounded="full"
-              _hover={{ bg: "#e63560" }}
+              _hover={{ opacity: 0.9 }}
               onClick={() => router.push("/categories")}
             >
               Browse All Categories
@@ -778,7 +778,7 @@ const AllCategoriesView = memo(
             <BreadcrumbLink as={NextLink} href="/">Home</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbItem isCurrentPage>
-            <BreadcrumbLink color="#FF3F6C" fontWeight="600">
+            <BreadcrumbLink color="var(--color-primary)" fontWeight="600">
               Categories
             </BreadcrumbLink>
           </BreadcrumbItem>
@@ -794,13 +794,13 @@ const AllCategoriesView = memo(
         >
           <Box>
             <HStack spacing={2} mb={1}>
-              <Icon as={FiGrid} color="#FF3F6C" boxSize={4} />
+              <Icon as={FiGrid} color="var(--color-primary)" boxSize={4} />
               <Text
                 fontSize="11px"
                 fontWeight="800"
                 textTransform="uppercase"
                 letterSpacing="0.14em"
-                color="#FF3F6C"
+                color="var(--color-primary)"
               >
                 Browse Directory
               </Text>
@@ -844,8 +844,8 @@ const AllCategoriesView = memo(
               color={titleColor}
               rounded="full"
               _focus={{
-                borderColor: "#FF3F6C",
-                boxShadow: "0 0 0 1px #FF3F6C",
+                borderColor: "var(--color-primary)",
+                boxShadow: "0 0 0 1px var(--color-primary)",
               }}
             />
           </InputGroup>

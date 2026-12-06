@@ -431,9 +431,7 @@ const MapComponent = () => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 5, md: 9 }}
-      borderBottom="1px solid"
-      borderColor={borderColor}
+      py={{ base: 5, md: 6 }}
     >
         {/* 1. Compact Header + Location Action Row */}
         <Flex

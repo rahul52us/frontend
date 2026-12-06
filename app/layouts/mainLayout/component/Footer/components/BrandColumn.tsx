@@ -6,15 +6,15 @@ import {
   Flex,
   Heading,
   HStack,
-  Icon,
+  Image,
   Link,
   Text,
   useColorModeValue,
   VStack,
 } from "@chakra-ui/react";
+import { useRouter } from "next/navigation";
 import React from "react";
-import { FaApple, FaGooglePlay } from "react-icons/fa";
-import { FiStar } from "react-icons/fi";
+import { FiArrowRight } from "react-icons/fi";
 import { footerData } from "./footerData";
 
 interface BrandColumnProps {
@@ -22,38 +22,41 @@ interface BrandColumnProps {
 }
 
 export const BrandColumn: React.FC<BrandColumnProps> = ({ socialLinks }) => {
+  const router = useRouter();
   const subtleBg = useColorModeValue("#F8FAFC", "gray.900");
-  const cardBg = useColorModeValue("white", "gray.800");
   const textColor = useColorModeValue("gray.600", "gray.400");
   const headingColor = useColorModeValue("gray.900", "white");
   const accentColor = "var(--color-primary)";
-  const borderColor = useColorModeValue("gray.100", "gray.800");
+  const borderColor = useColorModeValue("gray.200", "gray.800");
   const mutedText = useColorModeValue("gray.500", "gray.400");
 
   return (
-    <VStack align="flex-start" spacing={3}>
+    <VStack align="flex-start" spacing={3.5}>
       <HStack justify="space-between" w="full" align="center">
-        <Box>
-          <Heading
-            as="h3"
-            fontSize={{ base: "lg", md: "xl" }}
-            fontWeight="800"
-            bgGradient="linear(to-r, var(--color-primary), var(--color-secondary))"
-            bgClip="text"
-            lineHeight="1.2"
-          >
-            {footerData.companyInfo.name}
-          </Heading>
-          <HStack spacing={1} mt={1}>
-            <Icon as={FiStar} boxSize={3} color="amber.400" />
-            <Text fontSize="11px" fontWeight="700" color={headingColor}>
-              4.9
+        <HStack spacing={2.5} align="center">
+          <Image
+            src="/images/business-sahayata-logo.svg"
+            alt="Business Sahayata"
+            w="38px"
+            h="38px"
+            objectFit="contain"
+          />
+          <Box>
+            <Heading
+              as="h3"
+              fontSize={{ base: "md", md: "lg" }}
+              fontWeight="800"
+              color={headingColor}
+              letterSpacing="tight"
+              lineHeight="1.15"
+            >
+              {footerData.companyInfo.name}
+            </Heading>
+            <Text fontSize="11px" color={mutedText} fontWeight="500">
+              {footerData.companyInfo.tagline}
             </Text>
-            <Text fontSize="11px" color={mutedText}>
-              • 50k+ happy local shoppers
-            </Text>
-          </HStack>
-        </Box>
+          </Box>
+        </HStack>
 
         {/* Mobile Social Icons */}
         <HStack spacing={1.5} display={{ base: "flex", lg: "none" }}>
@@ -84,54 +87,27 @@ export const BrandColumn: React.FC<BrandColumnProps> = ({ socialLinks }) => {
       </HStack>
 
       <Text fontSize="xs" lineHeight="1.6" color={textColor} maxW="320px">
-        India&apos;s trusted local marketplace. Connect with verified
-        neighborhood sellers and enjoy fast doorstep delivery.
+        India&apos;s hyperlocal marketplace connecting customers directly with
+        verified neighborhood stores at original shop rates.
       </Text>
 
-      {/* App Store Buttons */}
-      <HStack spacing={2} pt={0.5}>
-        <Button
-          size="xs"
-          h="34px"
-          px={3}
-          borderRadius="xl"
-          bg={subtleBg}
-          border="1px solid"
-          borderColor={borderColor}
-          leftIcon={<FaGooglePlay size={12} color="#2563EB" />}
-          _hover={{ borderColor: accentColor, bg: cardBg }}
-        >
-          <Box textAlign="left">
-            <Text fontSize="7px" color={mutedText} lineHeight="1">
-              GET IT ON
-            </Text>
-            <Text fontSize="10px" fontWeight="700" color={headingColor}>
-              Google Play
-            </Text>
-          </Box>
-        </Button>
-
-        <Button
-          size="xs"
-          h="34px"
-          px={3}
-          borderRadius="xl"
-          bg={subtleBg}
-          border="1px solid"
-          borderColor={borderColor}
-          leftIcon={<FaApple size={14} color="#1E293B" />}
-          _hover={{ borderColor: accentColor, bg: cardBg }}
-        >
-          <Box textAlign="left">
-            <Text fontSize="7px" color={mutedText} lineHeight="1">
-              Download on
-            </Text>
-            <Text fontSize="10px" fontWeight="700" color={headingColor}>
-              App Store
-            </Text>
-          </Box>
-        </Button>
-      </HStack>
+      {/* Seller Onboarding CTA */}
+      <Button
+        size="sm"
+        h="36px"
+        px={4}
+        borderRadius="full"
+        bg={accentColor}
+        color="white"
+        fontSize="xs"
+        fontWeight="700"
+        rightIcon={<FiArrowRight />}
+        onClick={() => router.push("/register?role=seller")}
+        _hover={{ opacity: 0.9, transform: "translateY(-1px)" }}
+        transition="all 0.2s ease"
+      >
+        Start Selling Free
+      </Button>
 
       {/* Desktop Social Icons */}
       <HStack spacing={2} pt={1} display={{ base: "none", lg: "flex" }}>

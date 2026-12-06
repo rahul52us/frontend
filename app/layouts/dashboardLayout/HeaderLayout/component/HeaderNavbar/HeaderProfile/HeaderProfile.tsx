@@ -151,10 +151,10 @@ const HeaderProfile = observer(() => {
       return (
         localStorage.getItem("vendor_primary_theme_color") ||
         localStorage.getItem("business_primary_theme_color") ||
-        "#065F68"
+        "#094a82"
       );
     }
-    return "#065F68";
+    return "#094a82";
   });
 
   useEffect(() => {

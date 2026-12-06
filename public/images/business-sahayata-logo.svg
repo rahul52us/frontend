@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" fill="none">
+  <defs>
+    <!-- Orange -> Gold Handle -->
+    <linearGradient id="bsHandle" x1="22" y1="8" x2="42" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="55%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+
+    <!-- Arrow Tail -> Tip Warm Gradient -->
+    <linearGradient id="bsArrow" x1="12" y1="54" x2="52" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="55%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#FDE047"/>
+    </linearGradient>
+
+    <!-- Upper "B" Bag Shell -->
+    <linearGradient id="bsShell" x1="16" y1="14" x2="48" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+
+    <!-- Inner Deep Royal Blue Shop Body -->
+    <linearGradient id="bsShopBlue" x1="18" y1="22" x2="42" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+
+    <!-- Lower "B" Lobe Blue -> Violet -> Pink -->
+    <linearGradient id="bsLowerLobe" x1="20" y1="48" x2="50" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+
+    <!-- Clip Path for "B" Silhouette so inner fills stay razor-sharp -->
+    <clipPath id="bShapeClip">
+      <path d="M21 17.5C21.4 16 22.7 15 24.3 15H39.8C45.6 15 49.4 18.8 48.3 23.8C47.6 27 45 29.4 41.2 30.5C46.8 31.4 50.4 35.8 49 41.8C47.6 47.8 42.6 51.5 35.8 51.5H18.8C16.7 51.5 15.2 49.6 15.7 47.5L21 17.5Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Base "B" Silhouette (Upper Shell + Clipped Lower Lobe & Shop) -->
+  <g clip-path="url(#bShapeClip)">
+    <!-- Upper Silver-White Shell -->
+    <rect x="12" y="12" width="42" height="44" fill="url(#bsShell)" />
+
+    <!-- Lower "B" Magenta/Violet/Blue Lobe -->
+    <path
+      d="M14 54L36 30H54V54H14Z"
+      fill="url(#bsLowerLobe)"
+    />
+
+    <!-- Inner Deep Royal Blue Local Shop Roof & Body -->
+    <path
+      d="M14 52L19.5 23.5L35 18.8C39.2 17.6 42.4 20.6 41.5 24.8C40.9 27.6 38.6 29.5 35.4 30.4L42 35.5L36 52H14Z"
+      fill="url(#bsShopBlue)"
+    />
+  </g>
+
+  <!-- Crisp Outer Rim so Light Mode & Dark Mode both look sharp -->
+  <path
+    d="M21 17.5C21.4 16 22.7 15 24.3 15H39.8C45.6 15 49.4 18.8 48.3 23.8C47.6 27 45 29.4 41.2 30.5C46.8 31.4 50.4 35.8 49 41.8C47.6 47.8 42.6 51.5 35.8 51.5H18.8C16.7 51.5 15.2 49.6 15.7 47.5L21 17.5Z"
+    stroke="#1E3A8A"
+    stroke-opacity="0.2"
+    stroke-width="1.2"
+  />
+
+  <!-- Centered 4-Pane Shop Window -->
+  <g transform="translate(26.5, 25.5)">
+    <rect x="0" y="0" width="4.4" height="4.2" rx="1" fill="#F8FAFC"/>
+    <rect x="5.8" y="-0.4" width="4.4" height="4.2" rx="1" fill="#F8FAFC"/>
+    <rect x="-0.4" y="5.4" width="4.4" height="4.2" rx="1" fill="#F8FAFC"/>
+    <rect x="5.4" y="5.0" width="4.4" height="4.2" rx="1" fill="#F8FAFC"/>
+  </g>
+
+  <!-- Top Curved Bag Handle (Gold -> Orange) -->
+  <path
+    d="M25.5 18C25.5 12.2 29.2 8.5 33.4 8.5C37.6 8.5 40.8 12.2 40.8 17.6"
+    stroke="url(#bsHandle)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+  />
+
+  <!-- Sweeping Upward Growth Arrow ("Sahayata") -->
+  <path
+    d="M18.8 55.6C13.6 53.2 12.6 48.2 17.4 45.0C23.2 41.2 31.0 39.0 38.2 38.2L36.2 33.8L48.6 36.2L41.8 46.8L40.0 42.6C33.0 43.2 25.8 45.2 20.6 48.4C17.6 50.2 17.6 53.2 18.8 55.6Z"
+    fill="url(#bsArrow)"
+  />
+</svg>

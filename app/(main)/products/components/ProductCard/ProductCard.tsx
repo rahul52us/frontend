@@ -14,7 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import React, { useState, memo } from "react";
-import { FiCheck, FiShoppingBag } from "react-icons/fi";
+import { FiCheck, FiMapPin, FiShoppingBag } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
 import ProductLikeButton from "./ProductLikeButton";
@@ -55,10 +55,10 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const textPrimary = useColorModeValue("#282C3F", "#F8FAFC");
   const textMuted = useColorModeValue("#535766", "#94A3B8");
   const priceColor = useColorModeValue("#1E293B", "#FFFFFF");
-  const hoverColor = useColorModeValue("#FF3F6C", "#FF6B8E");
-  const addBtnBg = useColorModeValue("rgba(255, 63, 108, 0.1)", "rgba(255, 63, 108, 0.16)");
-  const addBtnColor = useColorModeValue("#FF3F6C", "#FF6B8E");
-  const addBtnBorder = useColorModeValue("rgba(255, 63, 108, 0.25)", "rgba(255, 63, 108, 0.3)");
+  const hoverColor = "var(--color-primary)";
+  const addBtnBg = "var(--color-primary-soft)";
+  const addBtnColor = "var(--color-primary)";
+  const addBtnBorder = "var(--color-primary-border)";
 
   const { showAddToCartToast } = useCartToast();
   const { cartStore } = stores;
@@ -91,6 +91,9 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const productTitle = name || title || "Product";
   const rawBrand = String(product?.brand || "").trim();
   const displayBrand = rawBrand && rawBrand.toLowerCase() !== "brand" ? rawBrand : "";
+  const shopObj = typeof product?.company === "object" ? product.company : null;
+  const shopId = shopObj?._id || (typeof product?.company === "string" ? product.company : "");
+  const shopName = String(shopObj?.name || product?.shopName || "").trim();
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -305,6 +308,25 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
           >
             {productTitle}
           </Text>
+          {shopName && shopId && (
+            <HStack
+              spacing={1}
+              mt={0.5}
+              color={textMuted}
+              _hover={{ color: "var(--color-primary)" }}
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/shop?id=${shopId}`);
+              }}
+              w="fit-content"
+              maxW="full"
+            >
+              <Icon as={FiMapPin} boxSize={2.5} flexShrink={0} color="#10B981" />
+              <Text fontSize="10px" fontWeight="600" noOfLines={1}>
+                {shopName}
+              </Text>
+            </HStack>
+          )}
         </Box>
 
         {/* Price + MRP + % OFF + Clean Add to Bag */}
@@ -356,9 +378,9 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
               isLoading={isAdding}
               leftIcon={<Icon as={justAdded ? FiCheck : FiShoppingBag} boxSize={3} />}
               _hover={{
-                bg: justAdded ? "green.600" : "#FF3F6C",
+                bg: justAdded ? "green.600" : "var(--color-primary)",
                 color: "white",
-                borderColor: justAdded ? "green.600" : "#FF3F6C",
+                borderColor: justAdded ? "green.600" : "var(--color-primary)",
               }}
               onClick={handleAddToCart}
             >

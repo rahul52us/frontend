@@ -41,9 +41,9 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
 
   return (
     <HStack spacing={{ base: 1, md: 2 }} flexShrink={0}>
-      {/* Desktop Theme Switcher */}
-      <Box display={{ base: "none", md: "block" }}>
-        <ThemeModeSwitcher />
+      {/* Theme Switcher */}
+      <Box>
+        <ThemeModeSwitcher size="sm" />
       </Box>
 
       {/* Wishlist Icon */}
@@ -60,48 +60,50 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
         />
       </Tooltip>
 
-      {/* Cart Icon with Counter Badge */}
-      <Tooltip label="Cart" hasArrow openDelay={300}>
-        <Box position="relative">
-          <motion.div
-            animate={cartBounce ? { scale: [1, 1.2, 1] } : {}}
-            transition={{ duration: 0.25 }}
-          >
-            <IconButton
-              icon={<FiShoppingCart size={18} />}
-              aria-label="Shopping Cart"
-              variant="ghost"
-              color={iconColor}
-              size="sm"
-              borderRadius="full"
-              onClick={onCartOpen}
-              _hover={{ bg: "var(--color-primary-soft)", color: "var(--color-primary)" }}
-            />
-          </motion.div>
-          {cartTotalItems > 0 && (
-            <Badge
-              position="absolute"
-              top="-2px"
-              right="-2px"
-              bg="var(--color-primary)"
-              color="white"
-              borderRadius="full"
-              fontSize="10px"
-              fontWeight="bold"
-              px={1.5}
-              minW="18px"
-              h="18px"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-              border="2px solid white"
-              pointerEvents="none"
+      {/* Cart Icon with Counter Badge (hidden on mobile since BottomNav already has Cart) */}
+      <Box display={{ base: "none", md: "block" }}>
+        <Tooltip label="Cart" hasArrow openDelay={300}>
+          <Box position="relative">
+            <motion.div
+              animate={cartBounce ? { scale: [1, 1.2, 1] } : {}}
+              transition={{ duration: 0.25 }}
             >
-              {cartTotalItems > 9 ? "9+" : cartTotalItems}
-            </Badge>
-          )}
-        </Box>
-      </Tooltip>
+              <IconButton
+                icon={<FiShoppingCart size={18} />}
+                aria-label="Shopping Cart"
+                variant="ghost"
+                color={iconColor}
+                size="sm"
+                borderRadius="full"
+                onClick={onCartOpen}
+                _hover={{ bg: "var(--color-primary-soft)", color: "var(--color-primary)" }}
+              />
+            </motion.div>
+            {cartTotalItems > 0 && (
+              <Badge
+                position="absolute"
+                top="-2px"
+                right="-2px"
+                bg="var(--color-primary)"
+                color="white"
+                borderRadius="full"
+                fontSize="10px"
+                fontWeight="bold"
+                px={1.5}
+                minW="18px"
+                h="18px"
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                border="2px solid white"
+                pointerEvents="none"
+              >
+                {cartTotalItems > 9 ? "9+" : cartTotalItems}
+              </Badge>
+            )}
+          </Box>
+        </Tooltip>
+      </Box>
 
       {/* Desktop Auth / User Menu */}
       <Box display={{ base: "none", md: "block" }} pl={1}>
@@ -125,7 +127,7 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
             icon={<FiUser size={18} />}
             aria-label="Account"
             variant="ghost"
-            color="gray.700"
+            color={iconColor}
             size="sm"
             borderRadius="full"
             onClick={onMobileMenuOpen}
