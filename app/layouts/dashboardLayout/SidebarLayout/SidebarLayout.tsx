@@ -543,7 +543,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
       const roles = isSuperAdmin
         ? ["superAdmin"]
         : isSeller
-        ? ["seller", "admin", ...rawRoles]
+        ? ["seller", "admin", "buyer", ...rawRoles]
         : ["buyer"];
 
       setSidebarData(getSidebarDataByRole(roles));

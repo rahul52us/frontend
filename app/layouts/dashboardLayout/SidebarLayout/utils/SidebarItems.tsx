@@ -30,20 +30,6 @@ const sidebarDatas: SidebarItem[] = [
     role: ["buyer", "seller", "admin"],
   },
   {
-    id: 201,
-    name: "My Orders",
-    icon: <BsBoxSeam />,
-    url: "/dashboard/my-orders",
-    role: ["buyer"],
-  },
-  {
-    id: 202,
-    name: "Seller Khata",
-    icon: <FaUsers />,
-    url: "/dashboard/my-sellers",
-    role: ["buyer"],
-  },
-  {
     id: 101,
     name: "Dashboard",
     icon: <FaChartPie />,
@@ -119,6 +105,20 @@ const sidebarDatas: SidebarItem[] = [
     icon: <FaUsers />,
     url: "/dashboard/customers",
     role: ["seller", "admin"],
+  },
+  {
+    id: 201,
+    name: "My Orders",
+    icon: <BsBoxSeam />,
+    url: "/dashboard/my-orders",
+    role: ["buyer"],
+  },
+  {
+    id: 202,
+    name: "Seller Khata",
+    icon: <FaUsers />,
+    url: "/dashboard/my-sellers",
+    role: ["buyer"],
   },
   // Blogs
   // {
