@@ -6,21 +6,20 @@ import { observer } from "mobx-react-lite";
 import OrdersTab from "../components/Dashboard/tabs/OrdersTab";
 import stores from "../../store/stores";
 import CompanyRequiredState from "../components/common/CompanyRequiredState";
+import { getDashboardCapabilities } from "../../utils/dashboardRole";
 
 const OrdersPage = observer(() => {
     const router = useRouter();
     const { user } = stores.auth;
-    const hasCompany = Boolean(user?.company?._id || user?.company);
-    const isSuperAdmin = user?.type === "superAdmin" || user?.role === "superAdmin";
-    const isBuyerOnlyUser = !isSuperAdmin && !hasCompany && user?.type !== "seller";
+    const { isSuperAdmin, hasCompany, isBuyerOnly } = getDashboardCapabilities(user);
 
     useEffect(() => {
-        if (isBuyerOnlyUser) {
-            router.replace("/account?tab=orders");
+        if (user && isBuyerOnly) {
+            router.replace("/dashboard/my-orders");
         }
-    }, [isBuyerOnlyUser, router]);
+    }, [user, isBuyerOnly, router]);
 
-    if (isBuyerOnlyUser) {
+    if (user && isBuyerOnly) {
         return null;
     }
 

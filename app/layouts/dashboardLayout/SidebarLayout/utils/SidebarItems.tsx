@@ -18,6 +18,7 @@ interface SidebarItem {
   icon: any;
   url: string;
   role?: string[];
+  section?: "seller" | "buyer" | "admin";
   children?: SidebarItem[];
 }
 
@@ -28,6 +29,7 @@ const sidebarDatas: SidebarItem[] = [
     icon: <FaChartPie />,
     url: "/dashboard",
     role: ["buyer", "seller", "admin"],
+    section: "seller",
   },
   {
     id: 101,
@@ -84,6 +86,7 @@ const sidebarDatas: SidebarItem[] = [
     icon: <BsShop />,
     url: "/dashboard/shop",
     role: ["seller", "admin"],
+    section: "seller",
   },
   {
     id: 6,
@@ -91,6 +94,7 @@ const sidebarDatas: SidebarItem[] = [
     icon: <FaBox />,
     url: "/dashboard/products",
     role: ["seller", "admin"],
+    section: "seller",
   },
   {
     id: 7,
@@ -98,6 +102,7 @@ const sidebarDatas: SidebarItem[] = [
     icon: <BsBoxSeam />,
     url: "/dashboard/orders",
     role: ["seller", "admin"],
+    section: "seller",
   },
   {
     id: 8,
@@ -105,6 +110,15 @@ const sidebarDatas: SidebarItem[] = [
     icon: <FaUsers />,
     url: "/dashboard/customers",
     role: ["seller", "admin"],
+    section: "seller",
+  },
+  {
+    id: 200,
+    name: "Buyer Dashboard",
+    icon: <FaChartPie />,
+    url: "/dashboard/my-dashboard",
+    role: ["seller", "admin"],
+    section: "buyer",
   },
   {
     id: 201,
@@ -112,6 +126,7 @@ const sidebarDatas: SidebarItem[] = [
     icon: <BsBoxSeam />,
     url: "/dashboard/my-orders",
     role: ["buyer"],
+    section: "buyer",
   },
   {
     id: 202,
@@ -119,6 +134,7 @@ const sidebarDatas: SidebarItem[] = [
     icon: <FaUsers />,
     url: "/dashboard/my-sellers",
     role: ["buyer"],
+    section: "buyer",
   },
   // Blogs
   // {
@@ -152,7 +168,7 @@ export const sidebarFooterData: SidebarItem[] = [
     name: "Settings",
     icon: <FaCog />,
     url: "/profile",
-    role: ["user", "admin", "superAdmin", "manager"],
+    role: ["buyer", "seller", "user", "admin", "superAdmin", "manager"],
   },
 ];
 

@@ -94,6 +94,7 @@ class AuthStore {
 
   doLogout = () => {
     this.user = null;
+    this.company = null;
     this.clearLocalStorage();
   };
 
@@ -306,6 +307,7 @@ class AuthStore {
   logout = () => {
     this.token = null;
     this.user = null;
+    this.company = null;
     this.error = null;
 
     if (typeof window !== "undefined") {

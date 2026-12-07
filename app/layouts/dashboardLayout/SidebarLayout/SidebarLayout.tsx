@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Accordion,
   AccordionButton,
@@ -34,6 +34,7 @@ import { FaCircle } from "react-icons/fa";
 import stores from "../../../store/stores";
 import SidebarLogo from "./component/SidebarLogo";
 import { getSidebarDataByRole, sidebarFooterData } from "./utils/SidebarItems";
+import { getDashboardCapabilities } from "../../../utils/dashboardRole";
 import {
   mediumSidebarWidth,
   sidebarWidth,
@@ -46,6 +47,7 @@ export interface SidebarItem {
   icon: React.ReactElement;
   url: string;
   role?: string[];
+  section?: "seller" | "buyer" | "admin";
   children?: SidebarItem[];
 }
 
@@ -443,6 +445,68 @@ const SidebarAccordion = observer(
   }
 );
 
+const SidebarSectionedList = ({
+  sellerItems,
+  buyerItems,
+  onClick,
+  onLeafClick,
+  activeItemId,
+  expandedPath,
+  px = 5,
+}: {
+  sellerItems: SidebarItem[];
+  buyerItems: SidebarItem[];
+  onClick: any;
+  onLeafClick: any;
+  activeItemId: number | null;
+  expandedPath: number[];
+  px?: number;
+}) => (
+  <VStack align="stretch" spacing={3}>
+    <Box>
+      <Text
+        px={px}
+        pt={1}
+        pb={1}
+        fontSize="10px"
+        fontWeight="700"
+        letterSpacing="0.08em"
+        textTransform="uppercase"
+        color={ICON_INACTIVE}
+      >
+        Seller
+      </Text>
+      <SidebarAccordion
+        items={sellerItems}
+        onClick={onClick}
+        onLeafClick={onLeafClick}
+        activeItemId={activeItemId}
+        expandedPath={expandedPath}
+      />
+    </Box>
+    <Box borderTop="1px solid" borderColor={BORDER_COLOR} pt={2.5}>
+      <Text
+        px={px}
+        pb={1}
+        fontSize="10px"
+        fontWeight="700"
+        letterSpacing="0.08em"
+        textTransform="uppercase"
+        color={ICON_INACTIVE}
+      >
+        My Buying
+      </Text>
+      <SidebarAccordion
+        items={buyerItems}
+        onClick={onClick}
+        onLeafClick={onLeafClick}
+        activeItemId={activeItemId}
+        expandedPath={expandedPath}
+      />
+    </Box>
+  </VStack>
+);
+
 const SidebarLayout: React.FC<SidebarProps> = observer(
   ({
     isCollapsed,
@@ -521,8 +585,6 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
       "--sidebar-text-shadow": "0 1px 3px rgba(0,0,0,0.35)",
     } as React.CSSProperties;
 
-    const [sidebarData, setSidebarData] = useState<SidebarItem[]>([]);
-    const [footerItems, setFooterItems] = useState<SidebarItem[]>(sidebarFooterData);
     const [activeItemId, setActiveItemId] = useState<number | null>(() => {
       if (typeof window !== "undefined") {
         const stored = localStorage.getItem("activeSidebarItemId");
@@ -531,24 +593,35 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
       return 1;
     });
 
-    useEffect(() => {
-      const rawRoles = Array.isArray(user?.role)
-        ? user.role.filter(Boolean)
-        : [user?.role, user?.type].filter(Boolean);
-      const isSuperAdmin = rawRoles.includes("superAdmin") || pathname?.startsWith("/dashboard/super-admin");
-      
-      // Clean Role Detection: If user owns a seller_shop in Company collection, they are a Seller!
-      const isSeller = Boolean(user?.company?.companyType === "seller_shop" || user?.company?._id);
+    const { isSuperAdmin, canUseSellerMode } = getDashboardCapabilities(user);
 
+    const sidebarData = useMemo(() => {
       const roles = isSuperAdmin
         ? ["superAdmin"]
-        : isSeller
-        ? ["seller", "admin", "buyer", ...rawRoles]
+        : canUseSellerMode
+        ? ["seller", "admin", "buyer"]
         : ["buyer"];
+      return getSidebarDataByRole(roles);
+    }, [isSuperAdmin, canUseSellerMode]);
 
-      setSidebarData(getSidebarDataByRole(roles));
-      setFooterItems(sidebarFooterData);
-    }, [user, pathname]);
+    const footerItems = useMemo(
+      () => (sidebarData.length ? sidebarFooterData : []),
+      [sidebarData.length]
+    );
+
+    const sellerSectionItems = useMemo(
+      () => sidebarData.filter((item) => item.section === "seller"),
+      [sidebarData]
+    );
+    const buyerSectionItems = useMemo(
+      () => sidebarData.filter((item) => item.section === "buyer"),
+      [sidebarData]
+    );
+    const hasTwoSections =
+      canUseSellerMode &&
+      !isSuperAdmin &&
+      sellerSectionItems.length > 0 &&
+      buyerSectionItems.length > 0;
 
     useEffect(() => {
       if (sidebarData.length > 0 && pathname) {
@@ -629,13 +702,25 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               />
             </Flex>
             <DrawerBody px={4} py={4} className="customScrollBar">
-              <SidebarAccordion
-                items={sidebarData}
-                onClick={onItemClick}
-                onLeafClick={handleLeafItemClick}
-                activeItemId={activeItemId}
-                expandedPath={expandedPath}
-              />
+              {hasTwoSections ? (
+                <SidebarSectionedList
+                  sellerItems={sellerSectionItems}
+                  buyerItems={buyerSectionItems}
+                  onClick={onItemClick}
+                  onLeafClick={handleLeafItemClick}
+                  activeItemId={activeItemId}
+                  expandedPath={expandedPath}
+                  px={3}
+                />
+              ) : (
+                <SidebarAccordion
+                  items={sidebarData}
+                  onClick={onItemClick}
+                  onLeafClick={handleLeafItemClick}
+                  activeItemId={activeItemId}
+                  expandedPath={expandedPath}
+                />
+              )}
             </DrawerBody>
           </DrawerContent>
         </Drawer>
@@ -678,19 +763,59 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               pt={2}
             >
               {isCollapsed ? (
-                <VStack align="start" spacing={0.5} px={1}>
-                  {sidebarData.map((item) => (
-                    <SidebarPopover
-                      key={item.id}
-                      item={item}
-                      depth={0}
-                      onClick={onItemClick}
-                      onLeafClick={handleLeafItemClick}
-                      isCollapsed={isCollapsed}
-                      activeItemId={activeItemId}
-                    />
-                  ))}
-                </VStack>
+                hasTwoSections ? (
+                  <VStack align="start" spacing={0.5} px={1}>
+                    {sellerSectionItems.map((item) => (
+                      <SidebarPopover
+                        key={item.id}
+                        item={item}
+                        depth={0}
+                        onClick={onItemClick}
+                        onLeafClick={handleLeafItemClick}
+                        isCollapsed={isCollapsed}
+                        activeItemId={activeItemId}
+                      />
+                    ))}
+                    <Box w="100%" px={2} py={1.5}>
+                      <Box borderTop="1px solid" borderColor={BORDER_COLOR} />
+                    </Box>
+                    {buyerSectionItems.map((item) => (
+                      <SidebarPopover
+                        key={item.id}
+                        item={item}
+                        depth={0}
+                        onClick={onItemClick}
+                        onLeafClick={handleLeafItemClick}
+                        isCollapsed={isCollapsed}
+                        activeItemId={activeItemId}
+                      />
+                    ))}
+                  </VStack>
+                ) : (
+                  <VStack align="start" spacing={0.5} px={1}>
+                    {sidebarData.map((item) => (
+                      <SidebarPopover
+                        key={item.id}
+                        item={item}
+                        depth={0}
+                        onClick={onItemClick}
+                        onLeafClick={handleLeafItemClick}
+                        isCollapsed={isCollapsed}
+                        activeItemId={activeItemId}
+                      />
+                    ))}
+                  </VStack>
+                )
+              ) : hasTwoSections ? (
+                <SidebarSectionedList
+                  sellerItems={sellerSectionItems}
+                  buyerItems={buyerSectionItems}
+                  onClick={onItemClick}
+                  onLeafClick={handleLeafItemClick}
+                  activeItemId={activeItemId}
+                  expandedPath={expandedPath}
+                  px={5}
+                />
               ) : (
                 <SidebarAccordion
                   items={sidebarData}

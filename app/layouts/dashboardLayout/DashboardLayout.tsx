@@ -16,6 +16,7 @@ import ThemeChangeContainer from '../../component/common/ThemeChangeContainer/Th
 import { contentLargeBodyPadding, contentSmallBodyPadding, headerHeight, mediumSidebarWidth, sidebarWidth } from '../../component/config/utils/variable';
 import { dashboardPalette } from './dashboardPalette';
 import useRegisterOverlay from '../../hooks/useRegisterOverlay';
+import { BUYER_ONLY_ROUTES, getDashboardCapabilities, isRouteInList } from '../../utils/dashboardRole';
 
 const MainContainer = styled.div<{ $isMobile: boolean }>`
   display: flex;
@@ -99,18 +100,8 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   const [sizeStatus] = useMediaQuery(`(max-width: ${theme.breakpoints.xl})`);
   const isMobile = useBreakpointValue({ base: true, lg: false }) ?? false;
   const sidebarRef = useRef<any>(null);
-  const normalizedRoles = Array.isArray(user?.role)
-    ? user.role.filter(Boolean)
-    : [user?.role].filter(Boolean);
-  const hasCompany = Boolean(user?.company?._id || user?.company);
-  const isSellerShop = user?.company?.companyType === "seller_shop" || hasCompany;
-  const isSuperAdmin =
-    user?.type === 'superAdmin' ||
-    user?.role === 'superAdmin' ||
-    normalizedRoles.includes('superAdmin') ||
-    pathname.startsWith('/dashboard/super-admin');
-  const isSeller = isSellerShop || user?.type === 'seller' || user?.role === 'seller';
-  const isBuyerOnlyUser = !isSuperAdmin && !isSeller;
+  const { isSuperAdmin, isBuyerOnly: isBuyerOnlyUser } = getDashboardCapabilities(user);
+  const isOnBuyerRoute = isRouteInList(pathname, BUYER_ONLY_ROUTES);
   const showMobileBottomNav = isMobile && !isBuyerOnlyUser;
 
   // Navy (#070B14) base with Electric Blue radial glows — elevation replaces near-black
@@ -283,6 +274,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
 
   const shouldRenderShopStatusBanner =
     Boolean(shopStatusBanner) &&
+    !isOnBuyerRoute &&
     shouldShowLayoutShopBanner &&
     dismissedBannerKey !== shopStatusBannerKey;
   const isErrorBanner = shopStatusBanner?.status === 'error';

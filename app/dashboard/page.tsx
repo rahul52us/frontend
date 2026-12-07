@@ -1,20 +1,31 @@
 'use client'
+import { useEffect } from 'react'
 import { Box } from '@chakra-ui/react'
+import { useRouter } from 'next/navigation'
 import Dashboard from './components/Dashboard/Dashboard'
 import { observer } from 'mobx-react-lite'
 import stores from '../store/stores'
 import CompanyRequiredState from './components/common/CompanyRequiredState'
 import BuyerDashboard from '../(main)/account/component/BuyerDashboard/BuyerDashboard'
 import { MerchantPageShell } from './components/common/merchantDashboardUI'
+import { getDashboardCapabilities } from '../utils/dashboardRole'
 
 const page = observer(() => {
+  const router = useRouter();
   const { user } = stores.auth;
-  const hasCompany = Boolean(user?.company?._id || user?.company);
-  const isSuperAdmin = user?.type === "superAdmin" || user?.role === "superAdmin";
-  const isSellerPendingShop = user?.onboarding?.state === "seller_pending_shop";
-  const isBuyerOnlyUser = !isSuperAdmin && !hasCompany && user?.type !== "seller" && !isSellerPendingShop;
+  const { isSuperAdmin, hasCompany, isSellerPendingShop, isBuyerOnly } = getDashboardCapabilities(user);
 
-  if (isBuyerOnlyUser) {
+  useEffect(() => {
+    if (user && isSuperAdmin) {
+      router.replace("/dashboard/super-admin/index");
+    }
+  }, [user, isSuperAdmin, router]);
+
+  if (user && isSuperAdmin) {
+    return null;
+  }
+
+  if (isBuyerOnly) {
     return (
       <MerchantPageShell>
         <BuyerDashboard />

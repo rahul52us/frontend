@@ -41,6 +41,7 @@ import {
 } from 'react-icons/fi';
 import stores from '../../../store/stores';
 import { dashboardPalette } from '../dashboardPalette';
+import { getDashboardCapabilities } from '../../../utils/dashboardRole';
 
 const MotionBox = motion(Box);
 const MotionFlex = motion(Flex);
@@ -89,19 +90,7 @@ const DashboardMobileBottomNav = observer(() => {
   const drawerBorder = useColorModeValue('#E2E8F0', dashboardPalette.border || 'rgba(6, 95, 104, 0.22)');
   const drawerItemHoverBg = useColorModeValue('gray.50', 'rgba(255, 255, 255, 0.05)');
 
-  // Identify role
-  const normalizedRoles = Array.isArray(user?.role)
-    ? user.role.filter(Boolean)
-    : [user?.role].filter(Boolean);
-
-  const isSuperAdmin =
-    user?.type === 'superAdmin' ||
-    user?.role === 'superAdmin' ||
-    normalizedRoles.includes('superAdmin') ||
-    pathname.startsWith('/dashboard/super-admin');
-
-  const hasCompany = Boolean(user?.company?._id || user?.company);
-  const isBuyerOnly = !isSuperAdmin && !hasCompany && user?.type !== 'seller';
+  const { isSuperAdmin, canUseSellerMode, isBuyerOnly } = getDashboardCapabilities(user);
 
   // Buyer Navigation Items (Consumer / Vyapari App UX)
   const buyerNavItems: NavItem[] = [
@@ -624,6 +613,107 @@ const DashboardMobileBottomNav = observer(() => {
                   </Text>
                 </Box>
               </Flex>
+
+              {/* My Buying shortcuts for Sellers */}
+              {canUseSellerMode && !isSuperAdmin && (
+                <>
+                  <Flex
+                    as="button"
+                    onClick={() => handleDrawerNavigate('/dashboard/my-dashboard', 200)}
+                    align="center"
+                    gap={3}
+                    p={3}
+                    borderRadius="16px"
+                    _hover={{ bg: drawerItemHoverBg }}
+                    transition="all 0.15s ease"
+                    textAlign="left"
+                  >
+                    <Flex
+                      w="40px"
+                      h="40px"
+                      borderRadius="12px"
+                      bg="rgba(99, 102, 241, 0.12)"
+                      color="indigo.400"
+                      align="center"
+                      justify="center"
+                    >
+                      <Icon as={FiPieChart} boxSize={5} />
+                    </Flex>
+                    <Box flex="1">
+                      <Text fontSize="sm" fontWeight="700">
+                        Buyer Dashboard
+                      </Text>
+                      <Text fontSize="xs" color={inactiveColor}>
+                        View your personal buying overview
+                      </Text>
+                    </Box>
+                  </Flex>
+
+                  <Flex
+                    as="button"
+                    onClick={() => handleDrawerNavigate('/dashboard/my-orders', 201)}
+                    align="center"
+                    gap={3}
+                    p={3}
+                    borderRadius="16px"
+                    _hover={{ bg: drawerItemHoverBg }}
+                    transition="all 0.15s ease"
+                    textAlign="left"
+                  >
+                    <Flex
+                      w="40px"
+                      h="40px"
+                      borderRadius="12px"
+                      bg="rgba(59, 130, 246, 0.12)"
+                      color="blue.400"
+                      align="center"
+                      justify="center"
+                    >
+                      <Icon as={FiShoppingBag} boxSize={5} />
+                    </Flex>
+                    <Box flex="1">
+                      <Text fontSize="sm" fontWeight="700">
+                        My Orders (Buying)
+                      </Text>
+                      <Text fontSize="xs" color={inactiveColor}>
+                        View orders you placed as a buyer
+                      </Text>
+                    </Box>
+                  </Flex>
+
+                  <Flex
+                    as="button"
+                    onClick={() => handleDrawerNavigate('/dashboard/my-sellers', 202)}
+                    align="center"
+                    gap={3}
+                    p={3}
+                    borderRadius="16px"
+                    _hover={{ bg: drawerItemHoverBg }}
+                    transition="all 0.15s ease"
+                    textAlign="left"
+                  >
+                    <Flex
+                      w="40px"
+                      h="40px"
+                      borderRadius="12px"
+                      bg="rgba(16, 185, 129, 0.12)"
+                      color="teal.400"
+                      align="center"
+                      justify="center"
+                    >
+                      <Icon as={FiUsers} boxSize={5} />
+                    </Flex>
+                    <Box flex="1">
+                      <Text fontSize="sm" fontWeight="700">
+                        Seller Khata
+                      </Text>
+                      <Text fontSize="xs" color={inactiveColor}>
+                        View your personal ledger with sellers
+                      </Text>
+                    </Box>
+                  </Flex>
+                </>
+              )}
 
               {/* View Storefront / Public Website */}
               <Flex

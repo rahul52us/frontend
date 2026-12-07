@@ -28,6 +28,7 @@ import {
   VStack
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
+import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiBox,
@@ -49,6 +50,7 @@ import { useCartToast } from "../../hooks/useCartToast";
 import { dashboardPalette } from "../../layouts/dashboardLayout/dashboardPalette";
 import stores from "../../store/stores";
 import CompanyRequiredState from "../components/common/CompanyRequiredState";
+import { getDashboardCapabilities } from "../../utils/dashboardRole";
 import {
   getMerchantTableProps,
   MerchantBadge,
@@ -186,9 +188,16 @@ const ProductsPage = observer(() => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [detailProduct, setDetailProduct] = useState<any | null>(null);
 
-  const isSuperAdmin = auth.user?.role === "superAdmin" || auth.user?.type === "superAdmin";
+  const router = useRouter();
+  const { isSuperAdmin, hasCompany: hasUserCompany, isBuyerOnly } = getDashboardCapabilities(auth.user);
   const isAdmin = isSuperAdmin || auth.user?.role === "admin" || auth.user?.type === "admin";
-  const hasCompany = Boolean(auth.company || auth.user?.company);
+  const hasCompany = Boolean(auth.company) || hasUserCompany;
+
+  useEffect(() => {
+    if (auth.user && isBuyerOnly) {
+      router.replace("/dashboard");
+    }
+  }, [auth.user, isBuyerOnly, router]);
 
   const shopCompany = auth.company || auth.user?.company;
   const reviewStatus = typeof shopCompany === "object" ? shopCompany?.reviewStatus : null;
@@ -478,6 +487,10 @@ const ProductsPage = observer(() => {
       onClick: (page: number) => fetchProducts(page),
     },
   }), [currentPage, totalPages, fetchProducts]);
+
+  if (auth.user && isBuyerOnly) {
+    return null;
+  }
 
   if (!isSuperAdmin && !hasCompany) {
     return <CompanyRequiredState />;
