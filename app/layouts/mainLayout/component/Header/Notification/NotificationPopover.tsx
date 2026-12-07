@@ -168,15 +168,22 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
                   transition="background 0.15s ease"
                   onClick={() => handleItemClick(item)}
                 >
-                  <Flex justify="space-between" align="center" mb={1}>
-                    <Text fontSize="sm" fontWeight={item.isRead ? "500" : "700"} color="gray.800" noOfLines={1}>
+                  <Flex justify="space-between" align="start" mb={1} gap={2}>
+                    <Text fontSize="sm" fontWeight={item.isRead ? "500" : "700"} color="gray.800" noOfLines={2}>
                       {item.title}
                     </Text>
-                    <Text fontSize="xs" color="gray.400" ml={2} whiteSpace="nowrap">
+                    <Text fontSize="xs" color="gray.400" ml={2} whiteSpace="nowrap" flexShrink={0}>
                       {renderTime(item.createdAt)}
                     </Text>
                   </Flex>
-                  <Text fontSize="xs" color="gray.600" lineHeight="1.5" noOfLines={2}>
+                  {(item?.meta?.itemSummary || item?.meta?.companyName || item?.meta?.buyerName) && (
+                    <Text fontSize="xs" fontWeight="600" color="var(--color-primary)" mb={0.5} noOfLines={1}>
+                      {[item?.meta?.itemSummary, item?.meta?.companyName || item?.meta?.buyerName]
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </Text>
+                  )}
+                  <Text fontSize="xs" color="gray.600" lineHeight="1.5" noOfLines={3}>
                     {item.message}
                   </Text>
 
