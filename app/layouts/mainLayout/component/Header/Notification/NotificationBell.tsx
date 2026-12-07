@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, IconButton, Badge } from "@chakra-ui/react";
+import { Box, IconButton, Badge, useColorModeValue } from "@chakra-ui/react";
 import { FiBell } from "react-icons/fi";
 import NotificationPopover from "./NotificationPopover";
 import { observer } from "mobx-react-lite";
@@ -13,22 +13,19 @@ interface NotificationBellProps {
 const NotificationBell = ({ count }: NotificationBellProps) => {
   const unreadCount = stores.notificationStore.unreadCount;
   const badgeCount = typeof count === "number" ? count : unreadCount;
+  const iconColor = useColorModeValue("gray.700", "var(--color-text-primary)");
 
   return (
     <NotificationPopover>
-      <Box
-        position="relative"
-        px={1}
-        py={1}
-        borderRadius="md"
-        _hover={{ bg: "gray.50" }}
-      >
+      <Box position="relative">
         <IconButton
-          icon={<FiBell size={20} />}   // ✅ SAME icon size as cart
+          icon={<FiBell size={18} />}
           aria-label="Notifications"
-          size="md"                     // ✅ SAME size
-          variant="ghost"               // ✅ SAME variant
-          color="var(--color-primary)"              // ✅ SAME color
+          size="sm"
+          variant="ghost"
+          borderRadius="full"
+          color={iconColor}
+          _hover={{ bg: "var(--color-primary-soft)", color: "var(--color-primary)" }}
         />
 
         {badgeCount > 0 && (
@@ -39,10 +36,18 @@ const NotificationBell = ({ count }: NotificationBellProps) => {
             bg="red.500"
             color="white"
             borderRadius="full"
-            fontSize="0.7em"             // ✅ SAME scale as cart badge
-            px={2}
+            fontSize="10px"
+            fontWeight="bold"
+            px={1.5}
+            minW="18px"
+            h="18px"
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+            border="2px solid white"
+            pointerEvents="none"
           >
-            {badgeCount}
+            {badgeCount > 9 ? "9+" : badgeCount}
           </Badge>
         )}
       </Box>
