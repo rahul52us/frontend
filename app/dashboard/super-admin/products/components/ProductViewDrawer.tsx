@@ -56,6 +56,11 @@ const ProductViewDrawer: React.FC<ProductViewDrawerProps> = ({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    setSelectedImageIndex(0);
+    setPreviewImage(null);
+  }, [product?._id]);
+
   const surfaceBg = useColorModeValue("white", dashboardPalette.surface);
   const shellBg = useColorModeValue("#F8FAFC", dashboardPalette.shell);
   const borderCol = useColorModeValue("#E2E8F0", dashboardPalette.border);

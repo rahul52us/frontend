@@ -57,12 +57,12 @@ class CategoryStore {
             this.loading = true;
         }
 
-        this.lastCategoriesPayload = currentPayload;
         this.inFlightCategoriesPromise = (async () => {
             try {
                 const response = await axios.get("/category", { params });
                 runInAction(() => {
                     if (response.data.status === "success") {
+                        this.lastCategoriesPayload = currentPayload;
                         if (isPaginated) {
                             this.tableCategories = response.data.data;
                         } else {

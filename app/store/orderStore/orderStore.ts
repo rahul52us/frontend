@@ -82,7 +82,8 @@ class OrderStore {
     if (this.abortController) {
       this.abortController.abort();
     }
-    this.abortController = new AbortController();
+    const controller = new AbortController();
+    this.abortController = controller;
 
     this.isLoading = true;
     try {
@@ -99,7 +100,7 @@ class OrderStore {
 
       const { data } = await axios.get(`/order/company/${companyId}`, {
         params,
-        signal: this.abortController.signal
+        signal: controller.signal
       });
 
       if (data.success) {
@@ -121,16 +122,20 @@ class OrderStore {
       }
       return Promise.reject(err?.response?.data || err);
     } finally {
-      if (this.abortController?.signal.aborted === false) {
+      if (this.abortController === controller) {
         this.isLoading = false;
         this.abortController = null;
       }
     }
   };
 
-  updateOrderStatus = async (orderId: string, status: string) => {
+  updateOrderStatus = async (orderId: string, status: string, reason?: string) => {
     try {
-      const { data } = await axios.post(`/order/update-status`, { orderId, status });
+      const { data } = await axios.post(`/order/update-status`, {
+        orderId,
+        status,
+        ...(reason ? { reason } : {}),
+      });
       if (data.success) {
         const orderIndex = this.companyOrders.findIndex((o) => o._id === orderId);
         if (orderIndex > -1) {
@@ -141,6 +146,10 @@ class OrderStore {
             orderStatus: updatedOrder.orderStatus || status,
             paymentStatus: updatedOrder.paymentStatus || existingOrder.paymentStatus,
             paymentDetails: updatedOrder.paymentDetails || existingOrder.paymentDetails,
+            refundDetails: updatedOrder.refundDetails || existingOrder.refundDetails,
+            fulfillments: updatedOrder.fulfillments || existingOrder.fulfillments,
+            cancelReason: updatedOrder.cancelReason || existingOrder.cancelReason,
+            cancelledAt: updatedOrder.cancelledAt || existingOrder.cancelledAt,
             statusHistory: updatedOrder.statusHistory || existingOrder.statusHistory,
             deliveredAt: updatedOrder.deliveredAt || existingOrder.deliveredAt,
             updatedAt: updatedOrder.updatedAt || existingOrder.updatedAt,
@@ -154,9 +163,44 @@ class OrderStore {
     }
   };
 
-  updateOrderItemStatus = async (orderId: string, itemId: string, status: string) => {
+  retryOrderRefund = async (orderId: string) => {
     try {
-      const { data } = await axios.post(`/order/update-item-status`, { orderId, itemId, status });
+      const { data } = await axios.post(`/order/retry-refund`, { orderId });
+      if (data.success && data.data) {
+        const orderIndex = this.companyOrders.findIndex((o) => o._id === orderId);
+        if (orderIndex > -1) {
+          const existingOrder = this.companyOrders[orderIndex];
+          this.companyOrders[orderIndex] = {
+            ...existingOrder,
+            paymentStatus: data.data.paymentStatus || existingOrder.paymentStatus,
+            refundDetails: data.data.refundDetails || existingOrder.refundDetails,
+          };
+          this.companyOrders = [...this.companyOrders];
+        }
+      }
+      return data;
+    } catch (err: any) {
+      return Promise.reject(err?.response?.data || err);
+    }
+  };
+
+  cancelOrderByBuyer = async (orderId: string, reason: string) => {
+    try {
+      const { data } = await axios.post(`/order/cancel`, { orderId, reason });
+      return data;
+    } catch (err: any) {
+      return Promise.reject(err?.response?.data || err);
+    }
+  };
+
+  updateOrderItemStatus = async (orderId: string, itemId: string, status: string, reason?: string) => {
+    try {
+      const { data } = await axios.post(`/order/update-item-status`, {
+        orderId,
+        itemId,
+        status,
+        ...(reason ? { reason } : {}),
+      });
       if (data.success) {
         const orderIndex = this.companyOrders.findIndex((o) => o._id === orderId);
         if (orderIndex > -1) {
@@ -173,6 +217,12 @@ class OrderStore {
           });
           this.companyOrders[orderIndex] = {
             ...order,
+            orderStatus: updatedOrder.orderStatus || order.orderStatus,
+            paymentStatus: updatedOrder.paymentStatus || order.paymentStatus,
+            refundDetails: updatedOrder.refundDetails || order.refundDetails,
+            cancelReason: updatedOrder.cancelReason || order.cancelReason,
+            cancelledAt: updatedOrder.cancelledAt || order.cancelledAt,
+            deliveredAt: updatedOrder.deliveredAt || order.deliveredAt,
             fulfillments: updatedFulfillments,
             statusHistory: updatedOrder.statusHistory || order.statusHistory,
             updatedAt: updatedOrder.updatedAt || order.updatedAt,

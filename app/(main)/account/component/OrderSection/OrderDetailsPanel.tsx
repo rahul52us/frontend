@@ -1,0 +1,137 @@
+import React, { memo } from "react";
+import { Badge, Box, HStack, Icon, SimpleGrid, Text } from "@chakra-ui/react";
+import { FiMapPin, FiTruck } from "react-icons/fi";
+import { INR_FORMATTER } from "./utils/orderTracking";
+
+interface OrderDetailsPanelProps {
+  order: any;
+  deliveryAddress: any;
+  paymentMeta: { label: string; colorScheme: string };
+  itemsSubtotal: number;
+  orderTotal: number;
+}
+
+const OrderDetailsPanel = ({
+  order,
+  deliveryAddress,
+  paymentMeta,
+  itemsSubtotal,
+  orderTotal,
+}: OrderDetailsPanelProps) => {
+  const addressLine = [
+    deliveryAddress?.addressLine1,
+    deliveryAddress?.addressLine2,
+    deliveryAddress?.address || deliveryAddress?.street,
+    deliveryAddress?.city,
+    deliveryAddress?.state,
+    deliveryAddress?.pinCode || deliveryAddress?.postalCode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+      {deliveryAddress && (
+        <Box
+          p={3.5}
+          borderRadius="xl"
+          bg="var(--color-surface-soft)"
+          borderWidth="1px"
+          borderColor="var(--color-border)"
+        >
+          <HStack spacing={2} color="var(--color-primary)" mb={1.5}>
+            <Icon as={FiMapPin} boxSize={3.5} />
+            <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.05em">
+              Delivery Address
+            </Text>
+          </HStack>
+          <Text fontSize="sm" fontWeight="700" color="var(--color-text-primary)">
+            {deliveryAddress.name || deliveryAddress.contactName || "Default Address"}
+          </Text>
+          <Text fontSize="xs" color="var(--color-text-secondary)" mt={0.5} lineHeight="tall">
+            {addressLine}
+          </Text>
+          {deliveryAddress.phone && (
+            <Text fontSize="xs" color="var(--color-text-secondary)" mt={1}>
+              Phone: {deliveryAddress.phone}
+            </Text>
+          )}
+        </Box>
+      )}
+
+      <Box
+        p={3.5}
+        borderRadius="xl"
+        bg="var(--color-surface-soft)"
+        borderWidth="1px"
+        borderColor="var(--color-border)"
+      >
+        <HStack spacing={2} color="var(--color-primary)" mb={1.5}>
+          <Icon as={FiTruck} boxSize={3.5} />
+          <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.05em">
+            Order Summary
+          </Text>
+        </HStack>
+        <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)" mb={1}>
+          <Text>Payment Method:</Text>
+          <HStack spacing={1.5}>
+            <Badge
+              textTransform="uppercase"
+              fontSize="3xs"
+              px={2}
+              py={0.5}
+              borderRadius="full"
+              colorScheme={order?.paymentMethod === "online" ? "green" : "blue"}
+            >
+              {order?.paymentMethod || "COD"}
+            </Badge>
+            <Badge fontSize="3xs" px={2} py={0.5} borderRadius="full" colorScheme={paymentMeta.colorScheme}>
+              {paymentMeta.label}
+            </Badge>
+          </HStack>
+        </HStack>
+
+        {order?.refundDetails?.refundId && (
+          <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)" mb={1}>
+            <Text>Refund Ref:</Text>
+            <Text fontWeight="600">{order.refundDetails.refundId}</Text>
+          </HStack>
+        )}
+
+        {Array.isArray(order?.refundDetails?.partialRefunds) && order.refundDetails.partialRefunds.length > 0 && (
+          <Box mb={1}>
+            <Text fontSize="xs" fontWeight="700" color="var(--color-text-secondary)">
+              Partial Refunds:
+            </Text>
+            {order.refundDetails.partialRefunds.map((pr: any, idx: number) => (
+              <HStack key={idx} justify="space-between" fontSize="xs" color="var(--color-text-secondary)">
+                <Text>{pr.refundId || "Refund"}</Text>
+                <Text>
+                  ₹{pr.amount} ({pr.status || "initiated"})
+                </Text>
+              </HStack>
+            ))}
+          </Box>
+        )}
+
+        {order?.orderStatus === "cancelled" && order?.cancelReason && (
+          <HStack justify="space-between" fontSize="xs" color="red.500" mb={1}>
+            <Text>Cancel Reason:</Text>
+            <Text fontWeight="600">{order.cancelReason}</Text>
+          </HStack>
+        )}
+
+        <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)" mb={1}>
+          <Text>Items Subtotal:</Text>
+          <Text fontWeight="600">₹{INR_FORMATTER.format(itemsSubtotal)}</Text>
+        </HStack>
+        <HStack justify="space-between" fontSize="xs" color="var(--color-text-primary)">
+          <Text fontWeight="700">Order Total:</Text>
+          <Text fontWeight="700">₹{INR_FORMATTER.format(orderTotal)}</Text>
+        </HStack>
+      </Box>
+    </SimpleGrid>
+  );
+};
+
+export default memo(OrderDetailsPanel);

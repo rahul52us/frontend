@@ -46,12 +46,17 @@ export function ThemeProvider({
     // ChakraProvider context not available
   }
 
+const sanitizeHexColor = (value: string | null | undefined, fallback: string) => {
+  const trimmed = String(value || "").trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : fallback;
+};
+
   // Support dynamic primary color stored in localStorage
   const [activePrimaryColor, setActivePrimaryColor] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      return (
+      return sanitizeHexColor(
         localStorage.getItem("vendor_primary_theme_color") ||
-        localStorage.getItem("business_primary_theme_color") ||
+          localStorage.getItem("business_primary_theme_color"),
         config.colors.primary
       );
     }
@@ -65,7 +70,7 @@ export function ThemeProvider({
           localStorage.getItem("vendor_primary_theme_color") ||
           localStorage.getItem("business_primary_theme_color");
         if (stored) {
-          setActivePrimaryColor(stored);
+          setActivePrimaryColor(sanitizeHexColor(stored, config.colors.primary));
         }
       }
     };

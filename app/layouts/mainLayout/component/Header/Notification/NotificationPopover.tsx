@@ -65,8 +65,9 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
 
     if (item?.actionUrl) {
       const hasCompany = Boolean(user?.company?._id || user?.company);
-      const isSuperAdmin = user?.type === "superAdmin" || user?.role === "superAdmin";
-      const isSellerLike = user?.type === "seller" || user?.type === "admin" || isSuperAdmin;
+      const rawRoles = Array.isArray(user?.role) ? user.role : [user?.role, user?.type].filter(Boolean);
+      const isSuperAdmin = rawRoles.includes("superAdmin");
+      const isSellerLike = user?.type === "seller" || rawRoles.includes("admin") || isSuperAdmin;
       const isBuyerLike = !isSellerLike && !hasCompany;
 
       if (item.actionUrl === "/dashboard/orders" && isBuyerLike) {

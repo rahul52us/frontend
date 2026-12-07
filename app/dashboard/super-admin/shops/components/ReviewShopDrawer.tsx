@@ -688,6 +688,8 @@ const ReviewShopDrawer: React.FC<ReviewShopDrawerProps> = ({
 }) => {
   const isMobile = useBreakpointValue({ base: true, md: false }) ?? false;
   const t = useReviewTheme();
+  const accentText = useColorModeValue("var(--color-primary, #065F68)", "#5eead4");
+  const accentSoftBg = useColorModeValue("rgba(6, 95, 104, 0.1)", "rgba(94, 234, 212, 0.16)");
   const [descExpanded, setDescExpanded] = useState(false);
   const [preview, setPreview] = useState<{ url: string; label?: string } | null>(null);
 
@@ -1057,9 +1059,6 @@ const ReviewShopDrawer: React.FC<ReviewShopDrawerProps> = ({
       </BottomSheetDrawer>
     );
   }
-
-  const accentText = useColorModeValue("var(--color-primary, #065F68)", "#5eead4");
-  const accentSoftBg = useColorModeValue("rgba(6, 95, 104, 0.1)", "rgba(94, 234, 212, 0.16)");
 
   return (
     <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="xl">

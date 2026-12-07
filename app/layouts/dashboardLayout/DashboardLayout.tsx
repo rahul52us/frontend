@@ -14,6 +14,7 @@ import { ChevronRightIcon, CloseIcon } from '@chakra-ui/icons';
 import PageLoader from '../../component/common/Loader/PageLoader';
 import ThemeChangeContainer from '../../component/common/ThemeChangeContainer/ThemeChangeContainer';
 import { contentLargeBodyPadding, contentSmallBodyPadding, headerHeight, mediumSidebarWidth, sidebarWidth } from '../../component/config/utils/variable';
+import { AUTH_TOKEN } from '../../config/utils/variables';
 import { dashboardPalette } from './dashboardPalette';
 import useRegisterOverlay from '../../hooks/useRegisterOverlay';
 import { BUYER_ONLY_ROUTES, getDashboardCapabilities, isRouteInList } from '../../utils/dashboardRole';
@@ -95,6 +96,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
     themeStore: { themeConfig },
   } = stores;
   const theme = useTheme();
+  const router = useRouter();
   const pathname = usePathname() || '/dashboard';
 
   const [sizeStatus] = useMediaQuery(`(max-width: ${theme.breakpoints.xl})`);
@@ -155,6 +157,14 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!isMounted || user || typeof window === 'undefined') return;
+    const token = localStorage.getItem(AUTH_TOKEN);
+    if (!token) {
+      router.replace('/login');
+    }
+  }, [isMounted, user, router]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

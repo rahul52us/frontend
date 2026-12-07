@@ -434,7 +434,7 @@ export default function BuyerDashboard() {
                 {formatCurrency(heroOrder.totalAmount)}
               </Text>
               <Text fontSize="10px" color="green.600" fontWeight="700" textTransform="uppercase">
-                Paid Online
+                {String(heroOrder.paymentMethod || "cod").toLowerCase() === "online" ? "Paid Online" : "Cash on Delivery"}
               </Text>
             </Box>
           </Flex>

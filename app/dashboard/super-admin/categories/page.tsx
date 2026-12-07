@@ -612,22 +612,28 @@ const CategoryPage = observer(() => {
                     </Button>
 
                     <HStack spacing={1}>
-                      {Array.from({ length: Math.min(categoryStore.totalPages, 5) }).map((_, i) => {
-                        const pNum = i + 1;
-                        const isCurrent = pNum === currentPage;
-                        return (
-                          <IconButton
-                            key={pNum}
-                            size="sm"
-                            aria-label={`Page ${pNum}`}
-                            icon={<Text fontSize="xs">{pNum}</Text>}
-                            borderRadius="10px"
-                            variant={isCurrent ? "solid" : "ghost"}
-                            colorScheme={isCurrent ? "brand" : "gray"}
-                            onClick={() => handlePageChange(pNum)}
-                          />
-                        );
-                      })}
+                      {(() => {
+                        const maxButtons = 5;
+                        const half = Math.floor(maxButtons / 2);
+                        const start = Math.max(1, Math.min(currentPage - half, categoryStore.totalPages - maxButtons + 1));
+                        const end = Math.min(categoryStore.totalPages, start + maxButtons - 1);
+                        return Array.from({ length: Math.max(0, end - start + 1) }).map((_, i) => {
+                          const pNum = start + i;
+                          const isCurrent = pNum === currentPage;
+                          return (
+                            <IconButton
+                              key={pNum}
+                              size="sm"
+                              aria-label={`Page ${pNum}`}
+                              icon={<Text fontSize="xs">{pNum}</Text>}
+                              borderRadius="10px"
+                              variant={isCurrent ? "solid" : "ghost"}
+                              colorScheme={isCurrent ? "brand" : "gray"}
+                              onClick={() => handlePageChange(pNum)}
+                            />
+                          );
+                        });
+                      })()}
                     </HStack>
 
                     <Button

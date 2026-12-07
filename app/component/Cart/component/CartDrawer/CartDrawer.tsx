@@ -87,7 +87,7 @@ const CartDrawer = observer(
 
     useEffect(() => {
       if (isOpen && auth.token && auth.addresses.length === 0) {
-        auth.fetchAddresses();
+        void auth.fetchAddresses().catch(() => {});
       }
     }, [isOpen, auth.token, auth.addresses.length, auth]);
 
@@ -184,7 +184,7 @@ const CartDrawer = observer(
     };
 
     const handleClearCart = () => {
-      cartStore.clearCart();
+      cartStore.clearCart(true);
       setIsClearModalOpen(false);
       toast({
         title: "Cart cleared",

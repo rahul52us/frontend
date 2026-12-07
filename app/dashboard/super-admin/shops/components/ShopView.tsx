@@ -336,6 +336,9 @@ const ShopView: React.FC<ShopViewProps> = ({ isOpen, onClose, shop }) => {
         return list;
     }, [shop]);
 
+    const accentText = useColorModeValue("var(--color-primary, #065F68)", "#5eead4");
+    const accentSoftBg = useColorModeValue("rgba(6, 95, 104, 0.1)", "rgba(94, 234, 212, 0.16)");
+
     if (!shop) return null;
 
     const logoUrl = resolveMediaUrl(shop.logo) || resolveMediaUrl(shop.logoUrl);
@@ -375,9 +378,6 @@ const ShopView: React.FC<ShopViewProps> = ({ isOpen, onClose, shop }) => {
     const history: any[] = Array.isArray(shop.statusHistory) ? [...shop.statusHistory].reverse() : [];
     const reviewRemarks = shop.reviewRemarks || shop.remarks;
     const hasRatings = Boolean(shop.ratings?.averageRating || shop.ratings?.totalRatings);
-
-    const accentText = useColorModeValue("var(--color-primary, #065F68)", "#5eead4");
-    const accentSoftBg = useColorModeValue("rgba(6, 95, 104, 0.1)", "rgba(94, 234, 212, 0.16)");
 
     const tabStyles = {
         flex: { base: 1, md: "none" },

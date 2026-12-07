@@ -62,12 +62,13 @@ export const Header = observer(() => {
 
   // Micro-interaction bounce on cart count change
   useEffect(() => {
-    if (prevTotalItems.current !== cartStore.totalItems && cartStore.totalItems > 0) {
+    const prevCount = prevTotalItems.current;
+    prevTotalItems.current = cartStore.totalItems;
+    if (prevCount !== cartStore.totalItems && cartStore.totalItems > 0) {
       setCartBounce(true);
       const timer = setTimeout(() => setCartBounce(false), 400);
       return () => clearTimeout(timer);
     }
-    prevTotalItems.current = cartStore.totalItems;
   }, [cartStore.totalItems]);
 
   // Sync cart data on authenticated mount

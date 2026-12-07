@@ -622,7 +622,10 @@ const OrdersTab = observer(() => {
           isOpen={isOpen}
           onClose={handleCloseDrawer}
           order={selectedOrder}
-          onOrderUpdated={() => setHasOrderChanges(true)}
+          onOrderUpdated={() => {
+            setHasOrderChanges(true);
+            fetchOrders();
+          }}
         />
       ) : null}
     </Box>

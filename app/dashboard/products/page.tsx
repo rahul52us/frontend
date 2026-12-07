@@ -966,12 +966,12 @@ const ProductsPage = observer(() => {
       />
 
       {/* View Drawer */}
-      {Boolean(isDesktop && detailProduct) && (
+      {Boolean(detailProduct) && (
         <Drawer
-          isOpen={Boolean(isDesktop && detailProduct)}
+          isOpen={Boolean(detailProduct)}
           placement="right"
           onClose={() => setDetailProduct(null)}
-          size="xl"
+          size={{ base: "full", lg: "xl" }}
           blockScrollOnMount={false}
         >
           <DrawerOverlay bg="rgba(15, 23, 42, 0.28)" backdropFilter="blur(10px)" />

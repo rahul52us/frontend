@@ -1,7 +1,27 @@
 "use client";
-import React from "react";
-const page = () => {
-  return <div>page</div>;
-};
 
-export default page;
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { observer } from "mobx-react-lite";
+import stores from "../../store/stores";
+import { getDashboardCapabilities } from "../../utils/dashboardRole";
+
+const BlogsPage = observer(() => {
+  const router = useRouter();
+  const { user } = stores.auth;
+  const { isBuyerOnly } = getDashboardCapabilities(user);
+
+  useEffect(() => {
+    if (user && isBuyerOnly) {
+      router.replace("/dashboard");
+    }
+  }, [user, isBuyerOnly, router]);
+
+  if (user && isBuyerOnly) {
+    return null;
+  }
+
+  return <div>page</div>;
+});
+
+export default BlogsPage;

@@ -148,47 +148,54 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
     const handleSubmit = async (values: any, { setSubmitting }: any) => {
         if (isReadOnly) return;
 
-        const formData = new FormData();
-        formData.append("name", values.name);
-        formData.append("description", values.description || "");
-        formData.append("isActive", values.isActive);
-        formData.append("isFeatured", values.isFeatured);
-        formData.append("keywords", JSON.stringify(values.keywords || []));
-        formData.append("filterConfig", JSON.stringify(toSubmitFilterConfig(values.filterConfig)));
-        if (values.parent) {
-            formData.append("parent", values.parent);
-        }
-        if (values.image instanceof File) {
-            const normalizedImage = await convertImageFileToWebp(values.image);
-            formData.append("image", normalizedImage, normalizedImage.name);
-        }
+        try {
+            const formData = new FormData();
+            formData.append("name", values.name);
+            formData.append("description", values.description || "");
+            formData.append("isActive", values.isActive);
+            formData.append("isFeatured", values.isFeatured);
+            formData.append("keywords", JSON.stringify(values.keywords || []));
+            formData.append("filterConfig", JSON.stringify(toSubmitFilterConfig(values.filterConfig)));
+            if (values.parent) {
+                formData.append("parent", values.parent);
+            }
+            if (values.image instanceof File) {
+                const normalizedImage = await convertImageFileToWebp(values.image);
+                formData.append("image", normalizedImage, normalizedImage.name);
+            }
 
-        let res;
-        if (initialValues?._id) {
-            res = await categoryStore.updateCategory(initialValues._id, formData);
-        } else {
-            res = await categoryStore.createCategory(formData);
-        }
+            let res;
+            if (initialValues?._id) {
+                res = await categoryStore.updateCategory(initialValues._id, formData);
+            } else {
+                res = await categoryStore.createCategory(formData);
+            }
 
-        setSubmitting(false);
-
-        if (res.status === "success") {
+            if (res?.status === "success") {
+                toast({
+                    title: initialValues?._id ? "Category updated" : "Category created",
+                    status: "success",
+                    duration: 3000,
+                    isClosable: true,
+                });
+                onClose();
+            } else {
+                toast({
+                    title: res?.message || "Failed to save category",
+                    status: "error",
+                    duration: 4000,
+                    isClosable: true,
+                });
+            }
+        } catch (err: any) {
             toast({
-                title: "Success",
-                description: `Category ${initialValues ? "updated" : "created"} successfully`,
-                status: "success",
-                duration: 3000,
-                isClosable: true,
-            });
-            onClose();
-        } else {
-            toast({
-                title: "Error",
-                description: res.message || "Something went wrong",
+                title: err?.message || "Failed to save category",
                 status: "error",
-                duration: 3000,
+                duration: 4000,
                 isClosable: true,
             });
+        } finally {
+            setSubmitting(false);
         }
     };
 

@@ -721,6 +721,17 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   expandedPath={expandedPath}
                 />
               )}
+              {footerItems.length > 0 && (
+                <Box mt={4} pt={3} borderTop="1px solid" borderColor={BORDER_COLOR}>
+                  <SidebarAccordion
+                    items={footerItems}
+                    onClick={onItemClick}
+                    onLeafClick={handleLeafItemClick}
+                    activeItemId={activeItemId}
+                    expandedPath={expandedPath}
+                  />
+                </Box>
+              )}
             </DrawerBody>
           </DrawerContent>
         </Drawer>

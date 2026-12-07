@@ -70,6 +70,11 @@ const CategoryFilterConfigDrawer: React.FC<CategoryFilterConfigDrawerProps> = ({
 
     const bgCard = useColorModeValue("white", "gray.800");
     const borderColor = useColorModeValue("gray.200", "gray.700");
+    const presetBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.1)");
+    const presetBorder = useColorModeValue("blue.100", "rgba(59, 130, 246, 0.25)");
+    const presetTitleColor = useColorModeValue("blue.900", "blue.100");
+    const presetSubColor = useColorModeValue("blue.700", "blue.300");
+    const emptyStateBg = useColorModeValue("gray.50", "gray.900");
     const isMobile = useBreakpointValue({ base: true, md: false });
 
     if (!category) {
@@ -157,9 +162,9 @@ const CategoryFilterConfigDrawer: React.FC<CategoryFilterConfigDrawerProps> = ({
                             <Box
                                 p={3.5}
                                 borderRadius="2xl"
-                                bg={useColorModeValue("blue.50", "rgba(59, 130, 246, 0.1)")}
+                                bg={presetBg}
                                 border="1px solid"
-                                borderColor={useColorModeValue("blue.100", "rgba(59, 130, 246, 0.25)")}
+                                borderColor={presetBorder}
                             >
                                 <Flex
                                     direction={{ base: "column", sm: "row" }}
@@ -180,10 +185,10 @@ const CategoryFilterConfigDrawer: React.FC<CategoryFilterConfigDrawerProps> = ({
                                             <Icon as={FiZap} boxSize={4} />
                                         </Flex>
                                         <Box>
-                                            <Text fontSize="12.5px" fontWeight="700" color={useColorModeValue("blue.900", "blue.100")}>
+                                            <Text fontSize="12.5px" fontWeight="700" color={presetTitleColor}>
                                                 1-Click Catalog Presets
                                             </Text>
-                                            <Text fontSize="11px" color={useColorModeValue("blue.700", "blue.300")}>
+                                            <Text fontSize="11px" color={presetSubColor}>
                                                 Auto-fill industry standard attributes (Fashion, Mobiles, Shoes, etc.)
                                             </Text>
                                         </Box>
@@ -255,7 +260,7 @@ const CategoryFilterConfigDrawer: React.FC<CategoryFilterConfigDrawerProps> = ({
                                                     borderRadius="2xl"
                                                     p={8}
                                                     textAlign="center"
-                                                    bg={useColorModeValue("gray.50", "gray.900")}
+                                                    bg={emptyStateBg}
                                                 >
                                                     <Text fontWeight="700" color="gray.600" mb={1}>
                                                         No attributes configured yet

@@ -52,17 +52,8 @@ const ProductBuyBox = memo(
 
     const handleBuyNow = useCallback(async () => {
       if (isOutOfStock || !product) return;
-      try {
-        await cartStore.addToCart(product);
-        if (cartStore.openCart) {
-          cartStore.openCart();
-        } else {
-          router.push(`/checkout?buyNow=true&productId=${_id || id}`);
-        }
-      } catch (err) {
-        console.error("Buy now error:", err);
-      }
-    }, [cartStore, id, isOutOfStock, product, router, _id]);
+      router.push(`/checkout?buyNow=true&productId=${_id || id}`);
+    }, [id, isOutOfStock, product, router, _id]);
 
     const sellerName = brand || product?.seller?.name || "Local Seller";
     const rawOffers = product?.offers;

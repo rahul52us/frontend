@@ -216,6 +216,12 @@ const ProductForm: React.FC<ProductFormProps> = ({
     () => FORM_SECTIONS.findIndex((section) => section.id === activeSection),
     [activeSection]
   );
+  const cancelBorderColor = useColorModeValue("red.300", "red.500");
+  const cancelTextColor = useColorModeValue("red.500", "red.300");
+  const cancelHoverBg = useColorModeValue("red.50", "rgba(239, 68, 68, 0.15)");
+  const cancelHoverBorder = useColorModeValue("red.400", "red.400");
+  const cancelHoverColor = useColorModeValue("red.600", "red.200");
+  const cancelActiveBg = useColorModeValue("red.100", "rgba(239, 68, 68, 0.25)");
 
   useEffect(() => {
     if (isOpen) {
@@ -1536,18 +1542,18 @@ const ProductForm: React.FC<ProductFormProps> = ({
                           px={5}
                           borderRadius="10px"
                           variant="outline"
-                          borderColor={useColorModeValue("red.300", "red.500")}
-                          color={useColorModeValue("red.500", "red.300")}
+                          borderColor={cancelBorderColor}
+                          color={cancelTextColor}
                           bg="transparent"
                           fontWeight="600"
                           fontSize="sm"
                           _hover={{
-                            bg: useColorModeValue("red.50", "rgba(239, 68, 68, 0.15)"),
-                            borderColor: useColorModeValue("red.400", "red.400"),
-                            color: useColorModeValue("red.600", "red.200"),
+                            bg: cancelHoverBg,
+                            borderColor: cancelHoverBorder,
+                            color: cancelHoverColor,
                           }}
                           _active={{
-                            bg: useColorModeValue("red.100", "rgba(239, 68, 68, 0.25)"),
+                            bg: cancelActiveBg,
                             transform: "scale(0.98)",
                           }}
                           transition="all 0.15s ease"
@@ -1597,18 +1603,18 @@ const ProductForm: React.FC<ProductFormProps> = ({
                           h="40px"
                           borderRadius="10px"
                           variant="outline"
-                          borderColor={sectionIndex === 0 ? useColorModeValue("red.300", "red.500") : border}
-                          color={sectionIndex === 0 ? useColorModeValue("red.500", "red.300") : text}
+                          borderColor={sectionIndex === 0 ? cancelBorderColor : border}
+                          color={sectionIndex === 0 ? cancelTextColor : text}
                           bg="transparent"
                           fontWeight="600"
                           fontSize="sm"
                           _hover={{
-                            bg: sectionIndex === 0 ? useColorModeValue("red.50", "rgba(239, 68, 68, 0.15)") : surfaceMuted,
-                            borderColor: sectionIndex === 0 ? useColorModeValue("red.400", "red.400") : border,
-                            color: sectionIndex === 0 ? useColorModeValue("red.600", "red.200") : text,
+                            bg: sectionIndex === 0 ? cancelHoverBg : surfaceMuted,
+                            borderColor: sectionIndex === 0 ? cancelHoverBorder : border,
+                            color: sectionIndex === 0 ? cancelHoverColor : text,
                           }}
                           _active={{
-                            bg: sectionIndex === 0 ? useColorModeValue("red.100", "rgba(239, 68, 68, 0.25)") : surfaceMuted,
+                            bg: sectionIndex === 0 ? cancelActiveBg : surfaceMuted,
                             transform: "scale(0.98)",
                           }}
                           transition="all 0.15s ease"

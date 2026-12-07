@@ -68,19 +68,23 @@ export const useProductEdit = (onRefresh: () => void) => {
         ? {
             ...editProduct,
             images: editProduct.images || [],
-            productDetails: editProduct.productDetails
+            productDetails: Array.isArray(editProduct.productDetails)
+                ? editProduct.productDetails
+                : editProduct.productDetails && typeof editProduct.productDetails === "object"
                 ? Object.entries(editProduct.productDetails).map(
                     ([key, value]) => ({ key, value })
-                )
+                  )
                 : [],
             category: typeof editProduct.category === 'object' ? editProduct.category?._id : editProduct.category,
             subCategories: Array.isArray(editProduct.subCategories)
                 ? editProduct.subCategories.map((sub: any) => typeof sub === 'object' ? sub._id : sub)
                 : [],
-            information: editProduct.information
+            information: Array.isArray(editProduct.information)
+                ? editProduct.information
+                : editProduct.information && typeof editProduct.information === "object"
                 ? Object.entries(editProduct.information).map(
                     ([key, value]) => ({ key, value })
-                )
+                  )
                 : [],
             isAdmin: true, // Super Admin is always admin
             variants: editProduct ? editProduct.variants : [],

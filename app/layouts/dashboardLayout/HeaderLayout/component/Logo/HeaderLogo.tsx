@@ -33,7 +33,7 @@ const HeaderLogo = observer(() => {
                 <BiLeftArrowAlt fontSize={21} />
               )
             }
-            onClick={() => openDashSidebarFun()}
+            onClick={() => openDashSidebarFun(!isCallapse)}
             isRound
             bg={toggleBtnBg}
             color={toggleBtnColor}

@@ -25,6 +25,12 @@ class ShopStore {
 
     if (!forceRefresh && this.shopsCache && this.lastShopsPayload === currentPayload) {
       const response = this.shopsCache;
+      const cachedShops = response?.data?.data || [];
+      this.shop.data = cachedShops;
+      this.shop.totalPages = response?.data?.totalPages || 1;
+      this.shop.totalCount = response?.data?.total || 0;
+      this.shop.currentPage = page;
+      this.shop.loading = false;
       return response;
     }
 
@@ -208,10 +214,10 @@ class ShopStore {
       return this.inFlightProductsPromise;
     }
 
-    this.lastProductsPayload = currentPayload;
     this.inFlightProductsPromise = (async () => {
       try {
         const response = await axios.post(`/product`, sendData);
+        this.lastProductsPayload = currentPayload;
         this.productsCache = response.data;
         return response.data;
       } catch (err: any) {

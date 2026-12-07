@@ -63,7 +63,9 @@ export const HeaderModals: React.FC<HeaderModalsProps> = ({
               await stores.auth.addAddress(payload);
               onAddAddressClose();
             } catch (err: any) {
-              console.error("Failed to add address:", err);
+              stores.auth.notifyError?.(
+                err?.message || "Failed to save address. Please try again."
+              );
             }
           }}
         />

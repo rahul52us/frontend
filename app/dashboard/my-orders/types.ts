@@ -9,6 +9,8 @@ export interface OrderItem {
 
 export interface OrderStatusHistory {
   status: string;
+  previousStatus?: string;
+  actorRole?: string;
   timestamp: string | Date;
   remarks?: string;
 }
@@ -49,6 +51,24 @@ export interface OrderData {
     pincode?: string;
   };
   statusHistory?: OrderStatusHistory[];
+  cancelReason?: string;
+  cancelledAt?: string;
+  refundDetails?: {
+    refundId?: string;
+    amount?: number;
+    status?: string;
+    reason?: string;
+    initiatedAt?: string;
+    processedAt?: string;
+    partialRefunds?: Array<{
+      refundId?: string;
+      amount?: number;
+      status?: string;
+      reason?: string;
+      initiatedAt?: string;
+      processedAt?: string;
+    }>;
+  };
   createdAt: string;
   updatedAt: string;
 }

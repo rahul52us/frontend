@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useCallback, useMemo, useState } from "react";
 import {
   Badge,
   Box,
@@ -9,22 +9,27 @@ import {
   HStack,
   Icon,
   Image,
-  SimpleGrid,
   Text,
   VStack,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { FaRupeeSign } from "react-icons/fa";
-import {
-  FiBox,
-  FiChevronDown,
-  FiChevronUp,
-  FiClock,
-  FiMapPin,
-  FiPackage,
-  FiTruck,
-} from "react-icons/fi";
+import { FiChevronDown, FiChevronUp, FiClock, FiPackage } from "react-icons/fi";
 import OrderStatusBadge from "./OrderStatusBadge";
+import OrderDetailsPanel from "./OrderDetailsPanel";
+import OrderTrackingPanel from "./OrderTrackingPanel";
+import {
+  INR_FORMATTER,
+  ORDER_DATE_FORMATTER,
+  ORDER_PROGRESS_STEPS,
+  getOrderStageSummary,
+} from "./utils/orderTracking";
+import {
+  BUYER_CANCELLABLE_STATUSES,
+  ORDER_STATUS_ALIAS_MAP,
+  getPaymentStatusMeta,
+} from "../../../../utils/orderStatus";
+import { BuyerCancelOrderBox } from "../../../../component/common/BuyerCancelOrderBox";
 
 interface OrderItem {
   item_id?: string;
@@ -37,29 +42,52 @@ interface OrderItem {
 
 interface OrderCardProps {
   order: any;
+  onOrderUpdated?: (updatedOrder: any) => void;
 }
 
-const OrderCard = ({ order }: OrderCardProps) => {
+const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const toggleExpanded = useCallback(() => setIsExpanded((prev) => !prev), []);
+
+  const canCancel = BUYER_CANCELLABLE_STATUSES.includes(
+    String(order?.orderStatus || "").toLowerCase() as any
+  );
+  const paymentMeta = getPaymentStatusMeta(order?.paymentStatus);
 
   const orderItems: OrderItem[] = useMemo(() => order?.items || [], [order?.items]);
-  const orderTotal = order?.quote?.price?.value || order?.total || 0;
-  const deliveryAddress = order?.shippingAddress;
+  const orderTotal = Number(order?.quote?.price?.value || order?.total || 0) || 0;
+  const { itemsSubtotal, totalQuantity } = useMemo(
+    () =>
+      orderItems.reduce(
+        (acc, item) => {
+          const qty = Number(item?.quantity || 1);
+          acc.itemsSubtotal += Number(item?.unitPrice || 0) * qty;
+          acc.totalQuantity += qty;
+          return acc;
+        },
+        { itemsSubtotal: 0, totalQuantity: 0 }
+      ),
+    [orderItems]
+  );
+
   const companyName = order?.company?.name;
+  const normalizedOrderStatus = useMemo(() => {
+    const raw = String(order?.orderStatus || "").toLowerCase();
+    return ORDER_STATUS_ALIAS_MAP[raw] || raw;
+  }, [order?.orderStatus]);
+  const currentStepIndex = useMemo(
+    () => ORDER_PROGRESS_STEPS.findIndex((s) => s.key === normalizedOrderStatus),
+    [normalizedOrderStatus]
+  );
+  const stageSummary = useMemo(
+    () => getOrderStageSummary(normalizedOrderStatus, companyName),
+    [normalizedOrderStatus, companyName]
+  );
 
   const formattedDate = useMemo(() => {
     if (!order?.createdAt) return "N/A";
-    return new Date(order.createdAt).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+    return ORDER_DATE_FORMATTER.format(new Date(order.createdAt));
   }, [order?.createdAt]);
-
-  const totalQuantity = useMemo(
-    () => orderItems.reduce((acc, item) => acc + (item.quantity || 1), 0),
-    [orderItems]
-  );
 
   return (
     <Box
@@ -75,7 +103,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
         boxShadow: "md",
       }}
     >
-      {/* ─── Card Header (Compact, modern banner) ─── */}
+      {/* ─── Card Header ─── */}
       <Box
         px={{ base: 4, sm: 5, md: 6 }}
         py={{ base: 3.5, md: 4 }}
@@ -89,7 +117,6 @@ const OrderCard = ({ order }: OrderCardProps) => {
           align={{ base: "stretch", sm: "center" }}
           gap={2.5}
         >
-          {/* Order ID & Date */}
           <HStack spacing={3} align="center" flexWrap="wrap">
             <Box
               p={2}
@@ -133,19 +160,20 @@ const OrderCard = ({ order }: OrderCardProps) => {
                 <Icon as={FiClock} boxSize={3} />
                 <Text>{formattedDate}</Text>
                 <Text>•</Text>
-                <Text>{orderItems.length} {orderItems.length === 1 ? "item" : "items"} ({totalQuantity} pcs)</Text>
+                <Text>
+                  {orderItems.length} {orderItems.length === 1 ? "item" : "items"} ({totalQuantity} pcs)
+                </Text>
               </HStack>
             </VStack>
           </HStack>
 
-          {/* Status Badge */}
           <Flex align="center" justify={{ base: "space-between", sm: "flex-end" }} gap={2}>
             <OrderStatusBadge status={order?.orderStatus || "pending"} />
           </Flex>
         </Flex>
       </Box>
 
-      {/* ─── Card Body: Item Preview Row ─── */}
+      {/* ─── Card Body ─── */}
       <Box p={{ base: 4, sm: 5, md: 6 }}>
         <VStack align="stretch" spacing={3.5}>
           {orderItems.map((item, index) => (
@@ -163,7 +191,6 @@ const OrderCard = ({ order }: OrderCardProps) => {
               transition="all 0.15s ease"
             >
               <HStack spacing={3.5} align="center" minW={0} flex={1}>
-                {/* Product Thumbnail */}
                 <Box
                   w={{ base: "60px", sm: "70px" }}
                   h={{ base: "60px", sm: "70px" }}
@@ -186,7 +213,6 @@ const OrderCard = ({ order }: OrderCardProps) => {
                   />
                 </Box>
 
-                {/* Product Details */}
                 <VStack align="start" spacing={1} minW={0} flex={1}>
                   <Text
                     fontSize="sm"
@@ -210,14 +236,11 @@ const OrderCard = ({ order }: OrderCardProps) => {
                     >
                       Qty: {item.quantity}
                     </Badge>
-                    <Text>
-                      ₹{(item.unitPrice || 0).toLocaleString("en-IN")} each
-                    </Text>
+                    <Text>₹{INR_FORMATTER.format(Number(item.unitPrice || 0))} each</Text>
                   </HStack>
                 </VStack>
               </HStack>
 
-              {/* Line Price Tag */}
               <Flex
                 align="center"
                 justify={{ base: "flex-end", sm: "flex-end" }}
@@ -227,118 +250,56 @@ const OrderCard = ({ order }: OrderCardProps) => {
                 fontSize="md"
               >
                 <Icon as={FaRupeeSign} boxSize={3.5} />
-                <Text>
-                  {((item.unitPrice || 0) * (item.quantity || 1)).toLocaleString("en-IN")}
-                </Text>
+                <Text>{INR_FORMATTER.format(Number(item.unitPrice || 0) * Number(item.quantity || 1))}</Text>
               </Flex>
             </Flex>
           ))}
         </VStack>
 
-        {/* ─── Expandable Details (Delivery Address, Payment Info) ─── */}
-        <Collapse in={isExpanded} animateOpacity>
-          <Box
-            mt={4}
-            pt={4}
-            borderTop="1px dashed"
-            borderColor="var(--color-border)"
-          >
-            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
-              {deliveryAddress && (
-                <Box
-                  p={3.5}
-                  borderRadius="xl"
-                  bg="var(--color-surface-soft)"
-                  borderWidth="1px"
-                  borderColor="var(--color-border)"
-                >
-                  <HStack spacing={2} color="var(--color-primary)" mb={1.5}>
-                    <Icon as={FiMapPin} boxSize={3.5} />
-                    <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.05em">
-                      Delivery Address
-                    </Text>
-                  </HStack>
-                  <Text fontSize="sm" fontWeight="700" color="var(--color-text-primary)">
-                    {deliveryAddress.name || deliveryAddress.contactName || "Default Address"}
-                  </Text>
-                  <Text fontSize="xs" color="var(--color-text-secondary)" mt={0.5} lineHeight="tall">
-                    {[
-                      deliveryAddress.address || deliveryAddress.street,
-                      deliveryAddress.city,
-                      deliveryAddress.state,
-                      deliveryAddress.pinCode || deliveryAddress.postalCode,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </Text>
-                  {deliveryAddress.phone && (
-                    <Text fontSize="xs" color="var(--color-text-secondary)" mt={1}>
-                      Phone: {deliveryAddress.phone}
-                    </Text>
-                  )}
-                </Box>
-              )}
-
-              <Box
-                p={3.5}
-                borderRadius="xl"
-                bg="var(--color-surface-soft)"
-                borderWidth="1px"
-                borderColor="var(--color-border)"
-              >
-                <HStack spacing={2} color="var(--color-primary)" mb={1.5}>
-                  <Icon as={FiTruck} boxSize={3.5} />
-                  <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.05em">
-                    Order Summary
-                  </Text>
-                </HStack>
-                <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)" mb={1}>
-                  <Text>Payment Method:</Text>
-                  <Badge
-                    textTransform="uppercase"
-                    fontSize="3xs"
-                    px={2}
-                    py={0.5}
-                    borderRadius="full"
-                    colorScheme={order?.paymentMethod === "online" ? "green" : "blue"}
-                  >
-                    {order?.paymentMethod || "COD"}
-                  </Badge>
-                </HStack>
-                <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)">
-                  <Text>Items Subtotal:</Text>
-                  <Text fontWeight="600">
-                    ₹{parseFloat(orderTotal.toString()).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
-                  </Text>
-                </HStack>
-              </Box>
-            </SimpleGrid>
+        <Collapse in={isExpanded} animateOpacity unmountOnExit>
+          <Box mt={4} pt={4} borderTop="1px dashed" borderColor="var(--color-border)">
+            <OrderDetailsPanel
+              order={order}
+              deliveryAddress={order?.shippingAddress}
+              paymentMeta={paymentMeta}
+              itemsSubtotal={itemsSubtotal}
+              orderTotal={orderTotal}
+            />
+            <OrderTrackingPanel
+              normalizedOrderStatus={normalizedOrderStatus}
+              currentStepIndex={currentStepIndex}
+              stageSummary={stageSummary}
+              statusHistory={order?.statusHistory}
+            />
           </Box>
         </Collapse>
 
         <Divider my={4} borderColor="var(--color-border)" />
 
-        {/* ─── Card Footer: Total Amount & Toggle Button ─── */}
+        {canCancel && (
+          <Box mb={3}>
+            <BuyerCancelOrderBox orderId={order._id} onOrderUpdated={onOrderUpdated} size="xs" />
+          </Box>
+        )}
+
         <Flex
           direction={{ base: "column", sm: "row" }}
           justify="space-between"
           align={{ base: "stretch", sm: "center" }}
           gap={3}
         >
-          {/* Toggle Details Button */}
           <Button
             size="xs"
             variant="ghost"
             color="var(--color-text-secondary)"
             _hover={{ color: "var(--color-text-primary)", bg: "var(--color-surface-hover)" }}
             rightIcon={<Icon as={isExpanded ? FiChevronUp : FiChevronDown} />}
-            onClick={() => setIsExpanded((prev) => !prev)}
+            onClick={toggleExpanded}
             alignSelf={{ base: "flex-start", sm: "center" }}
           >
             {isExpanded ? "Hide Details" : "View Order Details"}
           </Button>
 
-          {/* Total Amount Pill */}
           <HStack justify={{ base: "space-between", sm: "flex-end" }} spacing={3}>
             <Text fontSize="sm" color="var(--color-text-secondary)" fontWeight="600">
               Total Amount:
@@ -355,9 +316,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
             >
               <Icon as={FaRupeeSign} boxSize={3.5} />
               <Text fontSize="lg" fontWeight="900" lineHeight="1">
-                {parseFloat(orderTotal.toString()).toLocaleString("en-IN", {
-                  maximumFractionDigits: 2,
-                })}
+                {INR_FORMATTER.format(orderTotal)}
               </Text>
             </HStack>
           </HStack>

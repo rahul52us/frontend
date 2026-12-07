@@ -14,30 +14,14 @@ import {
 import React from "react";
 import { FiCheckCircle, FiClock, FiPackage, FiShoppingBag, FiTruck } from "react-icons/fi";
 import { OrderData } from "../types";
+import { getOrderStatusMeta, getPaymentStatusMeta } from "../../../utils/orderStatus";
 
 interface OrderCardProps {
   order: OrderData;
   onClick: (order: OrderData) => void;
 }
 
-const getStatusBadge = (status: string) => {
-  const norm = String(status || "").toLowerCase();
-  switch (norm) {
-    case "delivered":
-    case "completed":
-      return { label: "Delivered", colorScheme: "green" };
-    case "shipped":
-      return { label: "Dispatched", colorScheme: "blue" };
-    case "processing":
-    case "in-progress":
-      return { label: "Processing", colorScheme: "orange" };
-    case "cancelled":
-    case "returned":
-      return { label: "Cancelled", colorScheme: "red" };
-    default:
-      return { label: "Order Placed", colorScheme: "purple" };
-  }
-};
+const getStatusBadge = (status: string) => getOrderStatusMeta(status);
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
@@ -109,9 +93,25 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onClick }) => {
               >
                 {badge.label}
               </Badge>
+              {(order.paymentStatus === "refund_initiated" ||
+                order.paymentStatus === "refunded" ||
+                order.paymentStatus === "failed") && (
+                <Badge
+                  colorScheme={getPaymentStatusMeta(order.paymentStatus).colorScheme}
+                  borderRadius="full"
+                  px={2}
+                  py={0.2}
+                  fontSize="9px"
+                  fontWeight="800"
+                  textTransform="uppercase"
+                  flexShrink={0}
+                >
+                  {getPaymentStatusMeta(order.paymentStatus).label}
+                </Badge>
+              )}
             </HStack>
             <Text fontSize="10px" color={textMuted} noOfLines={1} mt={0.2}>
-              #{order.orderId.slice(-8)} • {formatDate(order.createdAt)} • {itemCount} {itemCount === 1 ? "item" : "items"}
+              #{String(order?.orderId || order?._id || "").slice(-8)} • {formatDate(order.createdAt)} • {itemCount} {itemCount === 1 ? "item" : "items"}
             </Text>
           </Box>
         </HStack>
@@ -120,8 +120,8 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onClick }) => {
           <Text fontSize={{ base: "14px", md: "16px" }} fontWeight="900" color={textPrimary}>
             {formatCurrency(totalAmount)}
           </Text>
-          <Text fontSize="9px" color="green.600" textTransform="uppercase" fontWeight="700">
-            {order.paymentMethod} • PAID
+          <Text fontSize="9px" color={textMuted} textTransform="uppercase" fontWeight="700">
+            {order.paymentMethod} • {getPaymentStatusMeta(order.paymentStatus).label}
           </Text>
         </Box>
       </Flex>

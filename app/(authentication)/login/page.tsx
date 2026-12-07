@@ -142,19 +142,31 @@ const LoginFormContent = observer(() => {
   const leftCardBg = useColorModeValue("white", "var(--color-surface-elevated)");
   const leftTextColor = useColorModeValue("gray.900", "var(--color-text-primary)");
   const leftSubtextColor = useColorModeValue("gray.700", "var(--color-text-secondary)");
+  const otpBorderColor = useColorModeValue("#E2E8F0", "var(--color-border-strong)");
+  const otpBgColor = useColorModeValue("#F8FAFD", "var(--color-surface-soft)");
+  const otpTextColor = useColorModeValue("gray.900", "white");
+  const otpFocusBgColor = useColorModeValue("white", "var(--color-surface-elevated)");
+  const changeNumberColor = useColorModeValue("gray.600", "gray.300");
 
   useEffect(() => {
     const savedInfo = sessionStorage.getItem("loginInfo");
     const savedStep = sessionStorage.getItem("step");
 
     if (savedInfo) {
-      const parsedInfo = JSON.parse(savedInfo) as LoginInfo;
-      setLoginInfo(parsedInfo);
-      setPhone(parsedInfo.phone || "");
+      try {
+        const parsedInfo = JSON.parse(savedInfo) as LoginInfo;
+        setLoginInfo(parsedInfo);
+        setPhone(parsedInfo?.phone || "");
+      } catch {
+        sessionStorage.removeItem("loginInfo");
+      }
     }
 
     if (savedStep) {
-      setStep(parseInt(savedStep, 10));
+      const parsedStep = parseInt(savedStep, 10);
+      if (Number.isFinite(parsedStep)) {
+        setStep(parsedStep);
+      }
     }
   }, []);
 
@@ -672,14 +684,14 @@ const LoginFormContent = observer(() => {
                               w={{ base: "46px", sm: "52px" }}
                               borderRadius="14px"
                               borderWidth="1.5px"
-                              borderColor={useColorModeValue("#E2E8F0", "var(--color-border-strong)")}
-                              bg={useColorModeValue("#F8FAFD", "var(--color-surface-soft)")}
-                              color={useColorModeValue("gray.900", "white")}
+                              borderColor={otpBorderColor}
+                              bg={otpBgColor}
+                              color={otpTextColor}
                               fontSize={{ base: "lg", sm: "xl" }}
                               fontWeight="700"
                               textAlign="center"
                               _focus={{
-                                bg: useColorModeValue("white", "var(--color-surface-elevated)"),
+                                bg: otpFocusBgColor,
                                 borderWidth: "2px",
                                 borderColor: meta.accent,
                               }}
@@ -689,14 +701,14 @@ const LoginFormContent = observer(() => {
                               w={{ base: "46px", sm: "52px" }}
                               borderRadius="14px"
                               borderWidth="1.5px"
-                              borderColor={useColorModeValue("#E2E8F0", "var(--color-border-strong)")}
-                              bg={useColorModeValue("#F8FAFD", "var(--color-surface-soft)")}
-                              color={useColorModeValue("gray.900", "white")}
+                              borderColor={otpBorderColor}
+                              bg={otpBgColor}
+                              color={otpTextColor}
                               fontSize={{ base: "lg", sm: "xl" }}
                               fontWeight="700"
                               textAlign="center"
                               _focus={{
-                                bg: useColorModeValue("white", "var(--color-surface-elevated)"),
+                                bg: otpFocusBgColor,
                                 borderWidth: "2px",
                                 borderColor: meta.accent,
                               }}
@@ -706,14 +718,14 @@ const LoginFormContent = observer(() => {
                               w={{ base: "46px", sm: "52px" }}
                               borderRadius="14px"
                               borderWidth="1.5px"
-                              borderColor={useColorModeValue("#E2E8F0", "var(--color-border-strong)")}
-                              bg={useColorModeValue("#F8FAFD", "var(--color-surface-soft)")}
-                              color={useColorModeValue("gray.900", "white")}
+                              borderColor={otpBorderColor}
+                              bg={otpBgColor}
+                              color={otpTextColor}
                               fontSize={{ base: "lg", sm: "xl" }}
                               fontWeight="700"
                               textAlign="center"
                               _focus={{
-                                bg: useColorModeValue("white", "var(--color-surface-elevated)"),
+                                bg: otpFocusBgColor,
                                 borderWidth: "2px",
                                 borderColor: meta.accent,
                               }}
@@ -723,14 +735,14 @@ const LoginFormContent = observer(() => {
                               w={{ base: "46px", sm: "52px" }}
                               borderRadius="14px"
                               borderWidth="1.5px"
-                              borderColor={useColorModeValue("#E2E8F0", "var(--color-border-strong)")}
-                              bg={useColorModeValue("#F8FAFD", "var(--color-surface-soft)")}
-                              color={useColorModeValue("gray.900", "white")}
+                              borderColor={otpBorderColor}
+                              bg={otpBgColor}
+                              color={otpTextColor}
                               fontSize={{ base: "lg", sm: "xl" }}
                               fontWeight="700"
                               textAlign="center"
                               _focus={{
-                                bg: useColorModeValue("white", "var(--color-surface-elevated)"),
+                                bg: otpFocusBgColor,
                                 borderWidth: "2px",
                                 borderColor: meta.accent,
                               }}
@@ -740,14 +752,14 @@ const LoginFormContent = observer(() => {
                               w={{ base: "46px", sm: "52px" }}
                               borderRadius="14px"
                               borderWidth="1.5px"
-                              borderColor={useColorModeValue("#E2E8F0", "var(--color-border-strong)")}
-                              bg={useColorModeValue("#F8FAFD", "var(--color-surface-soft)")}
-                              color={useColorModeValue("gray.900", "white")}
+                              borderColor={otpBorderColor}
+                              bg={otpBgColor}
+                              color={otpTextColor}
                               fontSize={{ base: "lg", sm: "xl" }}
                               fontWeight="700"
                               textAlign="center"
                               _focus={{
-                                bg: useColorModeValue("white", "var(--color-surface-elevated)"),
+                                bg: otpFocusBgColor,
                                 borderWidth: "2px",
                                 borderColor: meta.accent,
                               }}
@@ -757,14 +769,14 @@ const LoginFormContent = observer(() => {
                               w={{ base: "46px", sm: "52px" }}
                               borderRadius="14px"
                               borderWidth="1.5px"
-                              borderColor={useColorModeValue("#E2E8F0", "var(--color-border-strong)")}
-                              bg={useColorModeValue("#F8FAFD", "var(--color-surface-soft)")}
-                              color={useColorModeValue("gray.900", "white")}
+                              borderColor={otpBorderColor}
+                              bg={otpBgColor}
+                              color={otpTextColor}
                               fontSize={{ base: "lg", sm: "xl" }}
                               fontWeight="700"
                               textAlign="center"
                               _focus={{
-                                bg: useColorModeValue("white", "var(--color-surface-elevated)"),
+                                bg: otpFocusBgColor,
                                 borderWidth: "2px",
                                 borderColor: meta.accent,
                               }}
@@ -789,7 +801,7 @@ const LoginFormContent = observer(() => {
                           variant="ghost"
                           leftIcon={<Icon as={FiArrowLeft} />}
                           onClick={handleStepBack}
-                          color={useColorModeValue("gray.600", "gray.300")}
+                          color={changeNumberColor}
                           size="sm"
                           _hover={{ color: meta.accent, bg: "transparent" }}
                         >

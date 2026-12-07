@@ -346,7 +346,6 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
       const altEmail = formData.alternateEmail.trim();
       const altPhone = formData.alternatePhone.trim();
 
-      if (phone && phone !== user.phone) updateData.phone = phone;
       if (email && email !== user.email) updateData.email = email;
 
       // Alternate contacts (can be cleared)
@@ -550,8 +549,9 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
                   placeholder="9876543210"
                   value={formData.phone}
                   onChange={handleInputChange}
+                  isReadOnly
                   error={errors.phone}
-                  helper="Used for delivery updates and OTP verification."
+                  helper="Primary phone is verified via OTP and cannot be edited here."
                 />
               </SimpleGrid>
             </Group>

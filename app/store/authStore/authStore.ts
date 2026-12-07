@@ -60,8 +60,13 @@ class AuthStore {
     axios.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response && error.response.status === 401) {
-          this.logout(); // Logout on 401
+        const requestUrl = String(error?.config?.url || "");
+        const isAuthChallengeEndpoint =
+          requestUrl.includes("/auth/login") ||
+          requestUrl.includes("/auth/admin/signup");
+
+        if (error.response && error.response.status === 401 && !isAuthChallengeEndpoint) {
+          this.logout(); // Logout on 401 for authenticated sessions
         }
         return Promise.reject(error);
       }
@@ -83,25 +88,19 @@ class AuthStore {
     }
   };
 
-  changePassword = async (sendData: any) => {
-    try {
-      const { data } = await axios.post("/auth/change-password", { ...sendData, company: stores.auth.company });
-      return data;
-    } catch (err: any) {
-      return Promise.reject(err?.response?.data || err);
-    }
+  changePassword = async (_sendData?: any) => {
+    return Promise.reject({
+      message: "Password change is not supported for OTP-based authentication.",
+    });
   };
 
   doLogout = () => {
-    this.user = null;
-    this.company = null;
-    this.clearLocalStorage();
+    this.logout();
   };
 
   clearLocalStorage = () => {
-    localStorage.removeItem(
-      AUTH_TOKEN as string
-    );
+    if (typeof window === "undefined") return;
+    localStorage.removeItem(AUTH_TOKEN as string);
     sessionStorage.removeItem(USER_SESSION_DATA!);
   };
 
@@ -240,7 +239,7 @@ class AuthStore {
       if (this.token && typeof window !== "undefined") {
         localStorage.setItem(AUTH_TOKEN, this.token);
         // Fast-path: kick off cart sync and user profile in background without blocking navigation
-        void stores.cartStore.syncCart();
+        void stores.cartStore.syncCart().catch(() => {});
         void this.fetchUser();
       }
 
@@ -266,7 +265,7 @@ class AuthStore {
       const isSuperAdmin = this.user?.type === "superAdmin" || this.user?.role === "superAdmin" || (Array.isArray(this.user?.role) && this.user.role.includes("superAdmin"));
       if (!isSuperAdmin) {
         stores.cartStore.fetchCart();
-        this.fetchWishlist();
+        void this.fetchWishlist().catch(() => {});
       }
     } catch (err: any) {
       this.error = err?.response?.data?.message || "Failed to fetch user info.";
@@ -305,17 +304,18 @@ class AuthStore {
 
   // Logout user
   logout = () => {
+    // Clear in-memory cart before removing AUTH_TOKEN so guest_cart is not wiped
+    stores.cartStore.clearCart();
+    stores.notificationStore?.dispose?.();
+
     this.token = null;
     this.user = null;
     this.company = null;
+    this.addresses = [];
+    this.wishlist = [];
     this.error = null;
 
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(AUTH_TOKEN);
-    }
-
-    // Clear cart to prevent next user seeing previous user's items
-    stores.cartStore.clearCart();
+    this.clearLocalStorage();
   };
   // Address Management
   addAddress = async (addressData: any) => {
@@ -422,13 +422,27 @@ class AuthStore {
     }
   };
 
-  updateProfile = async (profileData: { phone?: string; email?: string }) => {
+  updateProfile = async (profileData: {
+    phone?: string;
+    email?: string;
+    alternatePhone?: string;
+    alternateEmail?: string;
+    socialLinks?: Record<string, any>;
+  }) => {
     try {
       const { data } = await axios.put("/user/profile", profileData);
       // Update local user data
       if (this.user) {
         if (profileData.phone) this.user.phone = profileData.phone;
         if (profileData.email) this.user.email = profileData.email;
+        if (profileData.alternatePhone !== undefined) this.user.alternatePhone = profileData.alternatePhone;
+        if (profileData.alternateEmail !== undefined) this.user.alternateEmail = profileData.alternateEmail;
+        if (profileData.socialLinks) {
+          this.user.socialLinks = {
+            ...(this.user.socialLinks || {}),
+            ...profileData.socialLinks,
+          };
+        }
       }
       return data;
     } catch (err: any) {

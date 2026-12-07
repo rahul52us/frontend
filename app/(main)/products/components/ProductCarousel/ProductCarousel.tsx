@@ -504,12 +504,12 @@ const ProductCarousel = observer(() => {
         const productToAdd = product.raw || product;
         await cartStore.addToCart(productToAdd);
         showAddToCartToast(productToAdd);
-      } catch {
+      } catch (err: any) {
         toast({
-          title: 'Added to cart',
-          description: `${product.name} added to your cart.`,
-          status: 'success',
-          duration: 2000,
+          title: 'Could not add to cart',
+          description: err?.response?.data?.message || err?.message || 'Please try again.',
+          status: 'error',
+          duration: 2500,
           isClosable: true,
           position: 'bottom-right',
         });

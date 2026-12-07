@@ -425,6 +425,10 @@ const SignUpForm = observer(() => {
   const headerBorder = useColorModeValue("gray.100", "var(--color-border)");
   const headerText = useColorModeValue("gray.900", "var(--color-text-primary)");
   const headerSub = useColorModeValue("gray.500", "var(--color-text-secondary)");
+  const otpBg = useColorModeValue("#F8FAFD", "var(--color-surface-soft)");
+  const otpBorder = useColorModeValue("gray.200", "var(--color-border-strong)");
+  const otpColor = useColorModeValue("gray.900", "white");
+  const otpFocusBg = useColorModeValue("white", "var(--color-surface-elevated)");
   const backBtnBg = useColorModeValue("gray.50", "var(--color-surface-soft)");
   const [isRouteTransitioning, setIsRouteTransitioning] = useState(false);
   const [isSellerAccountVerified, setIsSellerAccountVerified] = useState(false);
@@ -761,13 +765,18 @@ const SignUpForm = observer(() => {
 
   const setSellerFieldValue = (path: string, value: any) => {
     setSellerData((prev: any) => {
-      const next = JSON.parse(JSON.stringify(prev));
+      const next: any = Array.isArray(prev) ? [...prev] : { ...(prev || {}) };
       const keys = path.replace(/\[(\d+)\]/g, ".$1").split(".");
       let cursor = next;
       for (let i = 0; i < keys.length - 1; i += 1) {
         const key = keys[i];
-        if (cursor[key] === undefined) {
+        const existing = cursor[key];
+        if (existing === undefined || existing === null) {
           cursor[key] = /^\d+$/.test(keys[i + 1]) ? [] : {};
+        } else if (Array.isArray(existing)) {
+          cursor[key] = [...existing];
+        } else if (typeof existing === "object") {
+          cursor[key] = { ...existing };
         }
         cursor = cursor[key];
       }
@@ -1220,7 +1229,7 @@ const roleOptions :any= [
 <RoleSelector
   options={roleOptions}
   value={intent}
-  onChange={setIntent}
+  onChange={setIntentSelection}
 />
 
 
@@ -1370,16 +1379,19 @@ const roleOptions :any= [
   };
 
   const renderSellerCategoriesStep = () => (
-    <CategorySelector
-      categories={categoryOptions}
-      selected={sellerData.categories}
-      onChange={(categories) =>
-        setSellerData((prev) => ({ ...prev, categories }))
-      }
-      loading={categoryLoading}
-      primaryColor={PRIMARY_COLOR}
-      maxSelection={5}
-    />
+    <VStack align="stretch" spacing={3}>
+      <CategorySelector
+        categories={categoryOptions}
+        selected={sellerData.categories}
+        onChange={(categories) =>
+          setSellerData((prev) => ({ ...prev, categories }))
+        }
+        loading={categoryLoading}
+        primaryColor={PRIMARY_COLOR}
+        maxSelection={5}
+      />
+      <FieldError message={errors.categories} />
+    </VStack>
   );
     // <VStack align="stretch" spacing={5}>
     //   <Box
@@ -1800,10 +1812,10 @@ const roleOptions :any= [
               pattern="[0-9]*"
               autoComplete="one-time-code"
               borderRadius="14px"
-              bg={useColorModeValue("#F8FAFD", "var(--color-surface-soft)")}
+              bg={otpBg}
               border="1.5px solid"
-              borderColor={useColorModeValue("gray.200", "var(--color-border-strong)")}
-              color={useColorModeValue("gray.900", "white")}
+              borderColor={otpBorder}
+              color={otpColor}
               fontSize={{ base: "lg", sm: "xl" }}
               fontWeight="700"
               textAlign="center"
@@ -1812,7 +1824,7 @@ const roleOptions :any= [
               _focus={{
                 borderWidth: "2px",
                 borderColor: PRIMARY_COLOR,
-                bg: useColorModeValue("white", "var(--color-surface-elevated)"),
+                bg: otpFocusBg,
                 boxShadow: `0 0 0 3px ${intent === "seller" ? "rgba(20, 184, 166, 0.15)" : "rgba(59, 130, 246, 0.15)"}`
               }}
             />

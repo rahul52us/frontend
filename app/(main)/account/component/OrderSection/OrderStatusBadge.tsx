@@ -3,18 +3,18 @@ import { Badge, HStack, Icon, Text } from "@chakra-ui/react";
 import { FaBox, FaCheckCircle, FaTimesCircle, FaTruck } from "react-icons/fa";
 import { getOrderStatusMeta, normalizeOrderStatusKey } from "../../../../utils/orderStatus";
 
-const statusColors: Record<string, { color: string; icon: any }> = {
-  delivered: { color: "green", icon: FaCheckCircle },
-  cancelled: { color: "red", icon: FaTimesCircle },
-  processing: { color: "orange", icon: FaTruck },
-  shipped: { color: "purple", icon: FaTruck },
-  created: { color: "blue", icon: FaBox },
-  initialized: { color: "gray", icon: FaBox },
-};
-
-const defaultStatus = {
-  color: "gray",
-  icon: FaBox,
+const statusIcons: Record<string, any> = {
+  delivered: FaCheckCircle,
+  cancelled: FaTimesCircle,
+  rto_initiated: FaTimesCircle,
+  rto_delivered: FaTimesCircle,
+  return_rejected: FaTimesCircle,
+  processing: FaTruck,
+  ready_to_ship: FaBox,
+  shipped: FaTruck,
+  out_for_delivery: FaTruck,
+  created: FaBox,
+  initialized: FaBox,
 };
 
 interface OrderStatusBadgeProps {
@@ -24,10 +24,10 @@ interface OrderStatusBadgeProps {
 const OrderStatusBadge = ({ status }: OrderStatusBadgeProps) => {
   const normalizedStatus = normalizeOrderStatusKey(status);
   const meta = getOrderStatusMeta(status);
-  const { color, icon } = statusColors[normalizedStatus] || defaultStatus;
+  const icon = statusIcons[normalizedStatus] || FaBox;
 
   return (
-    <Badge colorScheme={color} px={3} py={1} borderRadius="md">
+    <Badge colorScheme={meta.colorScheme} px={3} py={1} borderRadius="md">
       <HStack spacing={2}>
         <Icon as={icon} />
         <Text textTransform="capitalize">{meta.label}</Text>

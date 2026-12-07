@@ -226,25 +226,26 @@ const DetailedProductPage = memo(
         showAddToCartToast(product);
         setAddedSuccess(true);
         setTimeout(() => setAddedSuccess(false), 1400);
+      } catch (err: any) {
+        toast({
+          title: err?.response?.data?.message || err?.message || "Could not add to cart",
+          status: "error",
+          duration: 2500,
+        });
       } finally {
         setIsAddingCart(false);
       }
-    }, [cartStore, isAddingCart, product, showAddToCartToast]);
+    }, [cartStore, isAddingCart, product, showAddToCartToast, toast]);
 
     const handleMobileBuyNow = useCallback(async () => {
       if (isBuyingNow || !product) return;
       try {
         setIsBuyingNow(true);
-        await cartStore.addToCart(product);
-        if (cartStore.openCart) {
-          cartStore.openCart();
-        } else {
-          router.push("/checkout");
-        }
+        router.push(`/checkout?buyNow=true&productId=${product._id || product.id}`);
       } finally {
         setIsBuyingNow(false);
       }
-    }, [cartStore, isBuyingNow, product, router]);
+    }, [isBuyingNow, product, router]);
 
     const handleShare = useCallback(async () => {
       const shareUrl = typeof window !== "undefined" ? window.location.href : "";
@@ -261,13 +262,21 @@ const DetailedProductPage = memo(
         }
       }
       if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-        toast({
-          title: "Link copied!",
-          description: "Product link copied to your clipboard.",
-          status: "success",
-          duration: 2000,
-        });
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          toast({
+            title: "Link copied!",
+            description: "Product link copied to your clipboard.",
+            status: "success",
+            duration: 2000,
+          });
+        } catch {
+          toast({
+            title: "Unable to copy link",
+            status: "warning",
+            duration: 2000,
+          });
+        }
       }
     }, [productTitle, toast]);
 

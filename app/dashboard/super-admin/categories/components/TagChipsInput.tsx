@@ -38,8 +38,10 @@ export const TagChipsInput: React.FC<TagChipsInputProps> = ({
   const tagColor = useColorModeValue("blue.700", "brand.300");
   const inputTextColor = useColorModeValue("gray.800", "white");
   const placeholderColor = useColorModeValue("gray.400", "gray.500");
+  const labelColor = useColorModeValue("gray.700", "gray.200");
 
   const addTag = (rawText: string) => {
+    if (disabled) return;
     const trimmed = rawText.trim();
     if (!trimmed) return;
 
@@ -70,6 +72,7 @@ export const TagChipsInput: React.FC<TagChipsInputProps> = ({
   };
 
   const removeTag = (indexToRemove: number) => {
+    if (disabled) return;
     const next = values.filter((_, idx) => idx !== indexToRemove);
     onChange(next);
   };
@@ -77,7 +80,7 @@ export const TagChipsInput: React.FC<TagChipsInputProps> = ({
   return (
     <Box>
       {label ? (
-        <Text fontSize="xs" fontWeight="700" mb={1.5} color={useColorModeValue("gray.700", "gray.200")}>
+        <Text fontSize="xs" fontWeight="700" mb={1.5} color={labelColor}>
           {label}
         </Text>
       ) : null}
@@ -107,7 +110,7 @@ export const TagChipsInput: React.FC<TagChipsInputProps> = ({
               <TagLabel fontSize="12px" fontWeight="600">
                 {tag}
               </TagLabel>
-              <TagCloseButton onClick={() => removeTag(idx)} />
+              {!disabled && <TagCloseButton onClick={() => removeTag(idx)} />}
             </Tag>
           ))}
 
@@ -120,15 +123,16 @@ export const TagChipsInput: React.FC<TagChipsInputProps> = ({
               _placeholder={{ color: placeholderColor }}
               placeholder={values.length === 0 ? placeholder : "Add more..."}
               value={inputValue}
+              isDisabled={disabled}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
               onBlur={() => {
-                if (inputValue.trim()) {
+                if (!disabled && inputValue.trim()) {
                   addTag(inputValue);
                 }
               }}
             />
-            {inputValue.trim() ? (
+            {!disabled && inputValue.trim() ? (
               <IconButton
                 aria-label="Add value"
                 icon={<FiPlus />}

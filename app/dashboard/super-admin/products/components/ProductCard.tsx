@@ -69,6 +69,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
     "rgba(20, 184, 166, 0.14)"
   );
   const mediaIconColor = useColorModeValue("brand.600", "teal.300");
+  const mediaIconBorder = useColorModeValue("brand.100", "rgba(20, 184, 166, 0.25)");
+  const subCatBadgeBg = useColorModeValue("gray.100", "rgba(255, 255, 255, 0.06)");
+  const standardBadgeBg = useColorModeValue("gray.200", "rgba(255, 255, 255, 0.06)");
 
   const titleColor = useColorModeValue("gray.800", "var(--merchant-text, #ffffff)");
   const titleColorHover = useColorModeValue("brand.600", "teal.300");
@@ -165,7 +168,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               borderRadius="16px"
               bg={mediaIconBg}
               border="1px solid"
-              borderColor={useColorModeValue("brand.100", "rgba(20, 184, 166, 0.25)")}
+              borderColor={mediaIconBorder}
               align="center"
               justify="center"
               color={mediaIconColor}
@@ -305,7 +308,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
           {Array.isArray(product.subCategories) && product.subCategories.length > 0 && (
             <Badge
-              bg={useColorModeValue("gray.100", "rgba(255, 255, 255, 0.06)")}
+              bg={subCatBadgeBg}
               color={metaTextColor}
               variant="subtle"
               fontSize="9px"
@@ -384,7 +387,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
               </Badge>
             ) : (
               <Badge
-                bg={useColorModeValue("gray.200", "rgba(255, 255, 255, 0.06)")}
+                bg={standardBadgeBg}
                 color={metaTextColor}
                 fontSize="10px"
                 fontWeight="600"

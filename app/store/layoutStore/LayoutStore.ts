@@ -45,9 +45,13 @@ class LayoutStore {
 
     // Only run on the client side
     if (typeof window !== "undefined") {
-      this.selectMenu = localStorage.getItem("selected_menu")
-        ? JSON.parse(localStorage.getItem("selected_menu") as string)
-        : null;
+      try {
+        const rawMenu = localStorage.getItem("selected_menu");
+        this.selectMenu = rawMenu ? JSON.parse(rawMenu) : null;
+      } catch {
+        this.selectMenu = null;
+        localStorage.removeItem("selected_menu");
+      }
       this.themeMode = localStorage.getItem("theme_mode") === "dark" ? "dark" : "light";
       this.headerSettingDrawer = localStorage.getItem("headerSettingDrawer") === "true";
       this.mediumScreenMode = localStorage.getItem("mediumScreenMode") === "true";

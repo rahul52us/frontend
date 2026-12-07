@@ -8,11 +8,13 @@ import {
   Image,
   Select,
   Text,
+  Textarea,
   useBreakpointValue,
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import { format } from "date-fns";
+import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import {
   FiArrowRight,
@@ -37,6 +39,8 @@ import {
   normalizeOrderItemStatusKey,
   normalizeOrderStatusKey,
   ORDER_ITEM_STATUS_OPTIONS,
+  canTransitionOrderStatus,
+  canTransitionOrderItemStatus,
 } from "../../../../utils/orderStatus";
 
 interface Props {
@@ -46,8 +50,25 @@ interface Props {
   onOrderUpdated?: () => void;
 }
 
-const flow = ["created", "processing", "shipped", "delivered"];
-const selectableStatuses = ["created", "processing", "shipped", "delivered", "cancelled"];
+const flow = ["created", "processing", "ready_to_ship", "shipped", "out_for_delivery", "delivered"];
+const selectableStatuses = [
+  "created",
+  "processing",
+  "ready_to_ship",
+  "shipped",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+];
+const SELECTABLE_STATUS_LABELS: Record<string, string> = {
+  created: "Placed",
+  processing: "Processing",
+  ready_to_ship: "Ready to Ship",
+  shipped: "Shipped",
+  out_for_delivery: "Out for Delivery",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
 const normalizeFulfillmentStatus = (status?: string) =>
   ORDER_ITEM_STATUS_OPTIONS.some((option) => option.value === normalizeOrderItemStatusKey(status))
     ? normalizeOrderItemStatusKey(status)
@@ -462,11 +483,16 @@ function SectionLabel({
   );
 }
 
-export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: Props) {
+const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: Props) {
   const { orderStore, auth } = stores;
   const [isUpdating, setIsUpdating] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [pendingCancelItemId, setPendingCancelItemId] = useState<string | null>(null);
+  const [itemCancelReason, setItemCancelReason] = useState("");
+  const [retryingRefund, setRetryingRefund] = useState(false);
   const toast = useToast();
 
   const isCompact = useBreakpointValue({ base: true, md: false });
@@ -496,7 +522,16 @@ export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: 
   const cancelled     = curStatus === "cancelled";
   const totalValue    = Number(order.quote?.price?.value || order.total || 0);
   const breakup: any[] = order.quote?.breakup ?? [];
-  const taxValue      = Number(breakup.find((b: any) => b.title_type === "tax")?.price?.value ?? 0);
+  const taxValue      = breakup
+    .filter((b: any) => b.title_type === "tax")
+    .reduce((sum: number, b: any) => sum + Number(b.price?.value ?? 0), 0);
+  const deliveryValue = breakup
+    .filter((b: any) => b.title_type === "delivery")
+    .reduce((sum: number, b: any) => sum + Number(b.price?.value ?? 0), 0);
+  const discountValue = (order.items ?? []).reduce(
+    (sum: number, it: any) => sum + Number(it?.discount ?? 0),
+    0
+  );
   const hasFreebies   = breakup.some((b: any) => b.title_type === "item" && Number(b.price?.value) === 0);
   const isOnline      = order.paymentMethod?.toLowerCase() === "online";
   const isPaid        = order.paymentStatus === "paid";
@@ -520,12 +555,18 @@ export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: 
   const initials = (order.user?.name || "UK")
     .split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase();
 
-  const doStatusChange = async (s: string) => {
+  const doStatusChange = async (s: string, reason?: string) => {
+    if (s === "cancelled" && !reason) {
+      setShowCancelForm(true);
+      return;
+    }
     setIsUpdating(true);
     try {
-      const d = await orderStore.updateOrderStatus(order._id, s);
+      const d = await orderStore.updateOrderStatus(order._id, s, reason);
       if (d.success) {
         toast({ title: "Status updated", status: "success", duration: 2000 });
+        setShowCancelForm(false);
+        setCancelReason("");
         onOrderUpdated?.();
       } else {
         toast({ title: "Failed", description: d.message, status: "error" });
@@ -535,13 +576,34 @@ export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: 
     } finally { setIsUpdating(false); }
   };
 
-  const doItemStatus = async (fid: string, s: string) => {
+  const handleRetryRefund = async () => {
+    setRetryingRefund(true);
+    try {
+      const d = await orderStore.retryOrderRefund(order._id);
+      if (d.success) {
+        toast({ title: "Refund status", description: d.message, status: "info", duration: 3000 });
+        onOrderUpdated?.();
+      }
+    } catch (e: any) {
+      toast({ title: "Refund retry failed", description: e?.message, status: "error" });
+    } finally {
+      setRetryingRefund(false);
+    }
+  };
+
+  const doItemStatus = async (fid: string, s: string, reason?: string) => {
     if (!fid) return;
+    if (s === "cancelled" && !reason) {
+      setPendingCancelItemId(fid);
+      return;
+    }
     setIsUpdating(true);
     try {
-      const d = await orderStore.updateOrderItemStatus(order._id, fid, s);
+      const d = await orderStore.updateOrderItemStatus(order._id, fid, s, reason);
       if (d.success) {
         toast({ title: "Item updated", status: "success", duration: 2000 });
+        setPendingCancelItemId(null);
+        setItemCancelReason("");
         onOrderUpdated?.();
       } else {
         toast({ title: "Failed", description: d.message, status: "error" });
@@ -691,13 +753,100 @@ export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: 
             isDisabled={isUpdating} bg={inputBg} border="1px solid" borderColor={border}
             borderRadius="xl" h="38px" fontSize="13px" fontWeight="600" color={text} flex={1}
             _focus={{ boxShadow: `0 0 0 3px ${accent}25`, borderColor: accent }}>
-            <option value="created">Placed</option>
-            <option value="processing">Processing</option>
-            <option value="shipped">Shipped</option>
-            <option value="delivered">Delivered</option>
-            <option value="cancelled">Cancelled</option>
+            {selectableStatuses.map((statusOption) => {
+              const isCurrent = statusOption === currentStatusValue;
+              const isAllowed = isCurrent || canTransitionOrderStatus(curStatus, statusOption);
+              return (
+                <option key={statusOption} value={statusOption} disabled={!isAllowed}>
+                  {SELECTABLE_STATUS_LABELS[statusOption] || statusOption}
+                </option>
+              );
+            })}
           </Select>
         </Flex>
+
+        {showCancelForm && (
+          <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid" borderColor="red.300">
+            <Text fontSize="12px" fontWeight="700" color={text} mb={2}>
+              Enter cancellation reason
+            </Text>
+            <Textarea
+              size="sm"
+              rows={2}
+              placeholder="e.g. Out of stock, buyer requested cancel"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              mb={2}
+            />
+            <Flex gap={2}>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setShowCancelForm(false);
+                  setCancelReason("");
+                }}
+                isDisabled={isUpdating}
+              >
+                Discard
+              </Button>
+              <Button
+                size="xs"
+                colorScheme="red"
+                isLoading={isUpdating}
+                onClick={() => {
+                  const trimmed = cancelReason.trim();
+                  if (trimmed.length < 3) {
+                    toast({ title: "Reason required (min 3 chars)", status: "warning", duration: 2500 });
+                    return;
+                  }
+                  doStatusChange("cancelled", trimmed);
+                }}
+              >
+                Confirm Cancel
+              </Button>
+            </Flex>
+          </Box>
+        )}
+
+        {(cancelled || Boolean(order.refundDetails?.partialRefunds?.length)) && (order.cancelReason || order.refundDetails?.refundId || Boolean(order.refundDetails?.partialRefunds?.length) || (isOnline && isPaid)) && (
+          <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid" borderColor={border}>
+            {order.cancelReason && (
+              <Text fontSize="12px" color={text} mb={1}>
+                <Text as="span" fontWeight="700" color="red.400">Cancel Reason: </Text>
+                {order.cancelReason}
+              </Text>
+            )}
+            {order.refundDetails?.refundId && (
+              <Text fontSize="11.5px" color={muted}>
+                <Text as="span" fontWeight="700">Refund ID: </Text>
+                {order.refundDetails.refundId} ({order.refundDetails.status || order.paymentStatus})
+              </Text>
+            )}
+            {Array.isArray(order.refundDetails?.partialRefunds) && order.refundDetails.partialRefunds.length > 0 && (
+              <Box mt={1}>
+                <Text fontSize="11px" fontWeight="700" color={muted}>Partial Refunds:</Text>
+                {order.refundDetails.partialRefunds.map((pr: any, idx: number) => (
+                  <Text key={idx} fontSize="11px" color={muted}>
+                    • {pr.refundId || "Refund"} — ₹{pr.amount} ({pr.status || "initiated"})
+                  </Text>
+                ))}
+              </Box>
+            )}
+            {cancelled && isOnline && isPaid && (
+              <Button
+                mt={2}
+                size="xs"
+                colorScheme="orange"
+                variant="outline"
+                isLoading={retryingRefund}
+                onClick={handleRetryRefund}
+              >
+                Retry Razorpay Refund
+              </Button>
+            )}
+          </Box>
+        )}
       </Box>
 
       <Box h="8px" bg={sectionBg} />
@@ -804,13 +953,60 @@ export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: 
                         borderRadius="lg" h="26px" fontSize="11px" fontWeight="600"
                         color={text} flex={1} maxW="140px"
                         _focus={{ boxShadow: `0 0 0 2px ${accent}25` }}>
-                        {ORDER_ITEM_STATUS_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
+                        {ORDER_ITEM_STATUS_OPTIONS.map((option) => {
+                          const isCurrent = option.value === itemStatus;
+                          const isAllowed = isCurrent || canTransitionOrderItemStatus(itemStatus, option.value);
+                          return (
+                            <option key={option.value} value={option.value} disabled={!isAllowed}>
+                              {option.label}
+                            </option>
+                          );
+                        })}
                       </Select>
                     </Flex>
+                    {pendingCancelItemId === it.fulfillment_id && (
+                      <Box mt={2} p={2.5} borderRadius="lg" bg={sectionBg} border="1px solid" borderColor="red.300">
+                        <Text fontSize="11px" fontWeight="700" color={text} mb={1.5}>
+                          Reason for cancelling item
+                        </Text>
+                        <Textarea
+                          size="xs"
+                          rows={2}
+                          placeholder="e.g. Item out of stock"
+                          value={itemCancelReason}
+                          onChange={(e) => setItemCancelReason(e.target.value)}
+                          mb={1.5}
+                        />
+                        <Flex gap={1.5}>
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => {
+                              setPendingCancelItemId(null);
+                              setItemCancelReason("");
+                            }}
+                            isDisabled={isUpdating}
+                          >
+                            Discard
+                          </Button>
+                          <Button
+                            size="xs"
+                            colorScheme="red"
+                            isLoading={isUpdating}
+                            onClick={() => {
+                              const trimmed = itemCancelReason.trim();
+                              if (trimmed.length < 3) {
+                                toast({ title: "Reason required (min 3 chars)", status: "warning", duration: 2500 });
+                                return;
+                              }
+                              doItemStatus(it.fulfillment_id, "cancelled", trimmed);
+                            }}
+                          >
+                            Confirm
+                          </Button>
+                        </Flex>
+                      </Box>
+                    )}
                   </Box>
                 </Flex>
               </Box>
@@ -837,16 +1033,16 @@ export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: 
         </SectionLabel>
 
         <Flex direction="column" gap={0}>
-          {breakup
-            .filter((b: any) => b.title_type === "item" && Number(b.price?.value) > 0)
-            .map((b: any, i: number) => (
-              <Flex key={i} justify="space-between" align="start" gap={3}
+          {(order.items ?? [])
+            .filter((it: any) => Number(it?.unitPrice ?? 0) > 0)
+            .map((it: any, i: number) => (
+              <Flex key={it.fulfillment_id || i} justify="space-between" align="start" gap={3}
                 py={2.5} borderBottom="1px solid" borderColor={border}>
-                <Text fontSize="12.5px" color={muted} flex={1} noOfLines={1} title={b.title}>
-                  {b.title}
+                <Text fontSize="12.5px" color={muted} flex={1} noOfLines={1} title={it.productName}>
+                  {it.productName} (×{it.quantity || 1})
                 </Text>
                 <Text fontSize="12.5px" fontWeight="700" color={text} flexShrink={0}>
-                  {fmt(b.price?.value)}
+                  {fmt(Number(it.unitPrice || 0) * Number(it.quantity || 1))}
                 </Text>
               </Flex>
             ))}
@@ -861,10 +1057,24 @@ export default function OrderDrawer({ isOpen, onClose, order, onOrderUpdated }: 
             </Flex>
           )}
 
+          {discountValue > 0 && (
+            <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>
+              <Text fontSize="12.5px" color={greenTxt}>Discount</Text>
+              <Text fontSize="12.5px" fontWeight="700" color={greenTxt}>-{fmt(discountValue)}</Text>
+            </Flex>
+          )}
+
           {taxValue > 0 && (
             <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>
               <Text fontSize="12.5px" color={muted}>Tax &amp; charges</Text>
               <Text fontSize="12.5px" fontWeight="700" color={text}>{fmt(taxValue)}</Text>
+            </Flex>
+          )}
+
+          {deliveryValue > 0 && (
+            <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>
+              <Text fontSize="12.5px" color={muted}>Delivery charges</Text>
+              <Text fontSize="12.5px" fontWeight="700" color={text}>{fmt(deliveryValue)}</Text>
             </Flex>
           )}
 
@@ -1074,4 +1284,6 @@ const footerButtons = (
       {renderOrderContent()}
     </CustomDrawer>
   );
-}
+});
+
+export default OrderDrawer;

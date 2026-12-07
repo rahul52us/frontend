@@ -92,10 +92,11 @@ class CompanyStores {
   }
 
   getCompanyDetails = async () => {
-    if (!authStore.company) return;
+    const companyId = typeof authStore.company === "string" ? authStore.company : authStore.company?._id;
+    if (!companyId) return;
     this.isLoading = true;
     try {
-      const response = await axios.get(`/company/${authStore.company}`);
+      const response = await axios.get(`/company/id/${companyId}`);
       this.companyDetails = response.data?.data
       return response;
     } catch (err: any) {

@@ -30,32 +30,22 @@ import {
   FiX,
 } from "react-icons/fi";
 import { OrderData } from "../types";
+import {
+  BUYER_CANCELLABLE_STATUSES,
+  getOrderStatusMeta,
+  getPaymentStatusMeta,
+} from "../../../utils/orderStatus";
+import { BuyerCancelOrderBox } from "../../../component/common/BuyerCancelOrderBox";
 
 interface OrderDetailsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   order: OrderData | null;
   loading: boolean;
+  onOrderUpdated?: (updatedOrder: OrderData) => void;
 }
 
-const getStatusBadge = (status: string) => {
-  const norm = String(status || "").toLowerCase();
-  switch (norm) {
-    case "delivered":
-    case "completed":
-      return { label: "Delivered", colorScheme: "green" };
-    case "shipped":
-      return { label: "Dispatched", colorScheme: "blue" };
-    case "processing":
-    case "in-progress":
-      return { label: "Processing", colorScheme: "orange" };
-    case "cancelled":
-    case "returned":
-      return { label: "Cancelled", colorScheme: "red" };
-    default:
-      return { label: "Order Placed", colorScheme: "purple" };
-  }
-};
+const getStatusBadge = (status: string) => getOrderStatusMeta(status);
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
@@ -72,14 +62,23 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
   onClose,
   order,
   loading,
+  onOrderUpdated,
 }) => {
   const cardBg = useColorModeValue("white", "gray.800");
   const softBg = useColorModeValue("gray.50", "gray.900");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const textPrimary = useColorModeValue("gray.800", "white");
   const textMuted = useColorModeValue("gray.500", "gray.400");
+  const closeHoverBg = useColorModeValue("gray.100", "gray.700");
 
   if (!order && !loading) return null;
+
+  const canCancel = Boolean(
+    order &&
+      BUYER_CANCELLABLE_STATUSES.includes(
+        String(order.orderStatus || "").toLowerCase() as any
+      )
+  );
 
   return (
     <Drawer
@@ -123,7 +122,7 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
               bg={softBg}
               border="1px solid"
               borderColor={borderColor}
-              _hover={{ color: textPrimary, bg: useColorModeValue("gray.100", "gray.700") }}
+              _hover={{ color: textPrimary, bg: closeHoverBg }}
               _focus={{ boxShadow: "none" }}
               onClick={onClose}
               flexShrink={0}
@@ -230,39 +229,69 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
                   Purchased Items ({order.items?.length || 0})
                 </Text>
                 <VStack spacing={2.5} align="stretch">
-                  {order.items?.map((item: any, i: number) => (
-                    <Flex
-                      key={i}
-                      justify="space-between"
-                      align="center"
-                      p={2.5}
-                      bg={cardBg}
-                      borderRadius="12px"
-                      border="1px solid"
-                      borderColor={borderColor}
-                    >
-                      <HStack spacing={3} minW={0}>
-                        <Avatar
-                          size="sm"
-                          src={item.productImage}
-                          name={item.productName}
-                          borderRadius="8px"
-                          flexShrink={0}
-                        />
-                        <Box minW={0}>
-                          <Text fontSize="12px" fontWeight="700" color={textPrimary} noOfLines={1}>
-                            {item.productName}
+                  {order.items?.map((item: any, i: number) => {
+                    const fulfillment = (order as any).fulfillments?.find(
+                      (f: any) => f.id === item.fulfillment_id || f.item_id === item.item_id
+                    );
+                    const isItemCancelled = String(fulfillment?.status || "").toLowerCase() === "cancelled";
+                    const canCancelSingleItem =
+                      canCancel &&
+                      (order.items?.length || 0) > 1 &&
+                      !isItemCancelled &&
+                      Boolean(item.fulfillment_id || item.item_id);
+
+                    return (
+                      <Box
+                        key={i}
+                        p={2.5}
+                        bg={cardBg}
+                        borderRadius="12px"
+                        border="1px solid"
+                        borderColor={borderColor}
+                      >
+                        <Flex justify="space-between" align="center">
+                          <HStack spacing={3} minW={0}>
+                            <Avatar
+                              size="sm"
+                              src={item.productImage}
+                              name={item.productName}
+                              borderRadius="8px"
+                              flexShrink={0}
+                            />
+                            <Box minW={0}>
+                              <HStack spacing={1.5}>
+                                <Text fontSize="12px" fontWeight="700" color={textPrimary} noOfLines={1}>
+                                  {item.productName}
+                                </Text>
+                                {isItemCancelled && (
+                                  <Badge colorScheme="red" fontSize="9px">
+                                    Cancelled
+                                  </Badge>
+                                )}
+                              </HStack>
+                              <Text fontSize="11px" color={textMuted}>
+                                Qty: {item.quantity} × {formatCurrency(Number(item.unitPrice || 0))}
+                              </Text>
+                            </Box>
+                          </HStack>
+                          <Text fontSize="13px" fontWeight="800" color={textPrimary} flexShrink={0}>
+                            {formatCurrency(Number(item.total || item.unitPrice * item.quantity || 0))}
                           </Text>
-                          <Text fontSize="11px" color={textMuted}>
-                            Qty: {item.quantity} × {formatCurrency(Number(item.unitPrice || 0))}
-                          </Text>
-                        </Box>
-                      </HStack>
-                      <Text fontSize="13px" fontWeight="800" color={textPrimary} flexShrink={0}>
-                        {formatCurrency(Number(item.total || item.unitPrice * item.quantity || 0))}
-                      </Text>
-                    </Flex>
-                  ))}
+                        </Flex>
+                        {canCancelSingleItem && (
+                          <Box mt={2}>
+                            <BuyerCancelOrderBox
+                              orderId={order._id}
+                              itemId={String(item.fulfillment_id || item.item_id)}
+                              buttonLabel="Cancel Item"
+                              size="xs"
+                              onOrderUpdated={onOrderUpdated}
+                            />
+                          </Box>
+                        )}
+                      </Box>
+                    );
+                  })}
                 </VStack>
               </Box>
 
@@ -314,6 +343,7 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
                             {hist.remarks && (
                               <Text fontSize="11px" color={textMuted}>
                                 {hist.remarks}
+                                {hist.actorRole ? ` • by ${hist.actorRole}` : ""}
                               </Text>
                             )}
                           </Box>
@@ -374,16 +404,57 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
                         <Text>Total Amount</Text>
                         <Text>{formatCurrency(totalPaid)}</Text>
                       </Flex>
-                      <Flex justify="space-between" fontSize="11px" color={order.paymentStatus === "paid" ? "green.600" : "blue.500"} fontWeight="700">
+                      <Flex justify="space-between" fontSize="11px" color={order.paymentStatus === "paid" ? "green.600" : "blue.500"} fontWeight="700" align="center">
                         <Text>Payment Mode</Text>
-                        <Text textTransform="uppercase">
-                          {order.paymentMethod || "ONLINE"} • {order.paymentStatus || "SUCCESS"}
-                        </Text>
+                        <HStack spacing={1.5}>
+                          <Text textTransform="uppercase">{order.paymentMethod || "ONLINE"}</Text>
+                          <Badge colorScheme={getPaymentStatusMeta(order.paymentStatus).colorScheme} fontSize="9px">
+                            {getPaymentStatusMeta(order.paymentStatus).label}
+                          </Badge>
+                        </HStack>
                       </Flex>
+                      {order.refundDetails?.refundId && (
+                        <Flex justify="space-between" fontSize="11px" color={textMuted}>
+                          <Text>Refund Reference</Text>
+                          <Text fontWeight="600">{order.refundDetails.refundId}</Text>
+                        </Flex>
+                      )}
+                      {Array.isArray(order.refundDetails?.partialRefunds) && order.refundDetails.partialRefunds.length > 0 && (
+                        <Box pt={1}>
+                          <Text fontSize="11px" fontWeight="700" color={textMuted}>Partial Refunds</Text>
+                          {order.refundDetails.partialRefunds.map((pr, idx) => (
+                            <Flex key={idx} justify="space-between" fontSize="11px" color={textMuted}>
+                              <Text>{pr.refundId || "Refund"}</Text>
+                              <Text>{formatCurrency(Number(pr.amount || 0))} ({pr.status || "initiated"})</Text>
+                            </Flex>
+                          ))}
+                        </Box>
+                      )}
                     </VStack>
                   </Box>
                 );
               })()}
+
+              {/* Cancellation Reason (if cancelled) */}
+              {order.orderStatus === "cancelled" && order.cancelReason && (
+                <Box p={3.5} borderRadius="16px" bg={softBg} border="1px solid" borderColor="red.300">
+                  <Text fontSize="11px" fontWeight="800" color="red.500" textTransform="uppercase" mb={1}>
+                    Cancellation Reason
+                  </Text>
+                  <Text fontSize="12px" color={textPrimary}>
+                    {order.cancelReason}
+                  </Text>
+                </Box>
+              )}
+
+              {/* Buyer Cancel Action */}
+              {canCancel && (
+                <BuyerCancelOrderBox
+                  orderId={order._id}
+                  onOrderUpdated={onOrderUpdated}
+                  fullWidthButton
+                />
+              )}
             </VStack>
           ) : null}
         </DrawerBody>

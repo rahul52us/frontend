@@ -43,7 +43,7 @@ export const AddressesSection = memo(observer(() => {
 
   useEffect(() => {
     if (auth.token && auth.addresses.length === 0) {
-      auth.fetchAddresses();
+      void auth.fetchAddresses().catch(() => {});
     }
   }, [auth.token, auth.addresses.length, auth]);
 
@@ -84,20 +84,17 @@ export const AddressesSection = memo(observer(() => {
   }, [auth, deletingAddress, toast]);
 
   const handleSetDefault = useCallback(async (id: string) => {
-    const address = auth.addresses.find((a: any) => (a._id || a.id) === id);
-    if (address) {
-      try {
-        await auth.updateAddress(id, { ...address, isDefault: true });
-        toast({
-          title: "Default address updated",
-          description: "Your default address has been updated.",
-          status: "success",
-          duration: 3000,
-          isClosable: true,
-        });
-      } catch {
-        toast({ title: "Failed to set default", status: "error" });
-      }
+    try {
+      await auth.setDefaultAddress(id);
+      toast({
+        title: "Default address updated",
+        description: "Your default address has been updated.",
+        status: "success",
+        duration: 3000,
+        isClosable: true,
+      });
+    } catch {
+      toast({ title: "Failed to set default", status: "error" });
     }
   }, [auth, toast]);
 

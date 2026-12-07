@@ -104,6 +104,9 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
       showAddToCartToast(product);
       setJustAdded(true);
       setTimeout(() => setJustAdded(false), 1200);
+    } catch (err: any) {
+      // eslint-disable-next-line no-console
+      console.error("Add to cart failed:", err?.response?.data?.message || err?.message);
     } finally {
       setIsAdding(false);
     }

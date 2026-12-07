@@ -459,9 +459,13 @@ const CheckoutClient = memo(
         );
 
         if (paymentMethod === "cod") {
-          const payload = {
+          const initializedOrderIds = Array.isArray(initializedOrder?.orders)
+            ? initializedOrder.orders.map((o: any) => o?._id).filter(Boolean)
+            : [];
+          const payload: any = {
             shippingAddress: address,
             paymentMethod: "cod",
+            ...(initializedOrderIds.length > 0 ? { orderIds: initializedOrderIds } : {}),
           };
 
           await stores.orderStore.confirmOrder(payload);
@@ -476,6 +480,8 @@ const CheckoutClient = memo(
 
           if (!isBuyNow) {
             cartStore.clearCart();
+          } else {
+            void cartStore.fetchCart(true);
           }
           router.push("/account?tab=orders");
         } else if (paymentMethod === "online") {
@@ -613,6 +619,7 @@ const CheckoutClient = memo(
 
           const rzp = new (window as any).Razorpay(options);
           rzp.on("payment.failed", function (response: any) {
+            setIsProcessing(false);
             toast({
               title: "Payment Failed",
               description:
@@ -621,6 +628,7 @@ const CheckoutClient = memo(
             });
           });
           rzp.open();
+          return;
         }
       } catch (error: any) {
         toast({

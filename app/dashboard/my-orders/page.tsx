@@ -357,6 +357,10 @@ export default function BuyerDashboardOrdersPage() {
           onClose={onDetailsClose}
           order={selectedOrder}
           loading={detailsLoading}
+          onOrderUpdated={(updatedOrder) => {
+            setSelectedOrder(updatedOrder);
+            fetchOrders(page, statusFilter, searchQuery);
+          }}
         />
       </VStack>
     </MerchantPageShell>

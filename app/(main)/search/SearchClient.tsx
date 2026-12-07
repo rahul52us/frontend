@@ -336,13 +336,17 @@ export const SearchClient = observer(() => {
       advancedFilters.price?.min !== undefined ||
       advancedFilters.price?.max !== undefined
     ) {
+      const minLabel =
+        advancedFilters.price?.min !== undefined
+          ? `₹${Math.round(Number(advancedFilters.price.min)).toLocaleString("en-IN")}`
+          : "₹0";
+      const maxLabel =
+        advancedFilters.price?.max !== undefined
+          ? `₹${Math.round(Number(advancedFilters.price.max)).toLocaleString("en-IN")}`
+          : "Any";
       chips.push({
         key: "price-filter",
-        label: `₹${Math.round(
-          Number(advancedFilters.price.min || 0)
-        ).toLocaleString("en-IN")} – ₹${Math.round(
-          Number(advancedFilters.price.max || 0)
-        ).toLocaleString("en-IN")}`,
+        label: `${minLabel} – ${maxLabel}`,
         onRemove: () => setPriceFilter(undefined, undefined),
       });
     }

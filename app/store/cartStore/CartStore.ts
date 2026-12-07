@@ -65,9 +65,16 @@ class CartStore {
     };
 
     fetchLocalCart = () => {
-        const stored = localStorage.getItem(this.localStorageKey);
-        if (stored) {
-            this.cartItems = JSON.parse(stored);
+        if (typeof window === "undefined") return;
+        try {
+            const stored = localStorage.getItem(this.localStorageKey);
+            if (stored) {
+                const parsed = JSON.parse(stored);
+                this.cartItems = Array.isArray(parsed) ? parsed : [];
+            }
+        } catch {
+            this.cartItems = [];
+            localStorage.removeItem(this.localStorageKey);
         }
     };
 
@@ -95,6 +102,7 @@ class CartStore {
 
     addToCart = async (product: any, quantity: number = 1) => {
         this.loading = true;
+        const previousItems = this.cartItems.map((item) => ({ ...item }));
         try {
             if (this.isLoggedIn) {
                 this.optimisticAdd(product, quantity);
@@ -108,9 +116,15 @@ class CartStore {
                 this.saveToLocalStorage();
             }
         } catch (err: any) {
-            this.error = err.message;
+            runInAction(() => {
+                this.cartItems = previousItems;
+                this.error = err?.response?.data?.message || err.message;
+            });
+            throw err;
         } finally {
-            this.loading = false;
+            runInAction(() => {
+                this.loading = false;
+            });
         }
     };
 
@@ -132,6 +146,7 @@ class CartStore {
 
     removeFromCart = async (productId: string) => {
         this.loading = true;
+        const previousItems = this.cartItems.map((item) => ({ ...item }));
         try {
             if (this.isLoggedIn) {
                 this.optimisticRemove(productId);
@@ -141,9 +156,15 @@ class CartStore {
                 this.saveToLocalStorage();
             }
         } catch (err: any) {
-            this.error = err.message;
+            runInAction(() => {
+                this.cartItems = previousItems;
+                this.error = err?.response?.data?.message || err.message;
+            });
+            throw err;
         } finally {
-            this.loading = false;
+            runInAction(() => {
+                this.loading = false;
+            });
         }
     }
 
@@ -153,6 +174,7 @@ class CartStore {
 
     updateQuantity = async (productId: string, quantity: number) => {
         this.loading = true;
+        const previousItems = this.cartItems.map((item) => ({ ...item }));
         try {
             if (quantity < 1) {
                 await this.removeFromCart(productId);
@@ -168,9 +190,15 @@ class CartStore {
             }
 
         } catch (err: any) {
-            this.error = err.message;
+            runInAction(() => {
+                this.cartItems = previousItems;
+                this.error = err?.response?.data?.message || err.message;
+            });
+            throw err;
         } finally {
-            this.loading = false;
+            runInAction(() => {
+                this.loading = false;
+            });
         }
     }
 
@@ -182,23 +210,43 @@ class CartStore {
     }
 
     syncCart = async () => {
-        const localItems = JSON.parse(localStorage.getItem(this.localStorageKey) || "[]");
-        if (localItems.length > 0) {
-            const itemsToSync = localItems.map((item: any) => ({
-                product: item.product._id || item.product.id,
-                quantity: item.quantity
-            }));
+        if (typeof window === "undefined") return;
+        try {
+            const localItems = JSON.parse(localStorage.getItem(this.localStorageKey) || "[]");
+            if (Array.isArray(localItems) && localItems.length > 0) {
+                const itemsToSync = localItems
+                    .filter((item: any) => item?.product?._id || item?.product?.id)
+                    .map((item: any) => ({
+                        product: item.product._id || item.product.id,
+                        quantity: item.quantity,
+                    }));
 
-            await axios.post("/cart/sync", { items: itemsToSync });
+                if (itemsToSync.length > 0) {
+                    await axios.post("/cart/sync", { items: itemsToSync });
+                }
+                localStorage.removeItem(this.localStorageKey);
+            }
+        } catch {
+            // ignore corrupted guest cart
             localStorage.removeItem(this.localStorageKey);
         }
-        await this.fetchCart();
+        await this.fetchCart(true);
     };
 
-    clearCart = () => {
+    clearCart = (syncServer: boolean = false) => {
+        const itemsToClear = [...this.cartItems];
+        const wasLoggedIn = this.isLoggedIn;
         this.cartItems = [];
-        if (!this.isLoggedIn) {
+        if (typeof window !== "undefined" && !wasLoggedIn) {
             localStorage.removeItem(this.localStorageKey);
+        }
+        if (syncServer && wasLoggedIn && itemsToClear.length > 0) {
+            void Promise.allSettled(
+                itemsToClear
+                    .map((item) => item?.product?._id || item?.product?.id)
+                    .filter(Boolean)
+                    .map((productId) => axios.post("/cart/remove", { productId }))
+            );
         }
     }
 }

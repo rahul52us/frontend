@@ -50,6 +50,10 @@ const SearchBar = observer(() => {
   const cAccent = useColorModeValue("blue.600", dashboardPalette.accent);
   const cAccentGlow = useColorModeValue("rgba(37, 99, 235, 0.1)", dashboardPalette.accentGlow);
   const cHighlight = useColorModeValue("blue.600", dashboardPalette.success);
+  const cListShadow = useColorModeValue(
+    "0 12px 30px rgba(0,0,0,0.08)",
+    "0 24px 60px rgba(0,0,0,0.45)"
+  );
 
   const searchableItems = useMemo(() => {
     const rawRoles = Array.isArray(user?.role)
@@ -134,7 +138,8 @@ const SearchBar = observer(() => {
   const highlightText = (text: string, query: string) => {
     if (!query) return text;
 
-    const parts = text.split(new RegExp(`(${query})`, "gi"));
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const parts = text.split(new RegExp(`(${escaped})`, "gi"));
 
     return parts.map((part, index) =>
       part.toLowerCase() === query.toLowerCase() ? (
@@ -168,8 +173,8 @@ const SearchBar = observer(() => {
           borderColor={cBorder}
           color={cText}
           _placeholder={{ color: cTextMuted, fontSize: { base: "xs", md: "sm" } }}
-          _focus={{ 
-            borderColor: cAccent, 
+          _focus={{
+            borderColor: cAccent,
             boxShadow: `0 0 0 1px ${cAccent}, 0 4px 20px ${cAccentGlow}`,
             bg: cSurface
           }}
@@ -180,7 +185,7 @@ const SearchBar = observer(() => {
           fontSize={{ base: "xs", md: "sm" }}
           fontWeight="500"
           value={searchQuery}
-          onChange={(e) => handleSearchDebounced(e.target.value)}
+          onChange={(e) => setSearchQuery(e.target.value)}
           transition="all 0.2s"
         />
       </InputGroup>
@@ -190,10 +195,7 @@ const SearchBar = observer(() => {
           bg={cSurface}
           mt={3}
           borderRadius="22px"
-          boxShadow={useColorModeValue(
-            "0 12px 30px rgba(0,0,0,0.08)",
-            "0 24px 60px rgba(0,0,0,0.45)"
-          )}
+          boxShadow={cListShadow}
           position="absolute"
           width="100%"
           zIndex={100}
@@ -227,8 +229,8 @@ const SearchBar = observer(() => {
                 }}
               >
                 <Flex align="center" gap={4}>
-                  <Box 
-                    fontSize="20px" 
+                  <Box
+                    fontSize="20px"
                     color={cAccent}
                     p={2}
                     borderRadius="10px"

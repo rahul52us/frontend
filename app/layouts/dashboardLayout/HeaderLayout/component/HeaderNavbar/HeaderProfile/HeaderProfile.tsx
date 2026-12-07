@@ -202,7 +202,9 @@ const HeaderProfile = observer(() => {
 
   const company = user?.company && typeof user.company === "object" ? user.company : undefined;
   const hasCompany = Boolean(company?._id);
-  const isBuyerOnlyUser = user?.type !== "seller" && !hasCompany;
+  const rawRoles = Array.isArray(user?.role) ? user.role : [user?.role, user?.type].filter(Boolean);
+  const isSuperAdminOrAdmin = rawRoles.includes("superAdmin") || rawRoles.includes("admin");
+  const isBuyerOnlyUser = !isSuperAdminOrAdmin && user?.type !== "seller" && !hasCompany;
   const menuAvatarSrc = company?.logo?.url || user?.pic?.url || undefined;
   const menuAvatarName = company?.name || user?.name;
   const dashboardLabel = isBuyerOnlyUser ? "Dashboard" : company?.name || "Dashboard";

@@ -355,7 +355,7 @@ const CartSection = observer(() => {
 
   useEffect(() => {
     if (auth.token && auth.addresses.length === 0) {
-      auth.fetchAddresses();
+      void auth.fetchAddresses().catch(() => {});
     }
   }, [auth]);
 
@@ -411,7 +411,7 @@ const CartSection = observer(() => {
   }, [auth, selectedAddress]);
 
   const handleClearCart = useCallback(() => {
-    cartStore.clearCart();
+    cartStore.clearCart(true);
     setIsClearModalOpen(false);
     toast({
       title: "Cart cleared",

@@ -7,10 +7,13 @@ import stores from "../../../../store/stores";
 const ProductLikeButton = observer(({ product }: { product: any }) => {
     const { auth: authStore } = stores;
     const toast = useToast();
+    if (!product?._id) {
+        return null;
+    }
     const { _id, name, image, images } = product;
     const displayImage = image || (images && images.length > 0 ? images[0] : "");
 
-    const isLiked = authStore.wishlist?.some((p: any) => p._id === _id);
+    const isLiked = authStore.wishlist?.some((p: any) => p?._id === _id);
 
     const handleLike = async (e: React.MouseEvent) => {
         e.stopPropagation();

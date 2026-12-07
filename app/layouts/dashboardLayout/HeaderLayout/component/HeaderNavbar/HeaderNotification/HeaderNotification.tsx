@@ -78,16 +78,21 @@ const HeaderNotification = observer(
       "0 24px 60px rgba(0, 0, 0, 0.5)"
     );
 
-    const mapFilterToStatus = (filter: FilterType) => {
+    const mapFilterToStatus = (filter: FilterType): "all" | "unread" => {
       if (filter === "Unread") return "unread";
-      if (filter === "Read") return "read";
       return "all";
     };
+
+    const visibleItems = items.filter((item: any) => {
+      if (selectedFilter === "Unread") return !item?.isRead;
+      if (selectedFilter === "Read") return Boolean(item?.isRead);
+      return true;
+    });
 
     const handleOpen = async () => {
       setIsOpen(true);
       await fetchList({
-        // status: mapFilterToStatus(selectedFilter),
+        status: mapFilterToStatus(selectedFilter),
         page: 1,
         force: true,
       });
@@ -98,7 +103,7 @@ const HeaderNotification = observer(
     const handleFilterChange = async (filter: FilterType) => {
       setSelectedFilter(filter);
       await fetchList({
-        // status: mapFilterToStatus(filter),
+        status: mapFilterToStatus(filter),
         page: 1,
       });
     };
@@ -270,9 +275,9 @@ const HeaderNotification = observer(
                 Loading notifications...
               </Text>
             </Flex>
-          ) : items.length > 0 ? (
+          ) : visibleItems.length > 0 ? (
             <Flex direction="column" gap={1}>
-              {items.map((item: any) => {
+              {visibleItems.map((item: any) => {
                 const isUnread = !item.isRead;
                 return (
                   <Flex
