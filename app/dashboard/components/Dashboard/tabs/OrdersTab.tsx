@@ -49,6 +49,7 @@ const formatCurrency = (amount: any) => {
 
 
 const OrderCard = ({ order, onClick, bg, borderColor, textColor, textMuted, getStatusMeta }: any) => {
+  const itemChipBg = useColorModeValue("gray.100", "gray.700");
   const meta = getStatusMeta(order.orderStatus);
   const initials = (order.user?.name || "U K").split(" ").map((n: string) => n[0]).slice(0, 2).join("");
 
@@ -101,7 +102,7 @@ const OrderCard = ({ order, onClick, bg, borderColor, textColor, textMuted, getS
 
       <Flex mt={1} align="flex-end" justify="space-between" gap={3} borderTop="1px dashed" borderColor={borderColor} pt={3}>
         <Flex align="center" gap={3} fontSize="xs">
-          <Flex align="center" gap={1} borderRadius="full" bg={useColorModeValue("gray.100", "gray.700")} px={2} py={1} fontWeight="medium" color={textColor}>
+          <Flex align="center" gap={1} borderRadius="full" bg={itemChipBg} px={2} py={1} fontWeight="medium" color={textColor}>
             <Icon as={FiPackage} boxSize={3} />
             {order.items?.length || 0} {(order.items?.length === 1) ? "item" : "items"}
           </Flex>
@@ -128,6 +129,8 @@ const OrdersTab = observer(() => {
   const textColor = useColorModeValue("gray.900", "white");
   const textMuted = useColorModeValue("gray.500", "gray.400");
   const mutedBg = useColorModeValue("gray.100", "gray.700");
+  const tableHeadBg = useColorModeValue("gray.50", "gray.800");
+  const tableRowHoverBg = useColorModeValue("gray.50", "gray.700");
 
   const { orderStore, auth } = stores;
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -516,7 +519,7 @@ const OrdersTab = observer(() => {
           ) : (
             <TableContainer>
               <Table variant="unstyled">
-                <Thead bg={useColorModeValue("gray.50", "gray.800")}>
+                <Thead bg={tableHeadBg}>
                   <Tr borderBottom="1px solid" borderColor={borderColor}>
                     <Th color={textMuted} fontSize="11px" fontWeight="semibold" textTransform="uppercase" letterSpacing="wider" py={3} px={5}>Order</Th>
                     <Th color={textMuted} fontSize="11px" fontWeight="semibold" textTransform="uppercase" letterSpacing="wider" py={3} px={5}>Customer</Th>
@@ -533,7 +536,7 @@ const OrdersTab = observer(() => {
                     const addressStr = [o.shippingAddress?.addressLine1, o.shippingAddress?.city].filter(Boolean).join(", ") || "No address provided";
 
                     return (
-                      <Tr key={o._id} onClick={() => handleRowClick(o)} cursor="pointer" borderBottom="1px solid" borderColor={borderColor} transition="all 0.2s" _hover={{ bg: useColorModeValue("gray.50", "gray.700") }} _last={{ borderBottom: "none" }}>
+                      <Tr key={o._id} onClick={() => handleRowClick(o)} cursor="pointer" borderBottom="1px solid" borderColor={borderColor} transition="all 0.2s" _hover={{ bg: tableRowHoverBg }} _last={{ borderBottom: "none" }}>
                         <Td px={5} py={4}>
                           <Text fontWeight="semibold" color={textColor}>{o.orderId}</Text>
                           <Text mt={0.5} fontSize="xs" color={textMuted} textTransform="capitalize">{o.paymentMethod || "COD"}</Text>

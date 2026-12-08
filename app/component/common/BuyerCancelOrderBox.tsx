@@ -56,10 +56,15 @@ export const BuyerCancelOrderBox: React.FC<BuyerCancelOrderBoxProps> = ({
       const res = await axios.post(endpoint, payload);
       if (res.data?.success && res.data?.data) {
         toast({
-          title: "Order cancelled",
+          title: itemId ? "Item cancelled" : "Order cancelled",
           description:
-            res.data.data.paymentStatus === "refund_initiated"
-              ? "Your order is cancelled and refund has been initiated."
+            res.data.data.paymentStatus === "refund_initiated" ||
+            (itemId && res.data.data.refundDetails?.partialRefunds?.length)
+              ? itemId
+                ? "Item cancelled and partial refund initiated."
+                : "Your order is cancelled and refund has been initiated."
+              : itemId
+              ? "This item has been cancelled."
               : "Your order has been cancelled.",
           status: "success",
           duration: 3500,

@@ -41,8 +41,8 @@ import CartItem from "../CartItem/CartItem";
 import AddressModal from "../DeliveryAddressModal/DelivaryAddressModal";
 import useRegisterOverlay from "../../../../hooks/useRegisterOverlay";
 
-const FREE_SHIPPING_THRESHOLD = 499;
-const DELIVERY_FEE = 40;
+const FREE_SHIPPING_THRESHOLD = 500;
+const DELIVERY_FEE = 50;
 
 const formatAmount = (value: number) =>
   new Intl.NumberFormat("en-IN", {

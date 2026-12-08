@@ -40,9 +40,8 @@ class CartStore {
         return this.cartItems.reduce((total, item) => total + item.quantity, 0);
     }
 
-    fetchCart = async (forceRefresh: boolean = false) => {
-        // Skip if cart already loaded and user hasn't changed (prevent double fetch)
-        if (!forceRefresh && this.cartItems.length > 0 && this.isLoggedIn) {
+    fetchCart = async (_forceRefresh: boolean = false) => {
+        if (this.loading) {
             return;
         }
 

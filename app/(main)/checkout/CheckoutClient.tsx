@@ -271,7 +271,7 @@ const CheckoutClient = memo(
           if (res?.success) {
             setInitializedOrder(res.data);
             if (res.data?.shippingAddress?._id) {
-              setSelectedAddress(res.data.shippingAddress._id);
+              setSelectedAddress((prev: string) => prev || res.data.shippingAddress._id);
             }
           } else {
             setInitError(res?.message || "Failed to initialize order details.");
@@ -614,6 +614,17 @@ const CheckoutClient = memo(
             },
             theme: {
               color: themeConfig.colors.primary,
+            },
+            modal: {
+              ondismiss: () => {
+                setIsProcessing(false);
+                toast({
+                  title: "Payment cancelled",
+                  description: "You closed the payment window before completing the payment.",
+                  status: "info",
+                  duration: 3000,
+                });
+              },
             },
           };
 

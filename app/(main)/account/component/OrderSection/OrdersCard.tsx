@@ -33,11 +33,13 @@ import { BuyerCancelOrderBox } from "../../../../component/common/BuyerCancelOrd
 
 interface OrderItem {
   item_id?: string;
+  fulfillment_id?: string;
   productImage?: string;
   productName?: string;
   quantity: number;
   unitPrice: number;
   variant?: any;
+  isFreebie?: boolean;
 }
 
 interface OrderCardProps {
@@ -60,6 +62,16 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
     () =>
       orderItems.reduce(
         (acc, item) => {
+          const fulfillment = Array.isArray(order?.fulfillments)
+            ? order.fulfillments.find(
+                (f: any) =>
+                  (item.fulfillment_id && f.id === item.fulfillment_id) ||
+                  (item.item_id && f.item_id === item.item_id)
+              )
+            : null;
+          if (String(fulfillment?.status || "").toLowerCase() === "cancelled") {
+            return acc;
+          }
           const qty = Number(item?.quantity || 1);
           acc.itemsSubtotal += Number(item?.unitPrice || 0) * qty;
           acc.totalQuantity += qty;
@@ -67,7 +79,7 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
         },
         { itemsSubtotal: 0, totalQuantity: 0 }
       ),
-    [orderItems]
+    [orderItems, order?.fulfillments]
   );
 
   const companyName = order?.company?.name;
@@ -176,84 +188,126 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
       {/* ─── Card Body ─── */}
       <Box p={{ base: 4, sm: 5, md: 6 }}>
         <VStack align="stretch" spacing={3.5}>
-          {orderItems.map((item, index) => (
-            <Flex
-              key={item.item_id || index}
-              direction={{ base: "column", sm: "row" }}
-              justify="space-between"
-              align={{ base: "stretch", sm: "center" }}
-              gap={3.5}
-              p={{ base: 3, sm: 3.5 }}
-              borderRadius="xl"
-              bg="var(--color-surface-soft)"
-              borderWidth="1px"
-              borderColor="var(--color-border)"
-              transition="all 0.15s ease"
-            >
-              <HStack spacing={3.5} align="center" minW={0} flex={1}>
-                <Box
-                  w={{ base: "60px", sm: "70px" }}
-                  h={{ base: "60px", sm: "70px" }}
-                  borderRadius="lg"
-                  overflow="hidden"
-                  bg="var(--color-surface)"
-                  borderWidth="1px"
-                  borderColor="var(--color-border)"
-                  flexShrink={0}
-                  p={1}
-                >
-                  <Image
-                    src={item.productImage || "/placeholder.png"}
-                    alt={item.productName || "Product"}
-                    w="100%"
-                    h="100%"
-                    objectFit="contain"
-                    fallbackSrc="https://via.placeholder.com/80"
-                    loading="lazy"
-                  />
-                </Box>
+          {orderItems.map((item, index) => {
+            const fulfillment = Array.isArray(order?.fulfillments)
+              ? order.fulfillments.find(
+                  (f: any) =>
+                    (item.fulfillment_id && f.id === item.fulfillment_id) ||
+                    (item.item_id && f.item_id === item.item_id)
+                )
+              : null;
+            const itemStatus = String(fulfillment?.status || "processing").toLowerCase();
+            const isItemCancelled = itemStatus === "cancelled";
+            const isItemCancellable = BUYER_CANCELLABLE_STATUSES.includes(itemStatus as any);
+            const cancelTargetId = item.fulfillment_id || item.item_id;
+            const canCancelThisItem =
+              canCancel &&
+              orderItems.length > 1 &&
+              !isItemCancelled &&
+              isItemCancellable &&
+              !item.isFreebie &&
+              Number(item.unitPrice || 0) > 0 &&
+              Boolean(cancelTargetId);
 
-                <VStack align="start" spacing={1} minW={0} flex={1}>
-                  <Text
-                    fontSize="sm"
-                    fontWeight="700"
-                    color="var(--color-text-primary)"
-                    noOfLines={2}
-                    lineHeight="1.3"
-                  >
-                    {item.productName}
-                  </Text>
-                  <HStack spacing={2} fontSize="xs" color="var(--color-text-secondary)">
-                    <Badge
-                      borderRadius="full"
-                      px={2}
-                      py={0.2}
-                      fontSize="2xs"
-                      bg="var(--color-surface)"
-                      color="var(--color-primary)"
-                      borderWidth="1px"
-                      borderColor="var(--color-border)"
-                    >
-                      Qty: {item.quantity}
-                    </Badge>
-                    <Text>₹{INR_FORMATTER.format(Number(item.unitPrice || 0))} each</Text>
-                  </HStack>
-                </VStack>
-              </HStack>
-
+            return (
               <Flex
-                align="center"
-                justify={{ base: "flex-end", sm: "flex-end" }}
-                gap={1}
-                color="var(--color-text-primary)"
-                fontWeight="800"
-                fontSize="md"
+                key={item.fulfillment_id || item.item_id || index}
+                direction={{ base: "column", sm: "row" }}
+                justify="space-between"
+                align={{ base: "stretch", sm: "center" }}
+                gap={3.5}
+                p={{ base: 3, sm: 3.5 }}
+                borderRadius="xl"
+                bg="var(--color-surface-soft)"
+                borderWidth="1px"
+                borderColor="var(--color-border)"
+                opacity={isItemCancelled ? 0.65 : 1}
+                transition="all 0.15s ease"
               >
-                <Icon as={FaRupeeSign} boxSize={3.5} />
-                <Text>{INR_FORMATTER.format(Number(item.unitPrice || 0) * Number(item.quantity || 1))}</Text>
+                <HStack spacing={3.5} align="center" minW={0} flex={1}>
+                  <Box
+                    w={{ base: "60px", sm: "70px" }}
+                    h={{ base: "60px", sm: "70px" }}
+                    borderRadius="lg"
+                    overflow="hidden"
+                    bg="var(--color-surface)"
+                    borderWidth="1px"
+                    borderColor="var(--color-border)"
+                    flexShrink={0}
+                    p={1}
+                  >
+                    <Image
+                      src={item.productImage || "/placeholder.png"}
+                      alt={item.productName || "Product"}
+                      w="100%"
+                      h="100%"
+                      objectFit="contain"
+                      fallbackSrc="https://via.placeholder.com/80"
+                      loading="lazy"
+                    />
+                  </Box>
+
+                  <VStack align="start" spacing={1} minW={0} flex={1}>
+                    <HStack spacing={2} align="center" flexWrap="wrap">
+                      <Text
+                        fontSize="sm"
+                        fontWeight="700"
+                        color="var(--color-text-primary)"
+                        noOfLines={2}
+                        lineHeight="1.3"
+                        textDecoration={isItemCancelled ? "line-through" : undefined}
+                      >
+                        {item.productName}
+                      </Text>
+                      {isItemCancelled && (
+                        <Badge colorScheme="red" borderRadius="full" fontSize="2xs" px={2}>
+                          Cancelled
+                        </Badge>
+                      )}
+                    </HStack>
+                    <HStack spacing={2} fontSize="xs" color="var(--color-text-secondary)">
+                      <Badge
+                        borderRadius="full"
+                        px={2}
+                        py={0.2}
+                        fontSize="2xs"
+                        bg="var(--color-surface)"
+                        color="var(--color-primary)"
+                        borderWidth="1px"
+                        borderColor="var(--color-border)"
+                      >
+                        Qty: {item.quantity}
+                      </Badge>
+                      <Text>₹{INR_FORMATTER.format(Number(item.unitPrice || 0))} each</Text>
+                    </HStack>
+                  </VStack>
+                </HStack>
+
+                <VStack align={{ base: "flex-end", sm: "flex-end" }} spacing={1.5} flexShrink={0}>
+                  <Flex
+                    align="center"
+                    justify="flex-end"
+                    gap={1}
+                    color="var(--color-text-primary)"
+                    fontWeight="800"
+                    fontSize="md"
+                  >
+                    <Icon as={FaRupeeSign} boxSize={3.5} />
+                    <Text>{INR_FORMATTER.format(Number(item.unitPrice || 0) * Number(item.quantity || 1))}</Text>
+                  </Flex>
+                  {canCancelThisItem && cancelTargetId && (
+                    <BuyerCancelOrderBox
+                      orderId={order._id}
+                      itemId={cancelTargetId}
+                      buttonLabel="Cancel Item"
+                      onOrderUpdated={onOrderUpdated}
+                      size="xs"
+                    />
+                  )}
+                </VStack>
               </Flex>
-            </Flex>
-          ))}
+            );
+          })}
         </VStack>
 
         <Collapse in={isExpanded} animateOpacity unmountOnExit>

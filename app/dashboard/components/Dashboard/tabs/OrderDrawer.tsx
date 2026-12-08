@@ -896,6 +896,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
           {order.items?.map((it: any, i: number) => {
             const fulfillment = order.fulfillments?.find((f: any) => f.id === it.fulfillment_id);
             const itemStatus  = normalizeFulfillmentStatus(fulfillment?.status);
+            const isItemCancelled = itemStatus === "cancelled";
             const isFreebie   = it.unitPrice === 0 || it.productName?.startsWith("[FREE]");
             const name        = it.productName
               ?.replace(/^\[FREE\]\s*/i, "")
@@ -906,7 +907,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
             return (
               <Box key={i}>
                 {i > 0 && <Box borderTop="1px solid" borderColor={border} my={3} />}
-                <Flex gap={3} align="start">
+                <Flex gap={3} align="start" opacity={isItemCancelled ? 0.6 : 1}>
                   {/* Thumbnail */}
                   <Box h="52px" w="52px" borderRadius="12px" overflow="hidden"
                     flexShrink={0} border="1px solid" borderColor={border} bg={inputBg}>
@@ -918,10 +919,18 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                   <Box flex={1} minW={0}>
                     {/* Name + total */}
                     <Flex align="start" justify="space-between" gap={2}>
-                      <Text fontSize="13px" fontWeight="700" color={text}
-                        noOfLines={1} flex={1} title={name} lineHeight="1.4">
-                        {name}
-                      </Text>
+                      <Flex align="center" gap={1.5} flex={1} minW={0}>
+                        <Text fontSize="13px" fontWeight="700" color={text}
+                          textDecoration={isItemCancelled ? "line-through" : undefined}
+                          noOfLines={1} title={name} lineHeight="1.4">
+                          {name}
+                        </Text>
+                        {isItemCancelled && (
+                          <Badge colorScheme="red" borderRadius="full" fontSize="9px" px={1.5} flexShrink={0}>
+                            Cancelled
+                          </Badge>
+                        )}
+                      </Flex>
                       <Text fontSize="13px" fontWeight="800" flexShrink={0} letterSpacing="-0.02em"
                         color={isFreebie ? greenTxt : text}>
                         {isFreebie ? "FREE" : fmt(lineTotal)}
@@ -1035,17 +1044,23 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
         <Flex direction="column" gap={0}>
           {(order.items ?? [])
             .filter((it: any) => Number(it?.unitPrice ?? 0) > 0)
-            .map((it: any, i: number) => (
-              <Flex key={it.fulfillment_id || i} justify="space-between" align="start" gap={3}
-                py={2.5} borderBottom="1px solid" borderColor={border}>
-                <Text fontSize="12.5px" color={muted} flex={1} noOfLines={1} title={it.productName}>
-                  {it.productName} (×{it.quantity || 1})
-                </Text>
-                <Text fontSize="12.5px" fontWeight="700" color={text} flexShrink={0}>
-                  {fmt(Number(it.unitPrice || 0) * Number(it.quantity || 1))}
-                </Text>
-              </Flex>
-            ))}
+            .map((it: any, i: number) => {
+              const f = order.fulfillments?.find((ff: any) => ff.id === it.fulfillment_id);
+              const isCancelledLine = normalizeFulfillmentStatus(f?.status) === "cancelled";
+              return (
+                <Flex key={it.fulfillment_id || i} justify="space-between" align="start" gap={3}
+                  py={2.5} borderBottom="1px solid" borderColor={border} opacity={isCancelledLine ? 0.6 : 1}>
+                  <Text fontSize="12.5px" color={muted} flex={1} noOfLines={1} title={it.productName}
+                    textDecoration={isCancelledLine ? "line-through" : undefined}>
+                    {it.productName} (×{it.quantity || 1}){isCancelledLine ? " • Cancelled" : ""}
+                  </Text>
+                  <Text fontSize="12.5px" fontWeight="700" color={text} flexShrink={0}
+                    textDecoration={isCancelledLine ? "line-through" : undefined}>
+                    {fmt(Number(it.unitPrice || 0) * Number(it.quantity || 1))}
+                  </Text>
+                </Flex>
+              );
+            })}
 
           {hasFreebies && (
             <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>

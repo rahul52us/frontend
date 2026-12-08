@@ -12,6 +12,7 @@ import {
   PopoverTrigger,
   Spinner,
   Text,
+  useColorModeValue,
   VStack,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
@@ -21,6 +22,14 @@ import stores from "../../../../../store/stores";
 
 const NotificationPopover = observer(({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
+  const popoverBg = useColorModeValue("white", "gray.800");
+  const headerBg = useColorModeValue("gray.50", "gray.900");
+  const borderCol = useColorModeValue("gray.200", "gray.700");
+  const titleColor = useColorModeValue("gray.800", "gray.100");
+  const messageColor = useColorModeValue("gray.600", "gray.300");
+  const unreadBg = useColorModeValue("blue.50", "whiteAlpha.100");
+  const readHoverBg = useColorModeValue("gray.50", "whiteAlpha.50");
+  const unreadHoverBg = useColorModeValue("blue.100", "whiteAlpha.200");
   const {
     auth: { user },
     notificationStore: {
@@ -107,13 +116,14 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
         w="360px"
         borderRadius="lg"
         boxShadow="2xl"
+        bg={popoverBg}
         border="1px solid"
-        borderColor="gray.200"
+        borderColor={borderCol}
         overflow="hidden"
       >
-        <Box px={4} py={3} bg="gray.50" borderBottom="1px solid" borderColor="gray.200">
+        <Box px={4} py={3} bg={headerBg} borderBottom="1px solid" borderColor={borderCol}>
           <Flex justify="space-between" align="center" mb={2}>
-            <Text fontSize="sm" fontWeight="700" color="gray.800">
+            <Text fontSize="sm" fontWeight="700" color={titleColor}>
               Notifications
             </Text>
             <Text fontSize="xs" color="gray.500">
@@ -163,13 +173,13 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
                   px={4}
                   py={3}
                   cursor="pointer"
-                  bg={item.isRead ? "white" : "blue.50"}
-                  _hover={{ bg: item.isRead ? "gray.50" : "blue.100" }}
+                  bg={item.isRead ? popoverBg : unreadBg}
+                  _hover={{ bg: item.isRead ? readHoverBg : unreadHoverBg }}
                   transition="background 0.15s ease"
                   onClick={() => handleItemClick(item)}
                 >
                   <Flex justify="space-between" align="start" mb={1} gap={2}>
-                    <Text fontSize="sm" fontWeight={item.isRead ? "500" : "700"} color="gray.800" noOfLines={2}>
+                    <Text fontSize="sm" fontWeight={item.isRead ? "500" : "700"} color={titleColor} noOfLines={2}>
                       {item.title}
                     </Text>
                     <Text fontSize="xs" color="gray.400" ml={2} whiteSpace="nowrap" flexShrink={0}>
@@ -183,7 +193,7 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
                         .join(" • ")}
                     </Text>
                   )}
-                  <Text fontSize="xs" color="gray.600" lineHeight="1.5" noOfLines={3}>
+                  <Text fontSize="xs" color={messageColor} lineHeight="1.5" noOfLines={3}>
                     {item.message}
                   </Text>
 
@@ -194,7 +204,7 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
           )}
         </PopoverBody>
 
-        <Box borderTop="1px solid" borderColor="gray.200" px={4} py={2}>
+        <Box borderTop="1px solid" borderColor={borderCol} px={4} py={2}>
           <Flex justify="space-between" align="center">
             <Text fontSize="xs" color="gray.500">
               Page {page} of {Math.max(totalPages, 1)}
