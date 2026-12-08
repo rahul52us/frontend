@@ -134,6 +134,7 @@ const DetailedProductPage = memo(
       const fetchProduct = async () => {
         try {
           setLoading(true);
+          setRelatedProducts([]);
           const res = await shopStore.getProductById(productId);
           if (!isMounted) return;
 

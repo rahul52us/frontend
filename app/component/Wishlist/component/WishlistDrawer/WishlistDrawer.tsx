@@ -19,6 +19,7 @@ import {
   Text,
   useBreakpointValue,
   useColorModeValue,
+  useToast,
   VStack,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
@@ -45,6 +46,7 @@ interface WishlistDrawerProps {
 const WishlistDrawer = observer(({ isOpen, onClose }: WishlistDrawerProps) => {
   const { cartStore, auth } = stores;
   const router = useRouter();
+  const toast = useToast();
   const { showAddToCartToast } = useCartToast();
   const isMobile = useBreakpointValue({ base: true, md: false });
 
@@ -94,6 +96,14 @@ const WishlistDrawer = observer(({ isOpen, onClose }: WishlistDrawerProps) => {
       setAddingId(product._id);
       await cartStore.addToCart(product);
       showAddToCartToast(product);
+    } catch (err: any) {
+      toast({
+        title: "Unable to add to cart",
+        description: err?.response?.data?.message || err?.message || "Please try again.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
     } finally {
       setAddingId(null);
     }

@@ -25,10 +25,10 @@ class ShopStore {
 
     if (!forceRefresh && this.shopsCache && this.lastShopsPayload === currentPayload) {
       const response = this.shopsCache;
-      const cachedShops = response?.data?.data || [];
+      const cachedShops = Array.isArray(response?.data?.data?.data) ? response.data.data.data : [];
       this.shop.data = cachedShops;
-      this.shop.totalPages = response?.data?.totalPages || 1;
-      this.shop.totalCount = response?.data?.total || 0;
+      this.shop.totalPages = response?.data?.data?.totalPages || 1;
+      this.shop.totalCount = response?.data?.data?.total || 0;
       this.shop.currentPage = page;
       this.shop.loading = false;
       return response;

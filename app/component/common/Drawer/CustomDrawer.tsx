@@ -180,6 +180,8 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
         ...contentWrapperProps,
       };
 
+  const drawerHeaderFooterBg = useColorModeValue("white", "var(--color-surface, #0B1120)");
+
   const hasHeaderContent = Boolean(
     title || subtitle || categoryTag || icon || headerActions
   );
@@ -229,7 +231,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
               pb={{ base: 3, md: 4 }}
               borderBottomWidth={showDivider ? "1px" : "0px"}
               borderBottomColor={border}
-              bg={useColorModeValue("white", "var(--color-surface, #0B1120)")}
+              bg={drawerHeaderFooterBg}
               position="relative"
               flexShrink={0}
               {...headerProps}
@@ -407,7 +409,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
               pb={{ base: "max(12px, env(safe-area-inset-bottom, 0px))", md: 3.5 }}
               borderTopWidth={showDivider ? "1px" : "0px"}
               borderTopColor={border}
-              bg={useColorModeValue("white", "var(--color-surface, #0B1120)")}
+              bg={drawerHeaderFooterBg}
               flexShrink={0}
               {...footerProps}
             >

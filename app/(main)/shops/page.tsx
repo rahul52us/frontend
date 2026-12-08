@@ -53,6 +53,7 @@ import {
   FiSmartphone,
 } from 'react-icons/fi'
 import { authentication } from '../../config/utils/routes'
+import stores from '../../store/stores'
 import ShopSection from '../component/shopSection/ShopSection'
 
 /* ---------- keyframes ---------- */
@@ -145,10 +146,9 @@ const ShopsPage = () => {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [isMobile])
 
-  // debounce search so the list doesn't refetch on every keystroke
+  // ShopSection already debounces searchQuery; sync directly to avoid double-debounce lag
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 300)
-    return () => clearTimeout(t)
+    setDebouncedQuery(searchQuery.trim())
   }, [searchQuery])
 
   useEffect(() => {
@@ -190,6 +190,7 @@ const ShopsPage = () => {
         const lat = Number(position.coords.latitude.toFixed(6))
         const lng = Number(position.coords.longitude.toFixed(6))
         setGeoFilter((prev) => ({ lat, lng, radiusKm: prev.radiusKm }))
+        void stores.auth.updateCurrentLocation({ coordinates: [lng, lat] }).catch(() => {})
         setGeoLoading(false)
         toast({ title: 'Showing shops near you', status: 'success', duration: 2000, position: 'top' })
       },

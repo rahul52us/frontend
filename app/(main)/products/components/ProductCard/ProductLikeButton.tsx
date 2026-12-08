@@ -1,5 +1,5 @@
 "use client"
-import { IconButton, useToast, Box, Image, Text } from "@chakra-ui/react";
+import { IconButton, useColorModeValue, useToast, Box, Image, Text } from "@chakra-ui/react";
 import { FiHeart } from "react-icons/fi";
 import { observer } from "mobx-react-lite";
 import stores from "../../../../store/stores";
@@ -7,6 +7,9 @@ import stores from "../../../../store/stores";
 const ProductLikeButton = observer(({ product }: { product: any }) => {
     const { auth: authStore } = stores;
     const toast = useToast();
+    const toastBg = useColorModeValue("white", "gray.800");
+    const toastTitleColor = useColorModeValue("gray.900", "gray.100");
+    const toastSubColor = useColorModeValue("gray.600", "gray.300");
     if (!product?._id) {
         return null;
     }
@@ -30,9 +33,11 @@ const ProductLikeButton = observer(({ product }: { product: any }) => {
         }
 
         try {
-            await authStore.toggleLikeProduct(_id);
+            const res = await authStore.toggleLikeProduct(_id);
+            const likedNow =
+                typeof res?.data?.liked === "boolean" ? res.data.liked : !isLiked;
 
-            if (!isLiked) {
+            if (likedNow) {
                 toast({
                     position: "bottom",
                     duration: 4000,
@@ -40,7 +45,7 @@ const ProductLikeButton = observer(({ product }: { product: any }) => {
                     render: () => (
                         <Box
                             p={4}
-                            bgGradient="linear(to-r, white, gray.50)"
+                            bg={toastBg}
                             boxShadow="2xl"
                             borderRadius="2xl"
                             borderLeft="6px solid"
@@ -57,7 +62,7 @@ const ProductLikeButton = observer(({ product }: { product: any }) => {
                                 position: "absolute",
                                 inset: 0,
                                 bg: "green.50",
-                                opacity: 0.15,
+                                opacity: 0.12,
                                 zIndex: -1,
                             }}
                         >
@@ -85,7 +90,7 @@ const ProductLikeButton = observer(({ product }: { product: any }) => {
 
                             <Box flex="1">
                                 <Text
-                                    color="gray.900"
+                                    color={toastTitleColor}
                                     fontWeight="bold"
                                     fontSize="md"
                                     mb={1}
@@ -93,7 +98,7 @@ const ProductLikeButton = observer(({ product }: { product: any }) => {
                                     Added to Favorites
                                 </Text>
                                 <Text
-                                    color="gray.600"
+                                    color={toastSubColor}
                                     fontSize="sm"
                                     noOfLines={1}
                                     fontWeight="medium"

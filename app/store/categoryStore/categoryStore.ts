@@ -29,13 +29,14 @@ class CategoryStore {
         const isPaginated = Boolean(params.page || params.limit);
 
         if (!forceRefresh && this.categoriesCache && this.lastCategoriesPayload === currentPayload) {
+            const cachedList = Array.isArray(this.categoriesCache?.data) ? this.categoriesCache.data : [];
             runInAction(() => {
                 if (isPaginated) {
-                    this.tableCategories = this.categoriesCache.data;
+                    this.tableCategories = cachedList;
                 } else {
-                    this.categories = this.categoriesCache.data;
+                    this.categories = cachedList;
                 }
-                this.totalCategories = this.categoriesCache.pagination?.totalCategories ?? this.categoriesCache.data.length;
+                this.totalCategories = this.categoriesCache.pagination?.totalCategories ?? cachedList.length;
                 this.activeCategories = this.categoriesCache.stats?.activeCategories ?? this.activeCategories;
                 this.rootCategories = this.categoriesCache.stats?.rootCategories ?? this.rootCategories;
                 this.filterReadyCategories = this.categoriesCache.stats?.filterReadyCategories ?? this.filterReadyCategories;
@@ -106,13 +107,13 @@ class CategoryStore {
                     "Content-Type": "multipart/form-data",
                 },
             });
-            runInAction(() => {
-                if (response.data.status === "success") {
+            if (response.data.status === "success") {
+                runInAction(() => {
                     this.categoriesCache = null; // Invalidate cache
                     this.lastCategoriesPayload = null;
-                    this.getAllCategories();
-                }
-            });
+                });
+                await this.getAllCategories({}, true);
+            }
             return response.data;
         } catch (error: any) {
             // eslint-disable-next-line no-console
@@ -133,13 +134,13 @@ class CategoryStore {
                     "Content-Type": "multipart/form-data",
                 },
             });
-            runInAction(() => {
-                if (response.data.status === "success") {
+            if (response.data.status === "success") {
+                runInAction(() => {
                     this.categoriesCache = null; // Invalidate cache
                     this.lastCategoriesPayload = null;
-                    this.getAllCategories();
-                }
-            });
+                });
+                await this.getAllCategories({}, true);
+            }
             return response.data;
         } catch (error: any) {
             // eslint-disable-next-line no-console

@@ -82,31 +82,41 @@ const CategoryFilterConfigDrawer: React.FC<CategoryFilterConfigDrawerProps> = ({
     }
 
     const handleSubmit = async (values: any, { setSubmitting }: any) => {
-        const formData = new FormData();
-        formData.append("filterConfig", JSON.stringify(toSubmitFilterConfig(values.filterConfig)));
+        try {
+            const formData = new FormData();
+            formData.append("filterConfig", JSON.stringify(toSubmitFilterConfig(values.filterConfig)));
 
-        const res = await categoryStore.updateCategory(category._id, formData);
+            const res = await categoryStore.updateCategory(category._id, formData);
 
-        if (res.status === "success") {
-            toast({
-                title: "Filters & Catalog Updated",
-                description: `${category.name} attributes and filters are now active.`,
-                status: "success",
-                duration: 3000,
-                isClosable: true,
-            });
-            onClose();
-        } else {
+            if (res.status === "success") {
+                toast({
+                    title: "Filters & Catalog Updated",
+                    description: `${category.name} attributes and filters are now active.`,
+                    status: "success",
+                    duration: 3000,
+                    isClosable: true,
+                });
+                onClose();
+            } else {
+                toast({
+                    title: "Unable to update filters",
+                    description: res.message || "Something went wrong",
+                    status: "error",
+                    duration: 3000,
+                    isClosable: true,
+                });
+            }
+        } catch (err: any) {
             toast({
                 title: "Unable to update filters",
-                description: res.message || "Something went wrong",
+                description: err?.message || "Something went wrong",
                 status: "error",
                 duration: 3000,
                 isClosable: true,
             });
+        } finally {
+            setSubmitting(false);
         }
-
-        setSubmitting(false);
     };
 
     const drawerTitle = `Catalog & Filter Setup - ${category.name}`;

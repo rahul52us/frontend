@@ -403,7 +403,7 @@ const CartDrawer = observer(
 
                   <HStack spacing={1.5} color={mutedText} fontSize="xs" mt={5}>
                     <Icon as={FiTruck} boxSize={3.5} />
-                    <Text>Free delivery on orders over ₹499</Text>
+                    <Text>{`Free delivery on orders over ₹${FREE_SHIPPING_THRESHOLD}`}</Text>
                   </HStack>
                 </Flex>
               ) : (

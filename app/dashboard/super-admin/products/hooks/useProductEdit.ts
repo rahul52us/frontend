@@ -124,7 +124,14 @@ export const useProductEdit = (onRefresh: () => void) => {
                 return rest;
             });
 
-            const payload = { ...values, images: cleanImages };
+            const payload = {
+                ...values,
+                discountPrice:
+                    values.discountPrice === "" || values.discountPrice === null || values.discountPrice === undefined
+                        ? null
+                        : Number(values.discountPrice),
+                images: cleanImages,
+            };
 
             if (editProduct) {
                 await shopStore.updateProduct(editProduct._id, payload);

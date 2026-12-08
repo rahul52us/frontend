@@ -1,5 +1,5 @@
 // stores/authStore.ts
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, runInAction } from "mobx";
 import axios from "axios";
 import { AUTH_TOKEN, BACKEND_URL, USER_SESSION_DATA } from "../../config/utils/variables";
 import stores from "../stores";
@@ -40,7 +40,7 @@ class AuthStore {
   constructor() {
     makeAutoObservable(this);
     axios.defaults.baseURL = BACKEND_URL
-    axios.defaults.timeout = 0;
+    axios.defaults.timeout = 30000;
     axios.defaults.headers["Content-Type"] = "application/json";
 
     // Attach token automatically for all requests
@@ -175,10 +175,6 @@ class AuthStore {
       const response = await axios.post("/auth/admin/signup/check-phone", { phone });
       return response?.data?.data;
     } catch (err: any) {
-      const text = String(err?.response?.data || err?.message || "").toLowerCase();
-      if (text.includes("cannot post /api/auth/admin/signup/check-phone")) {
-        return { available: true, unsupported: true };
-      }
       return Promise.reject(err?.response?.data || err);
     } finally {
       this.isLoading = false;
@@ -205,8 +201,7 @@ class AuthStore {
 
       if (this.token && typeof window !== "undefined") {
         localStorage.setItem(AUTH_TOKEN, this.token);
-        // Non-blocking background hydration for fast UI response
-        void this.fetchUser();
+        await this.fetchUser();
       }
 
       return response?.data?.data;
@@ -238,9 +233,8 @@ class AuthStore {
 
       if (this.token && typeof window !== "undefined") {
         localStorage.setItem(AUTH_TOKEN, this.token);
-        // Fast-path: kick off cart sync and user profile in background without blocking navigation
-        void stores.cartStore.syncCart().catch(() => {});
-        void this.fetchUser();
+        await stores.cartStore.syncCart().catch(() => {});
+        await this.fetchUser();
       }
 
       return response?.data?.data;
@@ -264,7 +258,7 @@ class AuthStore {
 
       const isSuperAdmin = this.user?.type === "superAdmin" || this.user?.role === "superAdmin" || (Array.isArray(this.user?.role) && this.user.role.includes("superAdmin"));
       if (!isSuperAdmin) {
-        stores.cartStore.fetchCart();
+        void stores.cartStore.fetchCart().catch(() => {});
         void this.fetchWishlist().catch(() => {});
       }
     } catch (err: any) {
@@ -307,12 +301,16 @@ class AuthStore {
     // Clear in-memory cart before removing AUTH_TOKEN so guest_cart is not wiped
     stores.cartStore.clearCart();
     stores.notificationStore?.dispose?.();
+    if (stores.orderStore) {
+      stores.orderStore.companyOrders = [];
+    }
 
     this.token = null;
     this.user = null;
     this.company = null;
     this.addresses = [];
     this.wishlist = [];
+    this.guestLocation = null;
     this.error = null;
 
     this.clearLocalStorage();
@@ -321,11 +319,22 @@ class AuthStore {
   addAddress = async (addressData: any) => {
     try {
       const { data } = await axios.post("/user/address/add", addressData);
-      this.addresses.push(data.data);
-      if (this.user) {
-        if (!this.user.addresses) this.user.addresses = [];
-        this.user.addresses.push(data.data);
-      }
+      runInAction(() => {
+        if (data?.data?.isDefault) {
+          this.addresses = this.addresses.map((addr: any) => ({ ...addr, isDefault: false }));
+        }
+        this.addresses.push(data.data);
+        if (this.user) {
+          if (!this.user.addresses) this.user.addresses = [];
+          if (data?.data?.isDefault) {
+            this.user.addresses = this.user.addresses.map((addr: any) =>
+              typeof addr === "object" ? { ...addr, isDefault: false } : addr
+            );
+            this.user.defaultAddress = data.data;
+          }
+          this.user.addresses.push(data.data);
+        }
+      });
       return data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err);
@@ -431,19 +440,20 @@ class AuthStore {
   }) => {
     try {
       const { data } = await axios.put("/user/profile", profileData);
-      // Update local user data
-      if (this.user) {
-        if (profileData.phone) this.user.phone = profileData.phone;
-        if (profileData.email) this.user.email = profileData.email;
-        if (profileData.alternatePhone !== undefined) this.user.alternatePhone = profileData.alternatePhone;
-        if (profileData.alternateEmail !== undefined) this.user.alternateEmail = profileData.alternateEmail;
-        if (profileData.socialLinks) {
-          this.user.socialLinks = {
-            ...(this.user.socialLinks || {}),
-            ...profileData.socialLinks,
-          };
+      runInAction(() => {
+        if (this.user) {
+          if (profileData.phone) this.user.phone = profileData.phone;
+          if (profileData.email) this.user.email = profileData.email;
+          if (profileData.alternatePhone !== undefined) this.user.alternatePhone = profileData.alternatePhone;
+          if (profileData.alternateEmail !== undefined) this.user.alternateEmail = profileData.alternateEmail;
+          if (profileData.socialLinks) {
+            this.user.socialLinks = {
+              ...(this.user.socialLinks || {}),
+              ...profileData.socialLinks,
+            };
+          }
         }
-      }
+      });
       return data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err);

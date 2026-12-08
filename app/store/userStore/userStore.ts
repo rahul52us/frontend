@@ -1,4 +1,4 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, runInAction } from "mobx";
 import axios from "axios";
 import { authStore } from "../authStore/authStore";
 class UserStore {
@@ -17,79 +17,110 @@ class UserStore {
   }
 
   fetchUserSettings = async () => {
-    this.isLoading = true;
+    runInAction(() => {
+      this.isLoading = true;
+    });
     try {
       const response = await axios.get("/user/settings");
-
-      this.userSettings = response.data?.settings || {};
+      runInAction(() => {
+        this.userSettings = response.data?.settings || {};
+      });
     } catch (err: any) {
-      this.error = err?.response?.data?.message || "Failed to fetch settings.";
+      runInAction(() => {
+        this.error = err?.response?.data?.message || "Failed to fetch settings.";
+      });
       throw err;
     } finally {
-      this.isLoading = false;
+      runInAction(() => {
+        this.isLoading = false;
+      });
     }
   };
 
   createUser = async (payload: any) => {
-    this.isLoading = true;
+    runInAction(() => {
+      this.isLoading = true;
+    });
     try {
+      const companyId = typeof authStore.company === "string" ? authStore.company : authStore.company?._id;
       const response = await axios.post("/user/create", {
         ...payload,
-        company: authStore.company,
+        company: companyId,
       });
       return response;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err.message);
     } finally {
-      this.isLoading = false;
+      runInAction(() => {
+        this.isLoading = false;
+      });
     }
   };
 
   getAllUsers = async (payload: any) => {
-    this.therapist.loading = true;
+    runInAction(() => {
+      this.therapist.loading = true;
+    });
     try {
-      const response : any = await axios.post("/user", {
+      const companyId = typeof authStore.company === "string" ? authStore.company : authStore.company?._id;
+      const response: any = await axios.post("/user", {
         ...payload,
-        company: authStore.company,
+        company: companyId,
       });
-      this.therapist.data = response?.data?.data?.data || []
-      this.therapist.totalPages = response?.data?.data?.totalPages || 1
+      runInAction(() => {
+        this.therapist.data = response?.data?.data?.data || [];
+        this.therapist.totalPages = response?.data?.data?.totalPages || 1;
+      });
       return response;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err.message);
     } finally {
-      this.therapist.loading = false;
+      runInAction(() => {
+        this.therapist.loading = false;
+      });
     }
   };
 
-
   updateUserSettings = async (settings: any) => {
-    this.isLoading = true;
+    runInAction(() => {
+      this.isLoading = true;
+    });
     try {
       const response = await axios.put("/user/settings", settings);
-
-      this.userSettings = response.data?.settings || {};
+      runInAction(() => {
+        this.userSettings = response.data?.settings || {};
+      });
     } catch (err: any) {
-      this.error = err?.response?.data?.message || "Failed to update settings.";
+      runInAction(() => {
+        this.error = err?.response?.data?.message || "Failed to update settings.";
+      });
       throw err;
     } finally {
-      this.isLoading = false;
+      runInAction(() => {
+        this.isLoading = false;
+      });
     }
   };
 
   // Update user preferences
   updateUserPreferences = async (preferences: any) => {
-    this.isLoading = true;
+    runInAction(() => {
+      this.isLoading = true;
+    });
     try {
       const response = await axios.put("/user/preferences", preferences);
-
-      this.userPreferences = response.data?.preferences || {};
+      runInAction(() => {
+        this.userPreferences = response.data?.preferences || {};
+      });
     } catch (err: any) {
-      this.error =
-        err?.response?.data?.message || "Failed to update preferences.";
+      runInAction(() => {
+        this.error = err?.response?.data?.message || "Failed to update preferences.";
+      });
       throw err;
     } finally {
-      this.isLoading = false;
+      runInAction(() => {
+        this.isLoading = false;
+      });
     }
   };
 }

@@ -1640,6 +1640,9 @@ const CustomersTab: React.FC = observer(() => {
         isClosable: true,
       });
       onDeleteClose();
+      if (selectedLedgerBuyer?._id && String(selectedLedgerBuyer._id) === String(selectedBuyer._id)) {
+        closeLedgerView();
+      }
       const nextPage = buyers.length === 1 && page > 1 ? page - 1 : page;
       fetchBuyers(nextPage, search);
     } catch (error: any) {
@@ -1836,7 +1839,7 @@ const CustomersTab: React.FC = observer(() => {
       />
 
       {/* Customer Form & Import Modals */}
-      {isOpen && (
+      {(isOpen || isImportOpen || isContactReviewOpen || isBuyerSuccessOpen) && (
         <CustomerFormModals
           isOpen={isOpen}
           onClose={closeBuyerModal}

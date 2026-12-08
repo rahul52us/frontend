@@ -75,7 +75,11 @@ const ShowFileUploadFile = observer(
       return null;
     };
 
-    const normalizedFiles = Array.isArray(files) ? files : [files];
+    const normalizedFiles = Array.isArray(files)
+      ? files.filter(Boolean)
+      : files
+        ? [files]
+        : [];
 
     return (
       <>

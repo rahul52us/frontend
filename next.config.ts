@@ -5,6 +5,8 @@ const appRoot = process.cwd();
 
 const nextConfig: NextConfig = {
   reactStrictMode: false,
+  poweredByHeader: false,
+  compress: true,
   output: isCapacitor ? 'export' : undefined,
   outputFileTracingRoot: appRoot,
   turbopack: {
@@ -13,6 +15,7 @@ const nextConfig: NextConfig = {
 
   images: {
     unoptimized: isCapacitor,
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

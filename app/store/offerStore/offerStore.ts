@@ -6,6 +6,8 @@ class OfferStore {
   loading: boolean = false;
   offersCache: any = null;
   lastOffersPayload: string | null = null;
+  private inFlightOffersPromise: Promise<any> | null = null;
+  private inFlightOffersPayload: string | null = null;
 
   constructor() {
     makeAutoObservable(this);
@@ -21,26 +23,39 @@ class OfferStore {
       return this.offersCache;
     }
 
-    this.loading = true;
-    try {
-      const response = await axios.get("/offer", { params });
-      runInAction(() => {
-        if (response.data.status === "success") {
-          this.offers = response.data.data;
-          this.offersCache = response.data;
-          this.lastOffersPayload = currentPayload;
-        }
-      });
-      return response.data;
-    } catch (error: any) {
-      // eslint-disable-next-line no-console
-      console.error("Error fetching offers:", error);
-      return error.response?.data || { status: "error", message: "Failed to fetch offers" };
-    } finally {
-      runInAction(() => {
-        this.loading = false;
-      });
+    if (!forceRefresh && this.inFlightOffersPromise && this.inFlightOffersPayload === currentPayload) {
+      return this.inFlightOffersPromise;
     }
+
+    runInAction(() => {
+      this.loading = true;
+    });
+    this.inFlightOffersPayload = currentPayload;
+    const reqPromise = (async () => {
+      try {
+        const response = await axios.get("/offer", { params });
+        runInAction(() => {
+          if (response.data.status === "success") {
+            this.offers = response.data.data;
+            this.offersCache = response.data;
+            this.lastOffersPayload = currentPayload;
+          }
+        });
+        return response.data;
+      } catch (error: any) {
+        // eslint-disable-next-line no-console
+        console.error("Error fetching offers:", error);
+        return error.response?.data || { status: "error", message: "Failed to fetch offers" };
+      } finally {
+        runInAction(() => {
+          this.loading = false;
+        });
+        this.inFlightOffersPromise = null;
+        this.inFlightOffersPayload = null;
+      }
+    })();
+    this.inFlightOffersPromise = reqPromise;
+    return reqPromise;
   };
 
   createOffer = async (data: any) => {

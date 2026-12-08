@@ -380,20 +380,24 @@ const TableRow = ({ cat }: { cat: any }) => {
   );
 };
 
-const SummaryCard = ({ icon, title, value, detail, color, pulse }: any) => (
+const SummaryCard = ({ icon, title, value, detail, color, pulse }: any) => {
+  const cardBg = useColorModeValue("white", "var(--color-surface)");
+  const cardBorder = useColorModeValue("gray.100", "var(--color-border)");
+  const iconBg = String(color || "").startsWith("var(") ? "var(--color-primary-soft)" : `${String(color).split(".")[0]}.50`;
+  return (
   <MotionBox
     whileHover={{ y: -4, shadow: "md" }}
-    bg="white"
+    bg={cardBg}
     p={{ base: 5, md: 6 }}
     borderRadius="2xl"
     shadow="sm"
     border="1px solid"
-    borderColor="gray.100"
+    borderColor={cardBorder}
     position="relative"
     overflow="hidden"
   >
     <HStack spacing={4}>
-      <Flex p={3} bg={`${color.split(".")[0]}.50`} color={color} borderRadius="2xl">
+      <Flex p={3} bg={iconBg} color={color} borderRadius="2xl">
         <Icon as={icon} boxSize={6} />
       </Flex>
       <VStack align="start" spacing={1}>
@@ -414,6 +418,7 @@ const SummaryCard = ({ icon, title, value, detail, color, pulse }: any) => (
       </Box>
     )}
   </MotionBox>
-);
+  );
+};
 
 export default InventoryTab;

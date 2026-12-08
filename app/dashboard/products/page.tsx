@@ -335,9 +335,19 @@ const ProductsPage = observer(() => {
     if (!selectedProductId) return defaultProductValues;
     const item = products.find((p) => String(p._id) === String(selectedProductId));
     if (!item) return defaultProductValues;
+    const toKeyValueArray = (val: any) => {
+      if (Array.isArray(val)) return val;
+      if (val && typeof val === "object") {
+        return Object.entries(val).map(([key, value]) => ({ key, value: String(value ?? "") }));
+      }
+      return [];
+    };
     return {
       ...defaultProductValues,
       ...item,
+      productDetails: toKeyValueArray(item.productDetails),
+      information: toKeyValueArray(item.information),
+      discountPrice: item.discountPrice ?? "",
       category: item.category?._id || item.category || "",
       subCategories: (item.subCategories || []).map((sub: any) => sub?._id || sub),
       offer: item.offer?._id || item.offer || "",
@@ -428,6 +438,10 @@ const ProductsPage = observer(() => {
         ...values,
         company: companyId,
         price: Number(values.price),
+        discountPrice:
+          values.discountPrice === "" || values.discountPrice === null || values.discountPrice === undefined
+            ? null
+            : Number(values.discountPrice),
         stock: Number(values.stock),
         lowStockThreshold: Number(values.lowStockThreshold || DEFAULT_LOW_STOCK_THRESHOLD),
       };

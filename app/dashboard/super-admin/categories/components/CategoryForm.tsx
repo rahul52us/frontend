@@ -158,6 +158,8 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
             formData.append("filterConfig", JSON.stringify(toSubmitFilterConfig(values.filterConfig)));
             if (values.parent) {
                 formData.append("parent", values.parent);
+            } else if (initialValues?._id) {
+                formData.append("parent", "");
             }
             if (values.image instanceof File) {
                 const normalizedImage = await convertImageFileToWebp(values.image);

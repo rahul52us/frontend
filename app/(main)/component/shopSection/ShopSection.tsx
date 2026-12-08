@@ -177,7 +177,7 @@ const ShopSection = memo(observer(
       return () => observerInstance.disconnect();
     }, [enableInfiniteLoad, handleLoadMore, shop.loading]);
 
-    const shops = shop?.data || [];
+    const shops = Array.isArray(shop?.data) ? shop.data : [];
     const loading = shop?.loading && currentPage === 1;
 
     return (

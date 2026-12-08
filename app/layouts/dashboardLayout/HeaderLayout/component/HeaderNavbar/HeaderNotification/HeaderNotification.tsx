@@ -91,26 +91,38 @@ const HeaderNotification = observer(
 
     const handleOpen = async () => {
       setIsOpen(true);
-      await fetchList({
-        status: mapFilterToStatus(selectedFilter),
-        page: 1,
-        force: true,
-      });
+      try {
+        await fetchList({
+          status: mapFilterToStatus(selectedFilter),
+          page: 1,
+          force: true,
+        });
+      } catch {
+        // handled by store/UI
+      }
     };
 
     const handleClose = () => setIsOpen(false);
 
     const handleFilterChange = async (filter: FilterType) => {
       setSelectedFilter(filter);
-      await fetchList({
-        status: mapFilterToStatus(filter),
-        page: 1,
-      });
+      try {
+        await fetchList({
+          status: mapFilterToStatus(filter),
+          page: 1,
+        });
+      } catch {
+        // handled by store/UI
+      }
     };
 
     const handleMarkRead = async (id: string, isRead?: boolean) => {
       if (!isRead) {
-        await markRead(id);
+        try {
+          await markRead(id);
+        } catch {
+          // handled by store/UI
+        }
       }
     };
 

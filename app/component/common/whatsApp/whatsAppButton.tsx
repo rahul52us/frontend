@@ -23,6 +23,13 @@ const WhatsAppButton = () => {
   const phoneNumber = "919899129943"; // Your WhatsApp number
   const message = "Hello, I need some information."; // Default message
 
+  // Ensure Meta Pixel is initialized
+  useEffect(() => {
+    if (!window.fbq) {
+      // console.warn("⚠️ Meta Pixel is not installed.");
+    }
+  }, []);
+
   if (pathname?.startsWith("/dashboard/customers")) {
     return null;
   }
@@ -33,13 +40,6 @@ const WhatsAppButton = () => {
       window.fbq("track", "Contact", { method: "WhatsApp" });
     }
   };
-
-  // Ensure Meta Pixel is initialized
-  useEffect(() => {
-    if (!window.fbq) {
-      // console.warn("⚠️ Meta Pixel is not installed.");
-    }
-  }, []);
 
   return (
     <Box

@@ -346,17 +346,17 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
       const altEmail = formData.alternateEmail.trim();
       const altPhone = formData.alternatePhone.trim();
 
-      if (email && email !== user.email) updateData.email = email;
+      if (email && email !== user?.email) updateData.email = email;
 
       // Alternate contacts (can be cleared)
-      if (altPhone !== (user.alternatePhone || "")) updateData.alternatePhone = altPhone;
-      if (altEmail !== (user.alternateEmail || "")) updateData.alternateEmail = altEmail;
+      if (altPhone !== (user?.alternatePhone || "")) updateData.alternatePhone = altPhone;
+      if (altEmail !== (user?.alternateEmail || "")) updateData.alternateEmail = altEmail;
 
       // Social links (can be cleared)
       const socialLinks: Partial<Record<SocialKey, string>> = {};
       SOCIALS.forEach(({ key }) => {
         const next = normalizeUrl(formData[key]);
-        if (next !== (user.socialLinks?.[key] || "")) socialLinks[key] = next;
+        if (next !== (user?.socialLinks?.[key] || "")) socialLinks[key] = next;
       });
       if (Object.keys(socialLinks).length > 0) updateData.socialLinks = socialLinks;
 

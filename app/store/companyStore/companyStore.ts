@@ -1,4 +1,4 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, runInAction } from "mobx";
 import axios from "axios";
 import { authStore } from "../authStore/authStore";
 
@@ -55,11 +55,13 @@ class CompanyStores {
       const response = await axios.post("/company/create", payload);
       const createdCompany = response.data?.data || null;
       // Update local auth state immediately so seller-only dashboard tabs use the new shop.
-      if (authStore.user) {
-        authStore.user.type = 'seller';
-        authStore.user.company = createdCompany;
-      }
-      authStore.company = createdCompany;
+      runInAction(() => {
+        if (authStore.user) {
+          authStore.user.type = 'seller';
+          authStore.user.company = createdCompany;
+        }
+        authStore.company = createdCompany;
+      });
       // Refresh full auth payload so all consumers get the same shape from the server.
       await authStore.fetchUser();
       return response;
@@ -117,22 +119,29 @@ class CompanyStores {
       return this.shopsInflightPromise;
     }
 
-    this.isLoading = true;
-    this.lastShopsPayload = currentPayload;
-    this.shopsInflightPromise = (async () => {
+    runInAction(() => {
+      this.isLoading = true;
+    });
+    const inflight = (async () => {
       try {
         const response = await axios.post(`/company`, payload);
-        this.shopsCache = response.data;
+        runInAction(() => {
+          this.shopsCache = response.data;
+          this.lastShopsPayload = currentPayload;
+        });
         return response.data;
       } catch (err: any) {
         return Promise.reject(err?.response?.data || err.message);
       } finally {
-        this.isLoading = false;
+        runInAction(() => {
+          this.isLoading = false;
+        });
         this.shopsInflightPromise = null;
       }
     })();
+    this.shopsInflightPromise = inflight;
 
-    return this.shopsInflightPromise;
+    return inflight;
   };
 
   getShopStats = async () => {
