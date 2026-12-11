@@ -223,6 +223,9 @@ const CategorySection = observer(() => {
   const { topCategories, topLoading } = categoryStore;
   const categories = topCategories;
   const loading = topLoading;
+  const [hasAttemptedLoad, setHasAttemptedLoad] = useState(
+    () => topCategories.length > 0
+  );
   const { scrollRef, canScrollLeft, canScrollRight, scroll } = useHorizontalScroll(340, categories.length);
 
   // Hoisted theme tokens (single subscription per section instead of per category card)
@@ -232,11 +235,17 @@ const CategorySection = observer(() => {
   const boxBorderColor = useColorModeValue('blackAlpha.100', 'whiteAlpha.150');
   const titleColor = useColorModeValue('gray.900', 'white');
   const imageBg = useColorModeValue('white', 'gray.700');
-  const skeletonStart = useColorModeValue('gray.100', 'gray.800');
-  const skeletonEnd = useColorModeValue('gray.200', 'gray.700');
+  const skeletonStart = 'var(--skeleton-start)';
+  const skeletonEnd = 'var(--skeleton-end)';
 
   useEffect(() => {
-    categoryStore.getTopCategories(20);
+    let active = true;
+    categoryStore.getTopCategories(20).finally(() => {
+      if (active) setHasAttemptedLoad(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleCategoryClick = useCallback(
@@ -266,7 +275,7 @@ const CategorySection = observer(() => {
     [canScrollLeft, canScrollRight, handleScrollLeft, handleScrollRight]
   );
 
-  const isLoading = loading && categories.length === 0;
+  const isLoading = (loading || !hasAttemptedLoad) && categories.length === 0;
 
   if (isLoading) {
     return (

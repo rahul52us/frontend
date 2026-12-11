@@ -6,7 +6,6 @@ import {
   Icon,
   Text,
   Tooltip,
-  useColorMode,
 } from "@chakra-ui/react";
 import React, { memo } from "react";
 import { FiChevronDown, FiMapPin } from "react-icons/fi";
@@ -22,14 +21,10 @@ export const DeliveryLocationButton: React.FC<DeliveryLocationButtonProps> = mem
   fullAddress,
   onClick,
 }) => {
-  const { colorMode } = useColorMode();
-  const isDark = colorMode === "dark";
-  const pillBg = isDark ? "whiteAlpha.50" : "gray.50";
   const pillHoverBg = "var(--color-primary-soft)";
-  const pillBorder = isDark ? "whiteAlpha.150" : "gray.200";
   const pillHoverBorder = "var(--color-primary-border)";
-  const titleColor = isDark ? "white" : "gray.800";
-  const mutedColor = isDark ? "gray.400" : "gray.500";
+  const titleColor = "var(--color-text)";
+  const mutedColor = "var(--color-text-muted)";
   const pinColor = "var(--color-primary)";
 
   return (
@@ -44,9 +39,13 @@ export const DeliveryLocationButton: React.FC<DeliveryLocationButtonProps> = mem
         spacing={{ base: 1.5, md: 2 }}
         py={{ base: 1, md: 1.5 }}
         px={{ base: 2.5, md: 3.5 }}
-        bg={pillBg}
+        bg="gray.50"
         border="1px solid"
-        borderColor={pillBorder}
+        borderColor="gray.200"
+        _dark={{
+          bg: "whiteAlpha.50",
+          borderColor: "whiteAlpha.150",
+        }}
         borderRadius="full"
         _hover={{
           bg: pillHoverBg,

@@ -39,6 +39,24 @@ export default function RootLayout({
     getCompanyDetails();
   }, [getCompanyDetails]);
 
+  // Prevent multi-touch pinch-to-zoom on mobile browsers that ignore user-scalable=no
+  useEffect(() => {
+    const preventPinch = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    document.addEventListener("touchmove", preventPinch, { passive: false });
+    document.addEventListener("gesturestart", preventGesture, { passive: false });
+    return () => {
+      document.removeEventListener("touchmove", preventPinch);
+      document.removeEventListener("gesturestart", preventGesture);
+    };
+  }, []);
+
   const getLayout = () => {
     if (pathname === '/login' || pathname === '/register' || pathname === "/forgot-password" || pathname === '/signUp') {
       return AuthenticationLayout;
@@ -58,7 +76,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
         />
         {/* Anti-flash inline script */}
         <script

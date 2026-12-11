@@ -50,10 +50,10 @@ const ProductBanner = observer(() => {
 
   // Hoisted Theme Tokens
   const sectionBg = 'transparent';
-  const cardBg = useColorModeValue('white', 'rgba(15, 23, 42, 0.85)');
-  const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.16)');
-  const titleColor = useColorModeValue('gray.900', 'white');
-  const mutedText = useColorModeValue('gray.500', 'gray.400');
+  const titleColor = "var(--color-text)";
+  const mutedText = "var(--color-text-muted)";
+  const cardBg = "var(--color-surface)";
+  const borderColor = "var(--color-border)";
   const selectedChipBg = useColorModeValue('#5B21B6', '#A78BFA');
   const selectedChipColor = useColorModeValue('white', '#0B1120');
 
@@ -477,13 +477,15 @@ const ProductBanner = observer(() => {
                 h={{ base: '140px', sm: '165px', md: '190px' }}
                 rounded="xl"
                 mb={2.5}
+                startColor="var(--skeleton-start)"
+                endColor="var(--skeleton-end)"
               />
-              <Skeleton h="10px" w="45%" mb={2} rounded="sm" />
-              <Skeleton h="14px" w="85%" mb={1.5} rounded="sm" />
-              <Skeleton h="14px" w="60%" mb={3} rounded="sm" />
+              <Skeleton h="10px" w="45%" mb={2} rounded="sm" startColor="var(--skeleton-start)" endColor="var(--skeleton-end)" />
+              <Skeleton h="14px" w="85%" mb={1.5} rounded="sm" startColor="var(--skeleton-start)" endColor="var(--skeleton-end)" />
+              <Skeleton h="14px" w="60%" mb={3} rounded="sm" startColor="var(--skeleton-start)" endColor="var(--skeleton-end)" />
               <Flex justify="space-between" align="center">
-                <Skeleton h="18px" w="40%" rounded="md" />
-                <Skeleton h="28px" w="56px" rounded="lg" />
+                <Skeleton h="18px" w="40%" rounded="md" startColor="var(--skeleton-start)" endColor="var(--skeleton-end)" />
+                <Skeleton h="28px" w="56px" rounded="lg" startColor="var(--skeleton-start)" endColor="var(--skeleton-end)" />
               </Flex>
             </Box>
           ))}

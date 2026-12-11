@@ -4,7 +4,6 @@ import {
   Box,
   Flex,
   HStack,
-  useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
@@ -219,12 +218,8 @@ export const Header = observer(() => {
       user?.name || "User"
     )}&background=2563EB&color=fff&rounded=true&bold=true`;
 
-  // Styling Tokens
-  const headerBg = useColorModeValue(
-    isScrolled ? "rgba(255, 255, 255, 0.95)" : "white",
-    isScrolled ? "rgba(11, 17, 32, 0.95)" : "var(--color-bg)"
-  );
-  const headerBorder = useColorModeValue("gray.100", "var(--color-border)");
+  // CSS-first tokens so SSR/first-paint matches data-theme="dark" immediately
+  const headerBorder = "var(--color-border)";
 
   return (
     <Box
@@ -233,7 +228,10 @@ export const Header = observer(() => {
       top="0"
       zIndex="1000"
       pt="env(safe-area-inset-top, 0px)"
-      bg={headerBg}
+      bg={isScrolled ? "rgba(255, 255, 255, 0.95)" : "var(--color-bg)"}
+      _dark={{
+        bg: isScrolled ? "rgba(11, 17, 32, 0.95)" : "var(--color-bg)",
+      }}
       backdropFilter={isScrolled ? "blur(10px)" : "none"}
       boxShadow={isScrolled ? "sm" : "none"}
       borderBottom="1px solid"

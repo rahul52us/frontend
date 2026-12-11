@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Box, Flex, Icon, Text, useColorModeValue } from '@chakra-ui/react';
+import { Badge, Box, Flex, Icon, Text } from '@chakra-ui/react';
 import { keyframes } from '@emotion/react';
 import { observer } from 'mobx-react-lite';
 import { usePathname, useRouter } from 'next/navigation';
@@ -54,18 +54,10 @@ const MobileBottomNav = observer(() => {
     prevCartCount.current = currentCount;
   }, [cartStore?.totalItems]);
 
-  // Theme-aware tokens hoisted to top
-  const dockBg = useColorModeValue(
-    'rgba(255, 255, 255, 0.94)',
-    'rgba(11, 17, 32, 0.94)'
-  );
-  const dockBorder = useColorModeValue(
-    'rgba(226, 232, 240, 0.9)',
-    'rgba(255, 255, 255, 0.1)'
-  );
+  // CSS-first tokens so SSR/first-paint matches data-theme="dark" immediately
   const activeColor = 'var(--color-primary)';
-  const inactiveColor = useColorModeValue('gray.500', 'gray.400');
-  const centerRingBg = useColorModeValue('white', 'var(--color-surface)');
+  const inactiveColor = 'var(--color-text-muted)';
+  const centerRingBg = 'var(--color-surface)';
 
   const isTabActive = (item: (typeof navItems)[0]) => {
     if (item.isCart) {
@@ -104,10 +96,11 @@ const MobileBottomNav = observer(() => {
       right={0}
       zIndex={1000}
       display={{ base: 'block', md: 'none' }}
-      bg={dockBg}
+      bg="rgba(255, 255, 255, 0.94)"
+      _dark={{ bg: 'rgba(11, 17, 32, 0.94)', borderColor: 'rgba(255, 255, 255, 0.1)' }}
       backdropFilter="blur(16px)"
       borderTop="1px solid"
-      borderColor={dockBorder}
+      borderColor="rgba(226, 232, 240, 0.9)"
       boxShadow="0 -4px 20px rgba(0, 0, 0, 0.05)"
       pb="max(env(safe-area-inset-bottom, 0px), 8px)"
       pt={0}
