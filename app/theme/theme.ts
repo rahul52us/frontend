@@ -28,8 +28,8 @@ export function createAppTheme(config: ThemeConfig = themeConfig) {
   const tokens = getSemanticTokens(brandColors);
 
   const chakraConfig: ChakraThemeConfig = {
-    initialColorMode: "system",
-    useSystemColorMode: true,
+    initialColorMode: "light",
+    useSystemColorMode: false,
   };
 
   const colors = {

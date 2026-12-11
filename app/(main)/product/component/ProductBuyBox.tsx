@@ -107,7 +107,14 @@ const ProductBuyBox = memo(
             <Button
               leftIcon={<FiShoppingCart size={15} />}
               variant="outline"
-              colorScheme="brand"
+              borderColor="#FF3269"
+              color="#FF3269"
+              bg="rgba(255, 50, 105, 0.06)"
+              _hover={{
+                bg: "#FF3269",
+                color: "white",
+                borderColor: "#FF3269",
+              }}
               size="md"
               flex={1}
               h="46px"
@@ -116,7 +123,7 @@ const ProductBuyBox = memo(
               loadingText="Adding..."
               isDisabled={isOutOfStock}
               rounded="xl"
-              fontWeight="700"
+              fontWeight="800"
               fontSize="xs"
               borderWidth="1.5px"
             >
@@ -125,10 +132,10 @@ const ProductBuyBox = memo(
 
             <Button
               leftIcon={<FiCreditCard size={15} />}
-              bgGradient="linear(to-r, var(--color-primary), var(--color-secondary))"
+              bgGradient="linear(to-r, #5B21B6, #7C3AED)"
               color="white"
               _hover={{
-                opacity: 0.9,
+                opacity: 0.92,
               }}
               size="md"
               flex={1}
@@ -136,9 +143,9 @@ const ProductBuyBox = memo(
               onClick={handleBuyNow}
               isDisabled={isOutOfStock}
               rounded="xl"
-              fontWeight="700"
+              fontWeight="800"
               fontSize="xs"
-              boxShadow="0 4px 12px var(--color-primary-soft)"
+              boxShadow="0 6px 16px rgba(91, 33, 182, 0.25)"
             >
               Buy Now
             </Button>

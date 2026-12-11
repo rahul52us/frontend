@@ -998,14 +998,14 @@ const BentoGridSection = observer(() => {
   const catSpan = (i: number) => (i === 0 || (i === catCount - 1 && (catCount - 1) % 2 === 1) ? 2 : 1);
 
   return (
-    <Box bg="transparent" color={C.ink} _dark={{ color: '#F2F3FF' }} position="relative" overflowX="clip" py={{ base: 5, md: 6 }}>
+    <Box bg="transparent" color={C.ink} _dark={{ color: '#F2F3FF' }} position="relative" overflowX="clip" py={{ base: 4, md: 6 }}>
         {/* Header */}
-        <Flex justify="space-between" align="center" mb="10px" gap={3}>
+        <Flex justify="space-between" align="center" mb={{ base: 3, md: 4 }} gap={3}>
           <Box minW={0}>
-            <Heading as="h2" fontSize={{ base: '26px', md: '40px' }} fontWeight={700} letterSpacing="-0.04em" lineHeight={1.05}>
+            <Heading as="h2" fontSize={{ base: 'lg', sm: 'xl', md: '2xl' }} fontWeight="800" letterSpacing="tight" lineHeight={1.2}>
               Fresh picks
             </Heading>
-            <Text fontSize={{ base: '13px', md: '15px' }} {...mutedText} noOfLines={1}>
+            <Text fontSize={{ base: 'xs', md: 'sm' }} {...mutedText} mt={0.5} noOfLines={1}>
               Handpicked tech, fashion and home finds
             </Text>
           </Box>

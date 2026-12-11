@@ -45,10 +45,10 @@ const WhatsAppButton = () => {
     <Box
       position="fixed"
       bottom={{
-        base: "72px",
-        md: "40px",
+        base: "76px",
+        md: "28px",
       }}
-      right={{ base: "16px", md: "24px" }}
+      right={{ base: "12px", md: "24px" }}
       zIndex={990}
     >
       <Tooltip

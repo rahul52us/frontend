@@ -28,11 +28,11 @@ export const DesktopSubNav: React.FC = () => {
   const subNavBorder = useColorModeValue("gray.100", "whiteAlpha.100");
   const subNavDivider = useColorModeValue("gray.200", "whiteAlpha.200");
   const subNavText = useColorModeValue("gray.700", "gray.200");
-  const activeColor = "var(--color-primary)";
+  const activeColor = "var(--color-primary-text)";
   const activeBg = "var(--color-primary-soft)";
   const hoverBg = useColorModeValue("gray.100", "whiteAlpha.100");
-  const allCatBg = "var(--color-primary)";
-  const allCatHoverBg = "var(--color-primary-hover)";
+  const allCatBg = useColorModeValue("#5B21B6", "#7C3AED");
+  const allCatHoverBg = useColorModeValue("#4C1D95", "#6D28D9");
 
   if (pathname === "/shop" || pathname?.startsWith("/shop/")) {
     return null;
@@ -44,10 +44,9 @@ export const DesktopSubNav: React.FC = () => {
       bg={subNavBg}
       borderTop="1px solid"
       borderColor={subNavBorder}
-      px={8}
       py={1.5}
     >
-      <Flex mx="auto" align="center" justify="space-between" gap={4}>
+      <Flex w="full" px={6} align="center" justify="space-between" gap={4}>
         <HStack spacing={2} overflowX="auto" className="no-scrollbar" py={0.5}>
           <Button
             size="xs"

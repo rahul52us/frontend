@@ -88,20 +88,16 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
     [config.colors, activePrimaryColor]
   );
 
-  // Get initial state immediately to prevent any flash before mount
+  // Default to crisp light consumer theme unless user explicitly chose dark mode
   const [mode, setModeState] = useState<ThemeMode>(() => {
-    if (typeof window === "undefined") return "system";
+    if (typeof window === "undefined") return "light";
     try {
       const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
       if (stored === "light" || stored === "dark" || stored === "system") {
         return stored;
       }
-      const chakraStored = localStorage.getItem(CHAKRA_STORAGE_KEY) as ThemeMode | null;
-      if (chakraStored === "light" || chakraStored === "dark") {
-        return chakraStored;
-      }
     } catch {}
-    return "system";
+    return "light";
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => {
@@ -110,9 +106,9 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored === "dark") return "dark";
       if (stored === "light") return "light";
-      const chakraStored = localStorage.getItem(CHAKRA_STORAGE_KEY);
-      if (chakraStored === "dark" || chakraStored === "light") return chakraStored;
-      if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+      if (stored === "system") {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
     } catch {}
     return "light";
   });
@@ -194,16 +190,11 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
   useEffect(() => {
     setMounted(true);
 
-    let savedMode: ThemeMode = "system";
+    let savedMode: ThemeMode = "light";
     try {
       const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
       if (stored === "light" || stored === "dark" || stored === "system") {
         savedMode = stored;
-      } else {
-        const chakraStored = localStorage.getItem(CHAKRA_STORAGE_KEY);
-        if (chakraStored === "dark" || chakraStored === "light") {
-          savedMode = chakraStored;
-        }
       }
     } catch {
       // fallback

@@ -106,7 +106,8 @@ export const Footer: React.FC<FooterProps> = ({ hideBottomNav = false }) => {
       overflowX="hidden"
     >
       <Box
-        px={{ base: 3, md: 8 }}
+        w="full"
+        px={{ base: 3, sm: 4, md: 6 }}
         pt={{ base: 5, md: 8 }}
         pb={{
           base: hideBottomNav

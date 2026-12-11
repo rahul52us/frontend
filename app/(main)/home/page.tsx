@@ -83,25 +83,25 @@ const Page = memo(() => {
   return (
     <Box
       w="full"
-      px={{ base: 3, sm: 5, md: 8 }}
-      pt={{ base: 2, md: 4 }}
+      px={{ base: 3, sm: 4, md: 6 }}
+      pt={0}
       pb={{ base: 6, md: 10 }}
       overflowX="hidden"
     >
       <VStack spacing={0} align="stretch" w="full">
-        {/* 1. Hero + Trust Strip */}
-        <Box pb={{ base: 5, md: 6 }}>
-          <HeroSection />
-        </Box>
-
-        {/* 2. Shop by Category */}
-        <Box borderTop="1px solid" borderColor={dividerColor}>
+        {/* 1. Shop by Category (Immediate 1-Tap Discovery) */}
+        <Box>
           <CategoryFilter />
         </Box>
 
-        {/* 3. Main Products & Deals Grid (Primary Shopping Flow) */}
-        <Box w="full" borderTop="1px solid" borderColor={dividerColor}>
-          <ProductsListSection />
+        {/* 2. Featured Products & Deals Grid (Actual Products Above the Fold) */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <ProductBanner />
+        </Box>
+
+        {/* 3. Hero + Trust Strip */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <HeroSection />
         </Box>
 
         {/* 4. Top Rated Products Carousel */}
@@ -109,11 +109,9 @@ const Page = memo(() => {
           <ProductCarousel />
         </Box>
 
-        {/* 5. Featured Promo Banner */}
-        <Box borderTop="1px solid" borderColor={dividerColor}>
-          <LazySection fallback={<Skeleton height="300px" borderRadius="24px" my={6} />}>
-            <ProductBanner />
-          </LazySection>
+        {/* 5. Verified Local Shops Grid */}
+        <Box w="full" borderTop="1px solid" borderColor={dividerColor}>
+          <ProductsListSection />
         </Box>
 
         {/* 6. Local Store Discovery (Nearby Map) */}

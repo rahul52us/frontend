@@ -20,7 +20,7 @@ const ProductsListSection = () => {
   const ctaBorder = useColorModeValue("gray.300", "whiteAlpha.200");
 
   return (
-    <Box bg={pageBg} py={{ base: 5, md: 6 }} overflow="hidden">
+    <Box bg={pageBg} py={{ base: 4, md: 6 }} overflow="hidden">
       <SectionHeader
         eyebrow="Neighborhood Stores"
         eyebrowIcon={FiShoppingBag}

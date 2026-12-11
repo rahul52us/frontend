@@ -114,9 +114,9 @@ export function getSemanticTokens(colors: ThemeColors): SemanticTokens {
     accentSoft: alpha(accent, 0.14),
     accentBorder: alpha(accent, 0.28),
 
-    // Backgrounds & Surfaces (clean bright surfaces)
-    bg: "#F8FAFC",
-    bgSubtle: "#F1F5F9",
+    // Backgrounds & Surfaces (clean bright surfaces like LoveLocal / Zepto)
+    bg: "#F5F7FB",
+    bgSubtle: "#EEF2F7",
     shell: "#FFFFFF",
     shellElevated: "#FFFFFF",
     surface: "#FFFFFF",
@@ -167,14 +167,14 @@ export function getSemanticTokens(colors: ThemeColors): SemanticTokens {
 
   const dark: SemanticModeTokens = {
     // Brand - vibrant and legible on dark backgrounds
-    primary,
-    primaryHover: adjustLightness(primary, 42),
-    primaryActive: adjustLightness(primary, 50),
-    primaryLight: alpha(primary, 0.22),
-    primarySoft: alpha(primary, 0.18),
-    primaryGlow: alpha(primary, 0.35),
-    primaryBorder: alpha(primary, 0.35),
-    primaryText: adjustLightness(primary, 48),
+    primary: "#38BDF8",
+    primaryHover: "#0EA5E9",
+    primaryActive: "#0284C7",
+    primaryLight: "rgba(56, 189, 248, 0.22)",
+    primarySoft: "rgba(56, 189, 248, 0.16)",
+    primaryGlow: "rgba(56, 189, 248, 0.35)",
+    primaryBorder: "rgba(56, 189, 248, 0.38)",
+    primaryText: "#7DD3FC",
 
     secondary,
     secondaryHover: adjustLightness(secondary, 14),

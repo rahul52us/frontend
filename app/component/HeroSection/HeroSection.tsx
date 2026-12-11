@@ -53,9 +53,9 @@ const heroSlides = [
     ctaLink: "/products",
     secondaryCtaText: "Browse Categories",
     secondaryCtaLink: "/categories",
-    bgGradient: "linear(to-br, #1E3A8A, #2563EB, #38BDF8)",
-    orbA: "#60A5FA",
-    orbB: "#22D3EE",
+    bgGradient: "linear(to-br, #3B0764, #6D28D9, #EC4899)",
+    orbA: "#A855F7",
+    orbB: "#FF3269",
     image:
       "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=960&q=75",
     badgeStats: "1,200+ Stores Active",
@@ -582,13 +582,13 @@ const HeroSection = () => {
   const handleResume = useCallback(() => setIsPaused(false), []);
 
   return (
-    <Box bg="transparent">
+    <Box bg="transparent" py={{ base: 4, md: 6 }}>
       {/* HERO BANNER */}
       <MotionBox
         position="relative"
         rounded="2xl"
         overflow="hidden"
-        h={{ base: "230px", sm: "285px", md: "345px", lg: "380px" }}
+        h={{ base: "185px", sm: "245px", md: "300px", lg: "320px" }}
         boxShadow="0 10px 30px rgba(0,0,0,0.12)"
         bg="gray.900"
         drag="x"
@@ -671,8 +671,9 @@ const HeroSection = () => {
         </HStack>
       </MotionBox>
 
-      {/* SELLER RIBBON */}
+      {/* SELLER RIBBON (Desktop only to keep mobile shopping uncluttered) */}
       <MotionFlex
+        display={{ base: "none", md: "flex" }}
         initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}

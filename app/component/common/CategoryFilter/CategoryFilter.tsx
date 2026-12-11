@@ -15,8 +15,19 @@ import {
 import { motion } from 'framer-motion';
 import { observer } from 'mobx-react-lite';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useEffect, memo } from 'react';
-import { FiArrowUpRight, FiGrid } from 'react-icons/fi';
+import React, { useCallback, useEffect, useState, memo } from 'react';
+import {
+  FiBookOpen,
+  FiCoffee,
+  FiGift,
+  FiGrid,
+  FiHeart,
+  FiHome,
+  FiShoppingBag,
+  FiSmartphone,
+  FiTool,
+  FiTruck,
+} from 'react-icons/fi';
 import { useHorizontalScroll } from '../../../hooks/useHorizontalScroll';
 import categoryStore from '../../../store/categoryStore/categoryStore';
 import SectionHeader from '../SectionHeader/SectionHeader';
@@ -41,67 +52,108 @@ interface CategoryCardItemProps {
   imageBg: string;
 }
 
+const getCategoryVisual = (name: string) => {
+  const lower = String(name || '').toLowerCase();
+  if (lower.includes('electron') || lower.includes('gadget') || lower.includes('mobile') || lower.includes('phone') || lower.includes('laptop')) {
+    return { icon: FiSmartphone, bg: 'linear(to-br, blue.50, sky.100)', darkBg: 'linear(to-br, rgba(56,189,248,0.18), rgba(37,99,235,0.22))', color: '#2563EB', darkColor: '#7DD3FC' };
+  }
+  if (lower.includes('cloth') || lower.includes('fashion') || lower.includes('apparel') || lower.includes('shoe') || lower.includes('footwear')) {
+    return { icon: FiShoppingBag, bg: 'linear(to-br, purple.50, pink.100)', darkBg: 'linear(to-br, rgba(192,132,252,0.18), rgba(244,114,182,0.22))', color: '#9333EA', darkColor: '#E879F9' };
+  }
+  if (lower.includes('grocery') || lower.includes('food') || lower.includes('gourmet') || lower.includes('veg') || lower.includes('fruit')) {
+    return { icon: FiCoffee, bg: 'linear(to-br, green.50, emerald.100)', darkBg: 'linear(to-br, rgba(52,211,153,0.18), rgba(16,185,129,0.22))', color: '#059669', darkColor: '#6EE7B7' };
+  }
+  if (lower.includes('beauty') || lower.includes('health') || lower.includes('wellness') || lower.includes('personal')) {
+    return { icon: FiHeart, bg: 'linear(to-br, rose.50, red.100)', darkBg: 'linear(to-br, rgba(251,113,133,0.18), rgba(244,63,94,0.22))', color: '#E11D48', darkColor: '#FDA4AF' };
+  }
+  if (lower.includes('home') || lower.includes('kitchen') || lower.includes('decor') || lower.includes('furniture')) {
+    return { icon: FiHome, bg: 'linear(to-br, orange.50, amber.100)', darkBg: 'linear(to-br, rgba(251,146,60,0.18), rgba(245,158,11,0.22))', color: '#D97706', darkColor: '#FCD34D' };
+  }
+  if (lower.includes('auto') || lower.includes('motor') || lower.includes('bike') || lower.includes('car')) {
+    return { icon: FiTruck, bg: 'linear(to-br, cyan.50, teal.100)', darkBg: 'linear(to-br, rgba(34,211,238,0.18), rgba(20,184,166,0.22))', color: '#0D9488', darkColor: '#5EEAD4' };
+  }
+  if (lower.includes('book') || lower.includes('office') || lower.includes('station')) {
+    return { icon: FiBookOpen, bg: 'linear(to-br, indigo.50, blue.100)', darkBg: 'linear(to-br, rgba(129,140,248,0.18), rgba(99,102,241,0.22))', color: '#4F46E5', darkColor: '#A5B4FC' };
+  }
+  if (lower.includes('toy') || lower.includes('baby') || lower.includes('kid') || lower.includes('gift')) {
+    return { icon: FiGift, bg: 'linear(to-br, yellow.50, orange.100)', darkBg: 'linear(to-br, rgba(250,204,21,0.18), rgba(251,146,60,0.22))', color: '#EA580C', darkColor: '#FDBA74' };
+  }
+  if (lower.includes('safety') || lower.includes('industrial') || lower.includes('tool') || lower.includes('hardware')) {
+    return { icon: FiTool, bg: 'linear(to-br, slate.100, gray.200)', darkBg: 'linear(to-br, rgba(148,163,184,0.18), rgba(100,116,139,0.22))', color: '#475569', darkColor: '#CBD5E1' };
+  }
+  return { icon: FiGrid, bg: 'linear(to-br, blue.50, indigo.100)', darkBg: 'linear(to-br, rgba(56,189,248,0.18), rgba(99,102,241,0.22))', color: '#094a82', darkColor: '#7DD3FC' };
+};
+
 const CategoryCardItem = memo(
   ({
     category,
-    index,
     onClick,
     titleColor,
-    borderColor,
-    cardHoverBg,
-    hoverBorderColor,
     imageBg,
   }: CategoryCardItemProps) => {
-    const imageUrl =
-      category.image?.url ||
-      `https://picsum.photos/seed/${category._id || index}/300/300`;
+    const [imgError, setImgError] = useState(false);
+    const imageUrl = category.image?.url || '';
+    const hasImage = Boolean(imageUrl) && !imgError;
     const productCount = category.productCount;
+    const visual = getCategoryVisual(category.name);
+    const fallbackBg = useColorModeValue(visual.bg, visual.darkBg);
+    const fallbackColor = useColorModeValue(visual.color, visual.darkColor);
+    const boxBorderColor = useColorModeValue('gray.100', 'whiteAlpha.100');
 
     return (
       <MotionBox
         as="button"
         onClick={() => onClick(category)}
-        w={{ base: '78px', sm: '96px', md: '110px' }}
+        w={{ base: '76px', sm: '88px', md: '98px' }}
         flexShrink={0}
-        p={{ base: 1.5, sm: 2 }}
+        py={0.5}
+        px={0}
         textAlign="center"
         position="relative"
         role="group"
-        whileHover={{ y: -4 }}
+        whileHover={{ y: -3 }}
         whileTap={{ scale: 0.95 }}
         transition={{ duration: 0.18 }}
       >
-        {/* Circular / Squircle Story Bubble for All Screens */}
-        <Box
-          w={{ base: '64px', sm: '76px', md: '84px' }}
-          h={{ base: '64px', sm: '76px', md: '84px' }}
+        {/* Clean Category Squircle */}
+        <Flex
+          w={{ base: '54px', sm: '66px', md: '76px' }}
+          h={{ base: '54px', sm: '66px', md: '76px' }}
           mx="auto"
-          rounded="full"
+          rounded="2xl"
           overflow="hidden"
-          bg={imageBg}
-          border="2.5px solid"
-          borderColor="transparent"
+          bg={hasImage ? imageBg : undefined}
+          bgGradient={hasImage ? undefined : fallbackBg}
+          border="1.5px solid"
+          borderColor={boxBorderColor}
           position="relative"
-          mb={2}
-          boxShadow="sm"
+          mb={1.5}
+          align="center"
+          justify="center"
+          boxShadow="xs"
           transition="all 0.25s ease"
           _groupHover={{
-            borderColor: "var(--color-primary)",
-            transform: "scale(1.06)",
-            boxShadow: "0 8px 20px -4px rgba(37, 99, 235, 0.25)",
+            borderColor: 'var(--color-primary)',
+            transform: 'scale(1.05)',
+            boxShadow: '0 8px 18px -4px rgba(37, 99, 235, 0.22)',
           }}
         >
-          <Image
-            src={imageUrl}
-            alt={category.name}
-            w="full"
-            h="full"
-            objectFit="cover"
-            loading="lazy"
-            decoding="async"
-            transition="transform 0.35s ease"
-            _groupHover={{ transform: 'scale(1.12)' }}
-          />
+          {hasImage ? (
+            <Image
+              src={imageUrl}
+              alt={category.name}
+              w="full"
+              h="full"
+              objectFit="cover"
+              loading="lazy"
+              decoding="async"
+              transition="transform 0.35s ease"
+              _groupHover={{ transform: 'scale(1.1)' }}
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <Icon as={visual.icon} boxSize={{ base: 6, md: 7 }} color={fallbackColor} />
+          )}
 
           {typeof productCount === 'number' && productCount > 0 && (
             <Badge
@@ -122,10 +174,10 @@ const CategoryCardItem = memo(
               {productCount}+
             </Badge>
           )}
-        </Box>
+        </Flex>
 
         {/* Category Name */}
-        <Box minW={0} w="full" px={1}>
+        <Box minW={0} w="full" px={0.5}>
           <Text
             fontSize={{ base: '11px', md: '12px' }}
             fontWeight="700"
@@ -133,6 +185,8 @@ const CategoryCardItem = memo(
             noOfLines={2}
             lineHeight="1.25"
             textAlign="center"
+            wordBreak="normal"
+            overflowWrap="normal"
             _groupHover={{ color: 'var(--color-primary)' }}
             transition="color 0.15s ease"
           >
@@ -183,7 +237,7 @@ const CategorySection = observer(() => {
 
   if (isLoading) {
     return (
-      <Box bg={sectionBg} py={{ base: 5, md: 6 }}>
+      <Box bg={sectionBg} py={{ base: 2.5, md: 4 }}>
         <Flex justify="space-between" align="flex-end" mb={{ base: 3, md: 3.5 }}>
           <Box>
             <Skeleton
@@ -264,7 +318,7 @@ const CategorySection = observer(() => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 5, md: 6 }}
+      py={{ base: 2.5, md: 4 }}
     >
       {/* Compact Section Header */}
       <SectionHeader
@@ -287,10 +341,10 @@ const CategorySection = observer(() => {
       <Box position="relative">
         <Flex
           ref={scrollRef}
-          gap={{ base: 2.5, sm: 3.5, md: 4 }}
+          gap={{ base: 2.5, sm: 3, md: 4 }}
           overflowX="auto"
           py={1}
-          px={0.5}
+          px={0}
           sx={{
             scrollSnapType: 'x mandatory',
             '& > *': { scrollSnapAlign: 'start' },

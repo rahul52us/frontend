@@ -49,16 +49,16 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const [imgError, setImgError] = useState(false);
 
   // Theme color tokens
-  const cardBg = useColorModeValue("white", "#0F172A");
-  const borderColor = useColorModeValue("gray.200", "rgba(148, 163, 184, 0.16)");
-  const imageBg = useColorModeValue("gray.50", "#162033");
-  const textPrimary = useColorModeValue("#282C3F", "#F8FAFC");
-  const textMuted = useColorModeValue("#535766", "#94A3B8");
-  const priceColor = useColorModeValue("#1E293B", "#FFFFFF");
-  const hoverColor = "var(--color-primary)";
-  const addBtnBg = useColorModeValue("white", "rgba(56, 189, 248, 0.14)");
-  const addBtnColor = useColorModeValue("var(--color-primary)", "#7DD3FC");
-  const addBtnBorder = useColorModeValue("var(--color-primary)", "rgba(56, 189, 248, 0.5)");
+  const cardBg = useColorModeValue("white", "#131C31");
+  const borderColor = useColorModeValue("#ECEFF5", "rgba(148, 163, 184, 0.16)");
+  const imageBg = "white";
+  const textPrimary = useColorModeValue("#111827", "#F8FAFC");
+  const textMuted = useColorModeValue("#6B7280", "#94A3B8");
+  const priceColor = useColorModeValue("#111827", "#FFFFFF");
+  const hoverColor = "var(--color-primary-text)";
+  const addBtnBg = useColorModeValue("white", "#1E293B");
+  const addBtnColor = useColorModeValue("#FF3269", "#FB7185");
+  const addBtnBorder = useColorModeValue("#FF3269", "#FB7185");
 
   const { showAddToCartToast } = useCartToast();
   const { cartStore } = stores;
@@ -122,18 +122,19 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
       role="group"
       cursor="pointer"
       onClick={navigateToProduct}
-      borderRadius="xl"
+      borderRadius="2xl"
       overflow="hidden"
       bg={cardBg}
       border="1px solid"
       borderColor={borderColor}
-      transition="all 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
+      boxShadow="0 2px 10px rgba(15, 23, 42, 0.03)"
+      transition="all 0.22s cubic-bezier(0.16, 1, 0.3, 1)"
       _hover={{
-        transform: "translateY(-4px)",
-        borderColor: "rgba(255, 63, 108, 0.45)",
-        boxShadow: "0 14px 28px -10px rgba(0, 0, 0, 0.22)",
+        transform: "translateY(-3px)",
+        borderColor: "var(--color-primary-border)",
+        boxShadow: "0 12px 24px -8px rgba(91, 33, 182, 0.14)",
       }}
-      _active={{ transform: "scale(0.98)" }}
+      _active={{ transform: "scale(0.985)" }}
       h="full"
       display="flex"
       flexDirection="column"
@@ -142,20 +143,20 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
         animationDelay: typeof i === "number" ? `${i * 50}ms` : undefined,
       }}
     >
-      {/* Product Image Container (Compact 1:1) */}
+      {/* Product Image Container (Clean 1:1 Zepto Frame) */}
       <Box
         position="relative"
         overflow="hidden"
         bg={imageBg}
-        borderBottom="1px solid"
-        borderColor={borderColor}
+        p={0}
       >
         <AspectRatio ratio={1} w="full">
           {hasValidImage ? (
             <Image
               src={primaryImage}
               alt={productTitle}
-              objectFit="cover"
+              objectFit="contain"
+              p={1.5}
               loading="lazy"
               decoding="async"
               transition="transform 0.5s ease, opacity 0.3s ease, filter 0.3s ease"
@@ -233,18 +234,50 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
           <ProductLikeButton product={product} />
         </Box>
 
-        {/* Bottom-Left: Rating Pill */}
+        {/* Bottom-Right: Signature Zepto ADD Pill */}
+        {!isOutOfStock && (
+          <Button
+            position="absolute"
+            bottom={2}
+            right={2}
+            zIndex={3}
+            size="xs"
+            h="30px"
+            px={3.5}
+            borderRadius="lg"
+            bg={justAdded ? "#16A34A" : addBtnBg}
+            color={justAdded ? "white" : addBtnColor}
+            border="1.5px solid"
+            borderColor={justAdded ? "#16A34A" : addBtnBorder}
+            fontWeight="800"
+            fontSize="11px"
+            letterSpacing="0.03em"
+            boxShadow="0 4px 12px rgba(255, 50, 105, 0.16)"
+            isLoading={isAdding}
+            leftIcon={justAdded ? <Icon as={FiCheck} boxSize={3} /> : undefined}
+            _hover={{
+              bg: justAdded ? "#15803D" : "#FF3269",
+              color: "white",
+              borderColor: justAdded ? "#15803D" : "#FF3269",
+            }}
+            onClick={handleAddToCart}
+          >
+            {justAdded ? "Added" : "ADD"}
+          </Button>
+        )}
+
+        {/* Bottom-Left: Rating Pill (subtle) */}
         {!isOutOfStock && Number(product?.rating || product?.averageRating || 0) > 0 && (
           <HStack
             position="absolute"
-            bottom={2.5}
-            left={2.5}
+            bottom={2}
+            left={2}
             zIndex={2}
             spacing={1}
-            px={2}
+            px={1.5}
             py={0.5}
             borderRadius="md"
-            bg="rgba(15, 23, 42, 0.78)"
+            bg="rgba(15, 23, 42, 0.72)"
             backdropFilter="blur(6px)"
           >
             <Text fontSize="10px" fontWeight="800" color="white">
@@ -282,28 +315,44 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
         )}
       </Box>
 
-      {/* Product Information Body */}
-      <Box p={{ base: 2, md: 2.5 }} flex={1} display="flex" flexDirection="column" justifyContent="space-between">
+      {/* Product Information Body (Zepto Hierarchy: Price -> Title -> Brand/Shop) */}
+      <Box px={{ base: 2.5, md: 3 }} pt={1} pb={{ base: 2.5, md: 3 }} flex={1} display="flex" flexDirection="column" justifyContent="space-between">
         <Box minW={0}>
-          {displayBrand && (
+          <HStack spacing={1.5} align="baseline" mb={1} wrap="wrap">
             <Text
-              fontSize="10px"
+              fontSize={{ base: "sm", md: "md" }}
               fontWeight="800"
-              color={textMuted}
-              textTransform="uppercase"
-              letterSpacing="0.08em"
+              color={priceColor}
+              lineHeight="1.1"
               noOfLines={1}
-              lineHeight="1.2"
-              mb={0.5}
             >
-              {displayBrand}
+              ₹{finalPrice.toLocaleString("en-IN")}
             </Text>
-          )}
+
+            {hasDiscount && (
+              <Text
+                fontSize="11px"
+                color={textMuted}
+                textDecoration="line-through"
+                lineHeight="1"
+                noOfLines={1}
+              >
+                ₹{rawOriginalPrice.toLocaleString("en-IN")}
+              </Text>
+            )}
+
+            {hasDiscount && (
+              <Text fontSize="10px" fontWeight="800" color="#16A34A" lineHeight="1">
+                {discountPercent}% off
+              </Text>
+            )}
+          </HStack>
+
           <Text
-            fontSize={{ base: "xs", md: "sm" }}
-            fontWeight="700"
+            fontSize={{ base: "12.5px", md: "13.5px" }}
+            fontWeight="600"
             color={textPrimary}
-            noOfLines={1}
+            noOfLines={2}
             lineHeight="1.3"
             title={productTitle}
             _groupHover={{ color: hoverColor }}
@@ -311,18 +360,36 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
           >
             {productTitle}
           </Text>
+        </Box>
+
+        <HStack justify="space-between" align="center" mt={1.5} spacing={2}>
+          {displayBrand ? (
+            <Text
+              fontSize="10px"
+              fontWeight="700"
+              color={textMuted}
+              textTransform="uppercase"
+              letterSpacing="0.06em"
+              noOfLines={1}
+            >
+              {displayBrand}
+            </Text>
+          ) : (
+            <Box />
+          )}
+
           {shopName && shopId && (
             <HStack
+              display={{ base: "none", sm: "flex" }}
               spacing={1}
-              mt={0.5}
               color={textMuted}
-              _hover={{ color: "var(--color-primary)" }}
+              _hover={{ color: hoverColor }}
               onClick={(e) => {
                 e.stopPropagation();
                 router.push(`/shop?id=${shopId}`);
               }}
               w="fit-content"
-              maxW="full"
+              maxW="65%"
             >
               <Icon as={FiMapPin} boxSize={2.5} flexShrink={0} color="#10B981" />
               <Text fontSize="10px" fontWeight="600" noOfLines={1}>
@@ -330,67 +397,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
               </Text>
             </HStack>
           )}
-        </Box>
-
-        {/* Price + MRP + % OFF + Clean Add to Bag */}
-        <Flex mt={2} pt={1.5} borderTop="1px solid" borderColor={borderColor} align="center" justify="space-between" gap={1.5}>
-          <Box minW={0} flex={1}>
-            <HStack spacing={1.5} align="baseline" wrap="wrap">
-              <Text
-                fontSize={{ base: "sm", md: "md" }}
-                fontWeight="800"
-                color={priceColor}
-                lineHeight="1.1"
-                noOfLines={1}
-              >
-                ₹{finalPrice.toLocaleString("en-IN")}
-              </Text>
-
-              {hasDiscount && (
-                <Text
-                  fontSize="11px"
-                  color={textMuted}
-                  textDecoration="line-through"
-                  lineHeight="1"
-                  noOfLines={1}
-                >
-                  ₹{rawOriginalPrice.toLocaleString("en-IN")}
-                </Text>
-              )}
-            </HStack>
-            {hasDiscount && (
-              <Text fontSize="10px" fontWeight="700" color="#FF905A" mt={0.5}>
-                {discountPercent}% OFF
-              </Text>
-            )}
-          </Box>
-
-          {!isOutOfStock && (
-            <Button
-              size="xs"
-              h="28px"
-              px={2.5}
-              borderRadius="lg"
-              bg={justAdded ? "green.500" : addBtnBg}
-              color={justAdded ? "white" : addBtnColor}
-              border="1px solid"
-              borderColor={justAdded ? "green.500" : addBtnBorder}
-              fontWeight="700"
-              fontSize="11px"
-              flexShrink={0}
-              isLoading={isAdding}
-              leftIcon={<Icon as={justAdded ? FiCheck : FiShoppingBag} boxSize={3} />}
-              _hover={{
-                bg: justAdded ? "green.600" : "var(--color-primary)",
-                color: "white",
-                borderColor: justAdded ? "green.600" : "var(--color-primary)",
-              }}
-              onClick={handleAddToCart}
-            >
-              {justAdded ? "Added" : "Add"}
-            </Button>
-          )}
-        </Flex>
+        </HStack>
       </Box>
     </Box>
   );

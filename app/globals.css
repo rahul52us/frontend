@@ -5,29 +5,29 @@
   --safe-area-right: max(env(safe-area-inset-right, 0px), var(--capacitor-safe-area-right, 0px));
   --mobile-bottom-nav-height: 56px;
 
-  /* Centralized Brand Colors (Default Light) */
-  --color-primary: #094a82;
-  --color-primary-hover: #073d6c;
-  --color-primary-active: #053055;
-  --color-primary-light: #e8f1fa;
-  --color-primary-soft: rgba(9, 74, 130, 0.12);
-  --color-primary-glow: rgba(9, 74, 130, 0.22);
-  --color-primary-border: rgba(9, 74, 130, 0.28);
-  --color-primary-text: #094a82;
+  /* Centralized Brand Colors (Default Light — Vibrant Consumer Storefront) */
+  --color-primary: #5B21B6;
+  --color-primary-hover: #4C1D95;
+  --color-primary-active: #3B0764;
+  --color-primary-light: #F3E8FF;
+  --color-primary-soft: rgba(91, 33, 182, 0.12);
+  --color-primary-glow: rgba(91, 33, 182, 0.22);
+  --color-primary-border: rgba(91, 33, 182, 0.28);
+  --color-primary-text: #5B21B6;
 
-  --color-secondary: #2A8A94;
-  --color-secondary-hover: #23747d;
-  --color-secondary-active: #1d5f66;
-  --color-secondary-light: #eaf5f6;
-  --color-secondary-soft: rgba(42, 138, 148, 0.12);
-  --color-secondary-border: rgba(42, 138, 148, 0.28);
+  --color-secondary: #7C3AED;
+  --color-secondary-hover: #6D28D9;
+  --color-secondary-active: #5B21B6;
+  --color-secondary-light: #F5F3FF;
+  --color-secondary-soft: rgba(124, 58, 237, 0.12);
+  --color-secondary-border: rgba(124, 58, 237, 0.28);
 
-  --color-accent: #DF837C;
-  --color-accent-hover: #cf6f68;
-  --color-accent-active: #bf5b54;
-  --color-accent-light: #fcf1f0;
-  --color-accent-soft: rgba(223, 131, 124, 0.14);
-  --color-accent-border: rgba(223, 131, 124, 0.28);
+  --color-accent: #FF3269;
+  --color-accent-hover: #E11D48;
+  --color-accent-active: #BE123C;
+  --color-accent-light: #FFF1F2;
+  --color-accent-soft: rgba(255, 50, 105, 0.14);
+  --color-accent-border: rgba(255, 50, 105, 0.28);
 
   /* Semantic Light Colors */
   --color-bg: #F8FAFC;

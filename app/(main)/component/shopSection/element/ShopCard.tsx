@@ -17,7 +17,7 @@ import {
 import { keyframes } from "@emotion/react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import React, { memo } from "react";
+import React, { memo, useState } from "react";
 import { FaStar } from "react-icons/fa";
 import {
   FiArrowUpRight,
@@ -30,6 +30,8 @@ import {
   FiNavigation,
   FiPhoneCall,
 } from "react-icons/fi";
+import { useCartToast } from "../../../../hooks/useCartToast";
+import stores from "../../../../store/stores";
 
 const pulseRing = keyframes`
   0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(72, 187, 120, 0.7); }
@@ -92,6 +94,7 @@ interface ShopCardProps {
   onView?: (shop?: any) => void;
   onEdit?: (shop?: any) => void;
   showAdminActions?: boolean;
+  bestsellers?: any[];
 }
 
 const MotionBox = motion(Box);
@@ -102,10 +105,14 @@ const ShopCard: React.FC<ShopCardProps> = ({
   onView,
   onEdit,
   showAdminActions = false,
+  bestsellers = [],
 }) => {
   const router = useRouter();
+  const { cartStore } = stores;
+  const { showAddToCartToast } = useCartToast();
+  const [addingProductId, setAddingProductId] = useState<string | null>(null);
 
-  // Theme-aware tokens hoisted to top
+  // Theme-aware tokens hoisted unconditionally to top
   const cardBg = useColorModeValue("white", "var(--color-surface)");
   const borderColor = useColorModeValue("var(--color-border)", "var(--color-border)");
   const titleColor = useColorModeValue("var(--color-text)", "var(--color-text)");
@@ -114,6 +121,15 @@ const ShopCard: React.FC<ShopCardProps> = ({
   const chipBg = useColorModeValue("var(--color-surface-hover)", "var(--color-surface-hover)");
   const chipColor = useColorModeValue("var(--color-text)", "var(--color-text)");
   const hoverTitleColor = useColorModeValue("brand.600", "brand.300");
+  const thumbBg = useColorModeValue("gray.100", "gray.800");
+  const callBtnBg = useColorModeValue("green.50", "rgba(34, 197, 94, 0.16)");
+  const callBtnColor = useColorModeValue("green.600", "green.300");
+  const desktopActionBg = useColorModeValue("white", "rgba(255, 255, 255, 0.08)");
+  const desktopActionBorder = useColorModeValue("gray.200", "whiteAlpha.200");
+  const addPillBg = useColorModeValue("white", "rgba(255, 50, 105, 0.14)");
+  const addPillColor = useColorModeValue("#FF3269", "#FB7185");
+  const addPillBorder = useColorModeValue("#FF3269", "#FB7185");
+  const miniCardBg = useColorModeValue("#F8FAFC", "rgba(255, 255, 255, 0.04)");
 
   const shopSlug = shop?.name?.replace(/\s+/g, "-").toLowerCase() || "shop";
 
@@ -237,7 +253,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
             h="88px"
             borderRadius="xl"
             overflow="hidden"
-            bg={useColorModeValue("gray.100", "gray.800")}
+            bg={thumbBg}
             flexShrink={0}
           >
             <Image
@@ -478,8 +494,8 @@ const ShopCard: React.FC<ShopCardProps> = ({
                       h="26px"
                       minW="26px"
                       rounded="full"
-                      bg={useColorModeValue("green.50", "rgba(34, 197, 94, 0.16)")}
-                      color={useColorModeValue("green.600", "green.300")}
+                      bg={callBtnBg}
+                      color={callBtnColor}
                       onClick={handleCallShop}
                     />
                   )}
@@ -513,6 +529,182 @@ const ShopCard: React.FC<ShopCardProps> = ({
             </Flex>
           </VStack>
         </Flex>
+
+        {/* LoveLocal-Style Inline Bestsellers Product Strip (Mobile) */}
+        {!showAdminActions && bestsellers.length > 0 && (
+          <Box
+            mt={3}
+            pt={2.5}
+            borderTop="1px solid"
+            borderColor={borderColor}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Flex align="center" justify="space-between" mb={2} px={0.5}>
+              <Text fontSize="xs" fontWeight="800" color={titleColor}>
+                Bestsellers
+              </Text>
+              <HStack
+                spacing={0.5}
+                fontSize="11px"
+                fontWeight="700"
+                color="var(--color-primary-text)"
+                cursor="pointer"
+                onClick={handleNavigate}
+              >
+                <Text>Explore</Text>
+                <Icon as={FiChevronRight} boxSize={3.5} />
+              </HStack>
+            </Flex>
+
+            <Flex
+              gap={2}
+              overflowX="auto"
+              pb={0.5}
+              sx={{
+                scrollbarWidth: "none",
+                "&::-webkit-scrollbar": { display: "none" },
+              }}
+            >
+              {bestsellers.map((prod: any, idx: number) => {
+                const pid = String(prod?.productId || prod?._id || idx);
+                const imgUrl =
+                  typeof prod?.image === "string"
+                    ? prod.image
+                    : prod?.image?.url ||
+                      (typeof prod?.images?.[0] === "string"
+                        ? prod.images[0]
+                        : prod?.images?.[0]?.url) ||
+                      "";
+                const price = Number(prod?.price ?? prod?.sellingPrice ?? 0);
+                const mrp = Number(prod?.originalPrice ?? prod?.mrp ?? 0);
+                const discount =
+                  mrp > price && price > 0
+                    ? Math.round(((mrp - price) / mrp) * 100)
+                    : 0;
+
+                return (
+                  <Box
+                    key={pid}
+                    w="114px"
+                    flexShrink={0}
+                    bg={miniCardBg}
+                    borderRadius="xl"
+                    border="1px solid"
+                    borderColor={borderColor}
+                    p={1.5}
+                    display="flex"
+                    flexDirection="column"
+                    justifyContent="space-between"
+                    onClick={() => router.push(`/product?productId=${pid}`)}
+                  >
+                    <Box>
+                      <Box
+                        position="relative"
+                        w="full"
+                        h="84px"
+                        bg="white"
+                        borderRadius="lg"
+                        overflow="hidden"
+                        p={1.5}
+                        mb={1.5}
+                      >
+                        {imgUrl ? (
+                          <Image
+                            src={imgUrl}
+                            alt={prod?.name || "Product"}
+                            w="full"
+                            h="full"
+                            objectFit="contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Flex w="full" h="full" align="center" justify="center" color="gray.400">
+                            <Icon as={FiEye} boxSize={4} />
+                          </Flex>
+                        )}
+                        {discount > 0 && (
+                          <Badge
+                            position="absolute"
+                            top={1}
+                            left={1}
+                            bg="#7C3AED"
+                            color="white"
+                            fontSize="8px"
+                            fontWeight="800"
+                            px={1}
+                            py={0.2}
+                            rounded="sm"
+                          >
+                            {discount}% OFF
+                          </Badge>
+                        )}
+                      </Box>
+
+                      <Text
+                        fontSize="11px"
+                        fontWeight="700"
+                        color={titleColor}
+                        noOfLines={2}
+                        lineHeight="1.25"
+                        mb={1}
+                      >
+                        {prod?.name || prod?.title || "Product"}
+                      </Text>
+                    </Box>
+
+                    <Box mt="auto">
+                      <HStack spacing={1} align="baseline" mb={1.5}>
+                        <Text fontSize="11px" fontWeight="800" color={titleColor}>
+                          ₹{Math.round(price).toLocaleString("en-IN")}
+                        </Text>
+                        {mrp > price && (
+                          <Text
+                            fontSize="9px"
+                            color={mutedText}
+                            textDecoration="line-through"
+                          >
+                            ₹{Math.round(mrp).toLocaleString("en-IN")}
+                          </Text>
+                        )}
+                      </HStack>
+
+                      <Button
+                        w="full"
+                        size="xs"
+                        h="26px"
+                        borderRadius="lg"
+                        bg={addPillBg}
+                        color={addPillColor}
+                        border="1.5px solid"
+                        borderColor={addPillBorder}
+                        fontSize="11px"
+                        fontWeight="800"
+                        isLoading={addingProductId === pid}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            setAddingProductId(pid);
+                            await cartStore.addToCart(prod);
+                            showAddToCartToast(prod);
+                          } finally {
+                            setAddingProductId(null);
+                          }
+                        }}
+                        _hover={{
+                          bg: "#FF3269",
+                          color: "white",
+                          borderColor: "#FF3269",
+                        }}
+                      >
+                        ADD
+                      </Button>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Flex>
+          </Box>
+        )}
       </MotionBox>
 
       {/* ===================================================================
@@ -550,7 +742,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
             w="full"
             borderRadius="xl"
             overflow="hidden"
-            bg="gray.100"
+            bg={thumbBg}
           >
             <Image
               src={coverUrl}
@@ -784,10 +976,10 @@ const ShopCard: React.FC<ShopCardProps> = ({
                   h="32px"
                   minW="32px"
                   borderRadius="lg"
-                  bg="white"
-                  color="green.600"
+                  bg={desktopActionBg}
+                  color={callBtnColor}
                   border="1px solid"
-                  borderColor="gray.200"
+                  borderColor={desktopActionBorder}
                   boxShadow="2xs"
                   _hover={{
                     bg: "green.500",
@@ -808,10 +1000,10 @@ const ShopCard: React.FC<ShopCardProps> = ({
                 h="32px"
                 minW="32px"
                 borderRadius="lg"
-                bg="white"
-                color="var(--color-primary)"
+                bg={desktopActionBg}
+                color="var(--color-primary-text)"
                 border="1px solid"
-                borderColor="gray.200"
+                borderColor={desktopActionBorder}
                 boxShadow="2xs"
                 _hover={{
                   bg: "var(--color-primary)",

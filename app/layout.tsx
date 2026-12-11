@@ -56,7 +56,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  var mode = localStorage.getItem('app_theme_mode') || localStorage.getItem('chakra-ui-color-mode') || 'system';
+                  var mode = localStorage.getItem('app_theme_mode') || 'light';
                   var resolved = mode;
                   if (mode === 'system') {
                     resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

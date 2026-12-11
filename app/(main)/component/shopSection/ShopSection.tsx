@@ -11,7 +11,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiShoppingBag } from "react-icons/fi";
 import useDebounce from "../../../component/config/component/customHooks/useDebounce";
 import stores from "../../../store/stores";
@@ -45,11 +45,12 @@ const ShopSection = memo(observer(
     enableInfiniteLoad = true,
   }: ShopSectionProps) => {
     const {
-      shopStore: { getAllShops, shop },
+      shopStore: { getAllShops, getAllShopProducts, shop },
       auth: { openNotification },
     } = stores;
 
     const [currentPage, setCurrentPage] = useState<number>(1);
+    const [allProducts, setAllProducts] = useState<any[]>([]);
     const debouncedSearchQuery = useDebounce(searchQuery, 800);
     const loadMoreRef = useRef<HTMLDivElement>(null);
     const geoLat = geoFilter.lat;
@@ -177,6 +178,36 @@ const ShopSection = memo(observer(
       return () => observerInstance.disconnect();
     }, [enableInfiniteLoad, handleLoadMore, shop.loading]);
 
+    useEffect(() => {
+      let active = true;
+      getAllShopProducts()
+        .then((res: any) => {
+          if (!active) return;
+          const list = Array.isArray(res) ? res : res?.products || res?.data || [];
+          setAllProducts(Array.isArray(list) ? list : []);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }, [getAllShopProducts]);
+
+    const productsByShop = useMemo(() => {
+      const map = new Map<string, any[]>();
+      allProducts.forEach((prod: any) => {
+        const companyId =
+          typeof prod?.company === "object" ? prod?.company?._id : prod?.company;
+        if (!companyId) return;
+        const key = String(companyId);
+        const existing = map.get(key) || [];
+        if (existing.length < 6) {
+          existing.push(prod);
+          map.set(key, existing);
+        }
+      });
+      return map;
+    }, [allProducts]);
+
     const shops = Array.isArray(shop?.data) ? shop.data : [];
     const loading = shop?.loading && currentPage === 1;
 
@@ -189,7 +220,10 @@ const ShopSection = memo(observer(
           >
             {shops.map((shopItem: any, index: number) => (
               <Box key={shopItem._id || index} h="full">
-                <ShopCard shop={shopItem} />
+                <ShopCard
+                  shop={shopItem}
+                  bestsellers={productsByShop.get(String(shopItem._id || "")) || []}
+                />
               </Box>
             ))}
           </SimpleGrid>

@@ -3,6 +3,7 @@
 import {
   Badge,
   Box,
+  Button,
   Flex,
   HStack,
   Icon,
@@ -12,7 +13,6 @@ import {
   Text,
   useColorModeValue,
   useToast,
-  VStack,
 } from '@chakra-ui/react';
 import { motion } from 'framer-motion';
 import { observer } from 'mobx-react-lite';
@@ -103,7 +103,7 @@ const ProductCarouselSkeleton = memo(() => {
   const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.16)');
 
   return (
-    <Box w="full" py={{ base: 5, md: 6 }}>
+    <Box w="full" py={{ base: 4, md: 6 }}>
       <Flex justify="space-between" align="flex-end" mb={{ base: 3, md: 3.5 }}>
         <Box>
           <Skeleton h="12px" w="110px" mb={1.5} rounded="md" />
@@ -223,7 +223,8 @@ const ProductCardItem = memo(
           position="relative"
           w="full"
           h={{ base: '175px', sm: '195px', md: '215px' }}
-          bg="gray.50"
+          bg="white"
+          p={2}
           overflow="hidden"
         >
           <Image
@@ -231,11 +232,11 @@ const ProductCardItem = memo(
             alt={product.name}
             w="full"
             h="full"
-            objectFit="cover"
+            objectFit="contain"
             loading="lazy"
             decoding="async"
             transition="transform 0.35s ease"
-            _groupHover={{ transform: 'scale(1.06)' }}
+            _groupHover={{ transform: 'scale(1.05)' }}
           />
 
           {/* Top-Left Badges (Discount / New / Bestseller) */}
@@ -394,45 +395,38 @@ const ProductCardItem = memo(
                 ₹{Math.round(product.price).toLocaleString('en-IN')}
               </Text>
               {product.originalPrice > product.price && (
-                <>
-                  <Text
-                    fontSize="10.5px"
-                    color="gray.400"
-                    textDecoration="line-through"
-                    fontWeight="400"
-                    whiteSpace="nowrap"
-                  >
-                    ₹{Math.round(product.originalPrice).toLocaleString('en-IN')}
-                  </Text>
-                  <Text
-                    fontSize="11px"
-                    color="#FF905A"
-                    fontWeight="700"
-                  >
-                    ({discount}% OFF)
-                  </Text>
-                </>
+                <Text
+                  fontSize="10.5px"
+                  color="gray.400"
+                  textDecoration="line-through"
+                  fontWeight="400"
+                  whiteSpace="nowrap"
+                >
+                  ₹{Math.round(product.originalPrice).toLocaleString('en-IN')}
+                </Text>
               )}
             </HStack>
 
-            <IconButton
+            <Button
               size="xs"
               aria-label="add to cart"
-              h={{ base: '28px', md: '32px' }}
-              px={{ base: 2.5, md: 3 }}
+              h={{ base: '28px', md: '30px' }}
+              px={{ base: 3, md: 3.5 }}
               rounded="lg"
-              colorScheme="brand"
-              variant="subtle"
-              bg="var(--color-surface-hover)"
-              color="var(--color-primary)"
-              fontWeight="700"
-              fontSize="xs"
-              icon={<FaCartPlus size={12} />}
-              _hover={{ bg: 'brand.600', color: 'white' }}
+              border="1.5px solid"
+              borderColor="#FF3269"
+              bg={useColorModeValue('white', 'rgba(255, 50, 105, 0.14)')}
+              color={useColorModeValue('#FF3269', '#FB7185')}
+              fontWeight="800"
+              fontSize="11px"
+              letterSpacing="0.03em"
+              _hover={{ bg: '#FF3269', color: 'white', borderColor: '#FF3269' }}
               _active={{ transform: 'scale(0.95)' }}
               flexShrink={0}
               onClick={handleCartClick}
-            />
+            >
+              ADD
+            </Button>
           </Flex>
         </Flex>
       </MotionBox>
@@ -534,7 +528,7 @@ const ProductCarousel = observer(() => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 5, md: 6 }}
+      py={{ base: 4, md: 6 }}
     >
       {/* Compact Section Header */}
       <SectionHeader
@@ -556,10 +550,10 @@ const ProductCarousel = observer(() => {
       {/* Horizontal Touch-Friendly Product Rail */}
       <Flex
         ref={scrollRef}
-        gap={{ base: 3, sm: 3.5, md: 4 }}
+        gap={{ base: 2.5, sm: 3, md: 4 }}
         overflowX="auto"
         py={1}
-        px={0.5}
+        px={0}
         sx={{
           scrollSnapType: 'x mandatory',
           '& > *': { scrollSnapAlign: 'start' },

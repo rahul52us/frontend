@@ -218,8 +218,8 @@ export const Header = observer(() => {
       transition="all 0.2s ease"
     >
       {/* Primary Header Row */}
-      <Box px={{ base: 3, md: 8 }} py={{ base: 2, md: 2.5 }}>
-        <Flex mx="auto" align="center" justify="space-between" gap={{ base: 1.5, md: 6 }}>
+      <Box w="full" px={{ base: 3, md: 6 }} py={{ base: 2, md: 2.5 }}>
+        <Flex w="full" align="center" justify="space-between" gap={{ base: 1.5, md: 6 }}>
           {/* Brand + Delivery Location */}
           <HStack spacing={{ base: 1.5, sm: 2.5, md: 4 }} minW={0} flex={{ base: "1", md: "0 0 auto" }}>
             <HeaderBrand />

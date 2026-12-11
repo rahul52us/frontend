@@ -15,9 +15,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import stores from "../../../../../store/stores";
 
 const basePlaceholderSuggestions = [
-  "Explore today's exclusive deals...",
-  "Discover trending items near you...",
-  "Find verified neighborhood stores...",
+  'Search for "Headphones", "T-Shirts", "Mobiles"...',
+  "Search groceries, electronics, fashion & more...",
+  "What are you shopping for today?",
 ];
 
 const SearchInput = observer(() => {
@@ -35,8 +35,8 @@ const SearchInput = observer(() => {
     "";
   const placeholderSuggestions = useMemo(() => {
     const localPrompt = userCity
-      ? `Search products or shops in ${userCity}...`
-      : "Search products or local shops near you...";
+      ? `Search products in ${userCity}...`
+      : "Search products & top deals...";
     return [localPrompt, ...basePlaceholderSuggestions];
   }, [userCity]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -169,18 +169,18 @@ const SearchInput = observer(() => {
             fontSize={{ base: "xs", md: "sm" }}
             fontWeight="normal"
             color="var(--color-text)"
-            bg={query ? "var(--color-surface)" : "var(--color-surface-hover)"}
-            borderRadius="full"
+            bg={query ? "var(--color-surface)" : "var(--color-surface-soft)"}
+            borderRadius="xl"
             borderWidth="1px"
             borderColor={query ? "var(--color-primary)" : "var(--color-border)"}
             _hover={{
-              borderColor: "var(--color-primary)",
+              borderColor: "var(--color-primary-border)",
               bg: "var(--color-surface)",
             }}
             _focus={{
               bg: "var(--color-surface)",
               borderColor: "var(--color-primary)",
-              boxShadow: "0 0 0 3px rgba(6, 95, 104, 0.2)",
+              boxShadow: "0 0 0 3px rgba(109, 40, 217, 0.14)",
             }}
             _placeholder={{
               color: "var(--color-text-muted)",

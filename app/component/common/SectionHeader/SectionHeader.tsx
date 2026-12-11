@@ -59,14 +59,14 @@ const SectionHeader: React.FC<SectionHeaderProps> = memo(
         gap={4}
       >
         <Box minW={0}>
-          <HStack spacing={1.5} mb={0.5}>
-            {eyebrowIcon && <Icon as={eyebrowIcon} color="var(--color-primary)" boxSize={3.5} />}
+          <HStack spacing={1.5} mb={0.5} display={{ base: "none", md: "flex" }}>
+            {eyebrowIcon && <Icon as={eyebrowIcon} color="var(--color-primary-text)" boxSize={3.5} />}
             <Text
               fontSize="11px"
               fontWeight="700"
               textTransform="uppercase"
               letterSpacing="0.12em"
-              color="var(--color-primary)"
+              color="var(--color-primary-text)"
             >
               {eyebrow}
             </Text>
@@ -102,7 +102,7 @@ const SectionHeader: React.FC<SectionHeaderProps> = memo(
                 px={3.5}
                 rounded="full"
                 variant="ghost"
-                color="var(--color-primary)"
+                color="var(--color-primary-text)"
                 fontWeight="700"
                 rightIcon={<FiArrowRight />}
                 onClick={onViewAll}

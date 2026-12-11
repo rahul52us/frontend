@@ -613,20 +613,24 @@ const DetailedProductPage = memo(
             <HStack spacing={2} flex="1" justify="flex-end">
               <Button
                 flex="1"
-                h="42px"
+                h="44px"
                 rounded="xl"
                 variant="outline"
-                colorScheme={addedSuccess ? "green" : "blue"}
-                bg={addedSuccess ? "green.50" : "blue.50"}
-                borderColor={addedSuccess ? "green.300" : "blue.200"}
-                color={addedSuccess ? "green.700" : "blue.700"}
-                fontWeight="700"
+                bg={addedSuccess ? "rgba(22, 163, 74, 0.12)" : "rgba(255, 50, 105, 0.08)"}
+                border="1.5px solid"
+                borderColor={addedSuccess ? "#16A34A" : "#FF3269"}
+                color={addedSuccess ? "#15803D" : "#FF3269"}
+                fontWeight="800"
                 fontSize="xs"
                 leftIcon={
                   addedSuccess ? <FiCheck size={14} /> : <FiShoppingCart size={14} />
                 }
                 isLoading={isAddingCart}
                 onClick={handleMobileAddToCart}
+                _hover={{
+                  bg: addedSuccess ? "#16A34A" : "#FF3269",
+                  color: "white",
+                }}
                 _active={{ transform: "scale(0.97)" }}
               >
                 {addedSuccess ? "Added" : "Add to Cart"}
@@ -634,17 +638,17 @@ const DetailedProductPage = memo(
 
               <Button
                 flex="1"
-                h="42px"
+                h="44px"
                 rounded="xl"
-                bgGradient="linear(to-r, var(--color-primary), var(--color-secondary))"
+                bgGradient="linear(to-r, #5B21B6, #7C3AED)"
                 color="white"
-                fontWeight="700"
+                fontWeight="800"
                 fontSize="xs"
                 leftIcon={<FiZap size={14} />}
                 isLoading={isBuyingNow}
                 onClick={handleMobileBuyNow}
-                boxShadow="0 6px 16px -4px var(--color-primary-soft)"
-                _hover={{ opacity: 0.9 }}
+                boxShadow="0 6px 16px -4px rgba(91, 33, 182, 0.35)"
+                _hover={{ opacity: 0.92 }}
                 _active={{ transform: "scale(0.97)" }}
               >
                 Buy Now

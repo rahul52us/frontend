@@ -10,10 +10,6 @@ import {
   HStack,
   Icon,
   IconButton,
-  Input,
-  InputGroup,
-  InputLeftElement,
-  InputRightElement,
   RangeSlider,
   RangeSliderFilledTrack,
   RangeSliderThumb,
@@ -28,86 +24,71 @@ import {
   Wrap,
 } from '@chakra-ui/react';
 import { observer } from 'mobx-react-lite';
-import React, { useCallback, useEffect, useMemo, useState, memo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import {
-  FiSearch,
   FiShoppingBag,
   FiSliders,
   FiZap,
 } from 'react-icons/fi';
 import ProductCard from '../../../(main)/products/components/ProductCard/ProductCard';
-import categoryStore from '../../../store/categoryStore/categoryStore';
 import { shopStore } from '../../../store/shopStore/shopStore';
 import { AiFillCloseCircle } from 'react-icons/ai';
 
-interface Category {
-  _id: string;
-  name: string;
-}
+const getEffectiveItemPrice = (item: any) => {
+  const basePrice = Number(item?.price ?? item?.sellingPrice ?? 0);
+  const discountPrice = Number(item?.discountPrice ?? 0);
+  if (Number.isFinite(discountPrice) && discountPrice > 0 && discountPrice < basePrice) {
+    return discountPrice;
+  }
+  return Number.isFinite(basePrice) ? basePrice : 0;
+};
 
 const ProductBanner = observer(() => {
   const toast = useToast();
 
   // Hoisted Theme Tokens
-  const sectionBg = useColorModeValue('#F8FAFC', 'gray.950');
-  const cardBg = useColorModeValue('white', 'gray.800');
-  const subtleBg = useColorModeValue('gray.50', 'gray.900');
-  const borderColor = useColorModeValue('gray.100', 'gray.700');
+  const sectionBg = 'transparent';
+  const cardBg = useColorModeValue('white', 'rgba(15, 23, 42, 0.85)');
+  const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.16)');
   const titleColor = useColorModeValue('gray.900', 'white');
   const mutedText = useColorModeValue('gray.500', 'gray.400');
+  const selectedChipBg = useColorModeValue('#5B21B6', '#A78BFA');
+  const selectedChipColor = useColorModeValue('white', '#0B1120');
 
   // Dynamic Data State
   const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filter States
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  // Filter States (separate live slider state from committed backend filter to prevent fetch loops)
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
+  const [appliedPriceFilter, setAppliedPriceFilter] = useState<[number, number] | null>(null);
   const [minProductPrice, setMinProductPrice] = useState(0);
   const [maxProductPrice, setMaxProductPrice] = useState(10000);
   const [sortBy, setSortBy] = useState('popularity');
-  const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const priceBoundsInitializedRef = useRef(false);
 
-  // Fetch Categories once (or read from store cache)
-  useEffect(() => {
-    let isMounted = true;
-    const fetchCategories = async () => {
-      try {
-        if (categoryStore.categories && categoryStore.categories.length > 0) {
-          setCategories(categoryStore.categories);
-          return;
-        }
-        const response = await categoryStore.getAllCategories({});
-        if (!isMounted) return;
-        if (response?.status === 'success' && Array.isArray(response.data)) {
-          setCategories(response.data);
-        } else if (Array.isArray(categoryStore.categories)) {
-          setCategories(categoryStore.categories);
-        }
-      } catch (error) {
-        console.error('Error fetching categories:', error);
-      }
-    };
-    fetchCategories();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const isPriceFiltered = Boolean(
+    appliedPriceFilter &&
+      (appliedPriceFilter[0] > minProductPrice || appliedPriceFilter[1] < maxProductPrice)
+  );
 
-  // Fetch Products from Backend
+  // Fetch Products dynamically from Backend on sort or committed price filter changes
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
       const payload: any = {
         page: 1,
-        limit: 16,
-        ...(selectedCategory !== 'all' && { category: selectedCategory }),
-        ...(searchQuery.trim() && { search: searchQuery.trim() }),
+        limit: 18,
+        ...(sortBy !== 'popularity' && { sortBy }),
+        ...(appliedPriceFilter && {
+          filters: {
+            price: { min: appliedPriceFilter[0], max: appliedPriceFilter[1] },
+          },
+        }),
       };
 
-      const response = await shopStore.getAllProducts(payload, false);
+      const response = await shopStore.getAllProducts(payload, true);
       let productList: any[] = [];
 
       if (response?.status === 'success') {
@@ -123,9 +104,9 @@ const ProductBanner = observer(() => {
 
       if (!Array.isArray(productList)) productList = [];
 
-      if (productList.length > 0) {
+      if (!priceBoundsInitializedRef.current && productList.length > 0) {
         const prices = productList
-          .map((p) => Number(p.price ?? p.sellingPrice ?? 0))
+          .map(getEffectiveItemPrice)
           .filter((val) => Number.isFinite(val) && val >= 0);
 
         if (prices.length > 0) {
@@ -135,6 +116,7 @@ const ProductBanner = observer(() => {
           setMinProductPrice(min);
           setMaxProductPrice(safeMax);
           setPriceRange([min, safeMax]);
+          priceBoundsInitializedRef.current = true;
         }
       }
 
@@ -151,72 +133,73 @@ const ProductBanner = observer(() => {
     } finally {
       setLoading(false);
     }
-  }, [selectedCategory, searchQuery, toast]);
+  }, [sortBy, appliedPriceFilter, toast]);
 
-  // Debounced Fetch on Category / Search Change
+  // Debounced Real-Time Backend Fetch
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchProducts();
-    }, 300);
+    }, 200);
     return () => clearTimeout(timer);
   }, [fetchProducts]);
 
-  // Client-Side Filtering & Sorting
+  // Ensure sort + price remain consistent whether backend is local (sorted) or deployed (fallback)
   const filteredProducts = useMemo(() => {
     if (!products.length) return [];
 
-    const result = products.filter((p) => {
-      const itemPrice = Number(p.price ?? p.sellingPrice ?? 0);
-      return itemPrice >= priceRange[0] && itemPrice <= priceRange[1];
-    });
+    const filtered = appliedPriceFilter
+      ? products.filter((item) => {
+          const itemPrice = getEffectiveItemPrice(item);
+          return itemPrice >= appliedPriceFilter[0] && itemPrice <= appliedPriceFilter[1];
+        })
+      : [...products];
 
     switch (sortBy) {
       case 'price_low':
-        result.sort(
-          (a, b) =>
-            Number(a.price ?? a.sellingPrice ?? 0) -
-            Number(b.price ?? b.sellingPrice ?? 0)
-        );
+        filtered.sort((a, b) => getEffectiveItemPrice(a) - getEffectiveItemPrice(b));
         break;
       case 'price_high':
-        result.sort(
-          (a, b) =>
-            Number(b.price ?? b.sellingPrice ?? 0) -
-            Number(a.price ?? a.sellingPrice ?? 0)
-        );
+        filtered.sort((a, b) => getEffectiveItemPrice(b) - getEffectiveItemPrice(a));
         break;
       case 'rating':
-        result.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+        filtered.sort(
+          (a, b) =>
+            Number(b?.ratings?.average ?? b?.rating ?? 0) -
+            Number(a?.ratings?.average ?? a?.rating ?? 0)
+        );
         break;
       case 'sales':
+        filtered.sort(
+          (a, b) =>
+            Number(b?.soldCount ?? b?.sales ?? 0) -
+            Number(a?.soldCount ?? a?.sales ?? 0)
+        );
+        break;
       default:
-        result.sort((a, b) => (Number(b.sales) || 0) - (Number(a.sales) || 0));
         break;
     }
 
-    return result;
-  }, [products, priceRange, sortBy]);
+    const inStock: any[] = [];
+    const outOfStock: any[] = [];
+    filtered.forEach((item) => {
+      const oos =
+        item.stock === 0 ||
+        item.quantity === 0 ||
+        item.availability === 'out_of_stock' ||
+        item.isOutOfStock;
+      if (oos) outOfStock.push(item);
+      else inStock.push(item);
+    });
+    return [...inStock, ...outOfStock];
+  }, [products, appliedPriceFilter, sortBy]);
 
-  const isPriceFiltered =
-    priceRange[0] > minProductPrice || priceRange[1] < maxProductPrice;
-
-  const hasActiveFilters =
-    selectedCategory !== 'all' ||
-    isPriceFiltered ||
-    Boolean(searchQuery.trim()) ||
-    sortBy !== 'popularity';
+  const hasActiveFilters = isPriceFiltered || sortBy !== 'popularity';
 
   const clearFilters = useCallback(() => {
-    setSelectedCategory('all');
     setPriceRange([minProductPrice, maxProductPrice]);
+    setAppliedPriceFilter(null);
     setSortBy('popularity');
-    setSearchQuery('');
   }, [minProductPrice, maxProductPrice]);
-
-  const categoryOptions = useMemo(
-    () => [{ _id: 'all', name: 'All Items' }, ...categories],
-    [categories]
-  );
 
   const formatPrice = useCallback(
     (price: number) => `₹${Math.round(price).toLocaleString('en-IN')}`,
@@ -226,22 +209,23 @@ const ProductBanner = observer(() => {
   return (
     <Box
       as="section"
-      py={{ base: 5, md: 6 }}
+      py={{ base: 3, md: 5 }}
       bg={sectionBg}
     >
-      {/* 1. Compact Flash Sale Header Banner */}
+      {/* 1. Clean 1-Row Section Header + Inline Sort & Price Filter */}
       <Flex
-        direction={{ base: 'column', md: 'row' }}
+        direction="row"
         justify="space-between"
-        align={{ base: 'flex-start', md: 'flex-end' }}
-        mb={{ base: 3.5, md: 5 }}
+        align={{ base: 'center', md: 'flex-end' }}
+        mb={{ base: 2.5, md: 4 }}
         gap={2}
+        wrap="nowrap"
       >
-        <Box>
-          <HStack spacing={2} mb={1}>
+        <Box minW={0} flex="1">
+          <HStack spacing={2} mb={0.5} display={{ base: 'none', md: 'flex' }}>
             <Badge
-              bg="var(--color-primary)"
-              color="white"
+              bg={selectedChipBg}
+              color={selectedChipColor}
               fontSize="10px"
               fontWeight="800"
               px={2.5}
@@ -254,187 +238,101 @@ const ProductBanner = observer(() => {
               <Icon as={FiZap} boxSize={2.5} />
               FLASH DEALS
             </Badge>
-            <Text fontSize="xs" fontWeight="600" color="var(--color-primary)">
+            <Text fontSize="xs" fontWeight="600" color="var(--color-primary-text)">
               Up to 50% Off Local Favorites
             </Text>
           </HStack>
 
           <Heading
             as="h2"
-            fontSize={{ base: 'lg', sm: 'xl', md: '2xl' }}
+            fontSize={{ base: '15px', sm: 'xl', md: '2xl' }}
             fontWeight="800"
             color={titleColor}
             letterSpacing="tight"
             lineHeight="1.2"
+            noOfLines={1}
           >
-            Explore All Deals & Offers
+            <Box as="span" display={{ base: 'none', sm: 'inline' }}>
+              Explore{' '}
+            </Box>
+            Deals &amp; Offers
           </Heading>
         </Box>
 
-        <Text fontSize="xs" fontWeight="600" color={mutedText}>
-          {loading
-            ? 'Loading catalog...'
-            : `Showing ${filteredProducts.length} ${
-                filteredProducts.length === 1 ? 'product' : 'products'
-              }`}
-        </Text>
-      </Flex>
+        <HStack spacing={{ base: 1.5, md: 2 }} flexShrink={0}>
+          <Text fontSize="xs" fontWeight="600" color={mutedText} display={{ base: 'none', md: 'block' }} mr={1}>
+            {loading
+              ? 'Loading...'
+              : `${filteredProducts.length} ${
+                  filteredProducts.length === 1 ? 'item' : 'items'
+                }`}
+          </Text>
 
-      {/* 2. Horizontal Swipeable Category Chips */}
-      <Flex
-        gap={2}
-        overflowX="auto"
-        pb={2.5}
-        mb={2}
-        sx={{
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-        }}
-      >
-        {categoryOptions.map((cat) => {
-          const isSelected = selectedCategory === cat._id;
-          return (
-            <Button
-              key={cat._id}
-              size="xs"
-              h={{ base: '30px', md: '34px' }}
-              px={3.5}
-              rounded="full"
-              flexShrink={0}
-              fontSize="xs"
-              fontWeight="700"
-              bg={isSelected ? 'var(--color-primary)' : cardBg}
-              color={isSelected ? 'white' : titleColor}
-              border="1px solid"
-              borderColor={isSelected ? 'var(--color-primary)' : borderColor}
-              boxShadow="2xs"
-              _hover={{
-                bg: isSelected ? 'var(--color-primary-hover)' : subtleBg,
-                borderColor: isSelected ? 'var(--color-primary-hover)' : 'var(--color-primary-border)',
-              }}
-              onClick={() => setSelectedCategory(cat._id)}
-            >
-              {cat.name}
-            </Button>
-          );
-        })}
-      </Flex>
-
-      {/* 3. Compact Search, Sort & Price Filter Toolbar */}
-      <Box
-        bg={cardBg}
-        p={{ base: 2.5, md: 3 }}
-        rounded="2xl"
-        border="1px solid"
-        borderColor={borderColor}
-        boxShadow="2xs"
-        mb={4}
-      >
-        <Flex
-          direction={{ base: 'column', sm: 'row' }}
-          gap={2.5}
-          align="center"
-          justify="space-between"
-        >
-          {/* Search Input */}
-          <InputGroup size="sm" flex="1" w="full">
-            <InputLeftElement pointerEvents="none" h="36px">
-              <Icon as={FiSearch} color="gray.400" boxSize={3.5} />
-            </InputLeftElement>
-            <Input
-              placeholder="Search deals, products, brands..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              h="36px"
-              rounded="xl"
-              bg={subtleBg}
-              border="1px solid"
-              borderColor={borderColor}
-              fontSize="xs"
-              _focus={{
-                bg: cardBg,
-                borderColor: 'var(--color-primary)',
-                boxShadow: '0 0 0 2px rgba(37, 99, 235, 0.12)',
-              }}
-            />
-            {searchQuery && (
-              <InputRightElement h="36px">
-                <IconButton
-                  aria-label="Clear search"
-                  icon={<AiFillCloseCircle size={11} />}
-                  size="xs"
-                  variant="ghost"
-                  rounded="full"
-                  onClick={() => setSearchQuery('')}
-                />
-              </InputRightElement>
-            )}
-          </InputGroup>
-
-          {/* Right Controls: Sort Dropdown + Price Filter Button + Reset */}
-          <HStack spacing={2} w={{ base: 'full', sm: 'auto' }}>
-            <Select
-              size="sm"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              h="36px"
-              rounded="xl"
-              bg={subtleBg}
-              borderColor={borderColor}
-              fontSize="xs"
-              fontWeight="600"
-              flex={{ base: 1, sm: 'initial' }}
-              w={{ sm: '165px' }}
-            >
-              <option value="popularity">Sort: Popular</option>
-              <option value="price_low">Price: Low to High</option>
-              <option value="price_high">Price: High to Low</option>
-              <option value="rating">Top Rated</option>
-              <option value="sales">Best Selling</option>
-            </Select>
-
-            <Button
-              size="sm"
-              h="36px"
-              px={3.5}
-              rounded="xl"
-              variant={showFilters || isPriceFiltered ? 'solid' : 'outline'}
-              colorScheme={showFilters || isPriceFiltered ? 'blue' : 'gray'}
-              borderColor={borderColor}
-              leftIcon={<Icon as={FiSliders} boxSize={3.5} />}
-              fontSize="xs"
-              fontWeight="700"
-              flexShrink={0}
-              onClick={() => setShowFilters((prev) => !prev)}
-            >
-              Price
-              {isPriceFiltered ? ' •' : ''}
-            </Button>
-
-            {hasActiveFilters && (
-              <IconButton
-                aria-label="Reset all filters"
-                icon={<AiFillCloseCircle size={14} />}
-                size="sm"
-                h="36px"
-                w="36px"
-                rounded="xl"
-                colorScheme="red"
-                variant="subtle"
-                onClick={clearFilters}
-              />
-            )}
-          </HStack>
-        </Flex>
-
-        {/* Collapsible Price Range & Quick Budget Chips */}
-        <Collapse in={showFilters} animateOpacity>
-          <Box
-            pt={3.5}
-            mt={3}
-            borderTop="1px solid"
+          <Select
+            size="sm"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            h={{ base: '28px', sm: '32px', md: '34px' }}
+            rounded="xl"
+            bg={cardBg}
             borderColor={borderColor}
+            fontSize={{ base: '11px', md: 'xs' }}
+            fontWeight="600"
+            w={{ base: '104px', sm: '136px', md: '155px' }}
           >
+            <option value="popularity">Popular</option>
+            <option value="price_low">Price: Low-High</option>
+            <option value="price_high">Price: High-Low</option>
+            <option value="rating">Top Rated</option>
+            <option value="sales">Best Selling</option>
+          </Select>
+
+          <Button
+            size="sm"
+            h={{ base: '28px', sm: '32px', md: '34px' }}
+            px={{ base: 2.5, md: 3.5 }}
+            rounded="xl"
+            bg={showFilters || isPriceFiltered ? selectedChipBg : cardBg}
+            color={showFilters || isPriceFiltered ? selectedChipColor : titleColor}
+            border="1px solid"
+            borderColor={showFilters || isPriceFiltered ? selectedChipBg : borderColor}
+            leftIcon={<Icon as={FiSliders} boxSize={3} />}
+            fontSize={{ base: '11px', md: 'xs' }}
+            fontWeight="700"
+            flexShrink={0}
+            _hover={{ borderColor: 'var(--color-primary-border)' }}
+            onClick={() => setShowFilters((prev) => !prev)}
+          >
+            Price
+            {isPriceFiltered ? ' •' : ''}
+          </Button>
+
+          {hasActiveFilters && (
+            <IconButton
+              aria-label="Reset all filters"
+              icon={<AiFillCloseCircle size={14} />}
+              size="sm"
+              h={{ base: '30px', md: '34px' }}
+              w={{ base: '30px', md: '34px' }}
+              rounded="xl"
+              colorScheme="red"
+              variant="subtle"
+              onClick={clearFilters}
+            />
+          )}
+        </HStack>
+      </Flex>
+
+      {/* Collapsible Price Range & Quick Budget Chips */}
+      <Collapse in={showFilters} animateOpacity>
+        <Box
+          bg={cardBg}
+          p={{ base: 3, md: 3.5 }}
+          rounded="2xl"
+          border="1px solid"
+          borderColor={borderColor}
+          mb={{ base: 3, md: 4 }}
+        >
             <Flex
               direction={{ base: 'column', md: 'row' }}
               justify="space-between"
@@ -453,10 +351,11 @@ const ProductBanner = observer(() => {
                     <Button
                       size="xs"
                       variant="link"
-                      colorScheme="brand"
-                      onClick={() =>
-                        setPriceRange([minProductPrice, maxProductPrice])
-                      }
+                      color="var(--color-primary-text)"
+                      onClick={() => {
+                        setPriceRange([minProductPrice, maxProductPrice]);
+                        setAppliedPriceFilter(null);
+                      }}
                     >
                       Reset Price
                     </Button>
@@ -477,6 +376,13 @@ const ProductBanner = observer(() => {
                       onChange={(val) =>
                         setPriceRange(val as [number, number])
                       }
+                      onChangeEnd={(val) => {
+                        const range = val as [number, number];
+                        setPriceRange(range);
+                        setAppliedPriceFilter(
+                          range[0] > minProductPrice || range[1] < maxProductPrice ? range : null
+                        );
+                      }}
                       colorScheme="brand"
                     >
                       <RangeSliderTrack h="5px" rounded="full">
@@ -515,11 +421,15 @@ const ProductBanner = observer(() => {
                         px={2.5}
                         rounded="full"
                         fontSize="11px"
-                        variant={isActive ? 'solid' : 'outline'}
-                        colorScheme={isActive ? 'blue' : 'gray'}
-                        onClick={() =>
-                          setPriceRange([minProductPrice, cap])
-                        }
+                        bg={isActive ? selectedChipBg : 'transparent'}
+                        color={isActive ? selectedChipColor : titleColor}
+                        border="1px solid"
+                        borderColor={isActive ? selectedChipBg : borderColor}
+                        onClick={() => {
+                          const nextRange: [number, number] = [minProductPrice, cap];
+                          setPriceRange(nextRange);
+                          setAppliedPriceFilter(nextRange);
+                        }}
                       >
                         Under ₹{cap}
                       </Button>
@@ -529,13 +439,12 @@ const ProductBanner = observer(() => {
             </Flex>
           </Box>
         </Collapse>
-      </Box>
 
       {/* 4. Product Grid */}
       {loading ? (
         <SimpleGrid
-          columns={{ base: 2, sm: 2, md: 3, lg: 4 }}
-          spacing={{ base: 2.5, sm: 3.5, md: 5 }}
+          columns={{ base: 2, sm: 3, md: 4, lg: 5, xl: 6 }}
+          spacing={{ base: 2.5, sm: 3, md: 4 }}
         >
           {Array.from({ length: 8 }).map((_, idx) => (
             <Box
@@ -563,8 +472,8 @@ const ProductBanner = observer(() => {
         </SimpleGrid>
       ) : filteredProducts.length > 0 ? (
         <SimpleGrid
-          columns={{ base: 2, sm: 2, md: 3, lg: 6 }}
-          spacing={{ base: 2.5, sm: 3.5, md: 5 }}
+          columns={{ base: 2, sm: 3, md: 4, lg: 5, xl: 6 }}
+          spacing={{ base: 2.5, sm: 3, md: 4 }}
         >
           {filteredProducts.map((product, index) => (
             <ProductCard
