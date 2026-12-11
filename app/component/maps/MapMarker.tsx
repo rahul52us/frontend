@@ -478,16 +478,12 @@ const MapComponent = () => {
           </Box>
 
           {/* Radius Selector Pills + Locate Me Button */}
-          <HStack
-            spacing={1.5}
+          <Flex
+            gap={2}
             w={{ base: 'full', md: 'auto' }}
-            justify="space-between"
-            overflowX="auto"
-            pb={{ base: 1, md: 0 }}
-            sx={{
-              scrollbarWidth: 'none',
-              '&::-webkit-scrollbar': { display: 'none' },
-            }}
+            align="center"
+            justify={{ base: 'space-between', md: 'flex-end' }}
+            flexWrap="wrap"
           >
             <HStack
               spacing={1}
@@ -496,7 +492,12 @@ const MapComponent = () => {
               rounded="full"
               border="1px solid"
               borderColor={borderColor}
-              flexShrink={0}
+              overflowX="auto"
+              maxW="full"
+              sx={{
+                scrollbarWidth: 'none',
+                '&::-webkit-scrollbar': { display: 'none' },
+              }}
             >
               {radiusOptions.map((r) => {
                 const isActive = radiusKm === r;
@@ -505,10 +506,11 @@ const MapComponent = () => {
                     key={r}
                     size="xs"
                     h="26px"
-                    px={2.5}
+                    px={{ base: 2, sm: 2.5 }}
                     rounded="full"
                     fontSize="11px"
                     fontWeight="700"
+                    flexShrink={0}
                     bg={isActive ? 'var(--color-primary)' : 'transparent'}
                     color={isActive ? 'white' : mutedText}
                     _hover={{ bg: isActive ? 'var(--color-primary)' : subtleBg }}
@@ -522,7 +524,7 @@ const MapComponent = () => {
 
             <Button
               size="xs"
-              h="34px"
+              h="32px"
               px={3.5}
               rounded="full"
               colorScheme="brand"
@@ -535,7 +537,7 @@ const MapComponent = () => {
             >
               Near Me
             </Button>
-          </HStack>
+          </Flex>
         </Flex>
 
         {/* 2. Search, Filter Chips & Mobile Map/List Toggle Bar */}
@@ -588,69 +590,57 @@ const MapComponent = () => {
           </InputGroup>
 
           {/* Quick Filter Chips */}
-          <HStack
-            spacing={1.5}
-            overflowX="auto"
-            flexShrink={0}
-            maxW="full"
-            sx={{
-              scrollbarWidth: 'none',
-              '&::-webkit-scrollbar': { display: 'none' },
-            }}
+          <Flex
+            gap={1.5}
+            align="center"
+            justify="space-between"
+            flexWrap="wrap"
+            w={{ base: 'full', md: 'auto' }}
           >
-            <Badge
-              px={2.5}
-              py={1}
-              rounded="full"
-              bg="var(--color-surface-hover)"
-              color="var(--color-primary)"
-              fontSize="11px"
-              fontWeight="700"
-            >
-              {filteredShops.length} Stores
-            </Badge>
+            <HStack spacing={1.5} flexWrap="wrap">
+              <Badge
+                px={2.5}
+                py={1}
+                rounded="full"
+                bg="var(--color-primary-soft)"
+                color="var(--color-primary-text)"
+                fontSize="11px"
+                fontWeight="700"
+                flexShrink={0}
+              >
+                {filteredShops.length} Stores
+              </Badge>
 
-            {/* <Button
-              size="xs"
-              h="28px"
-              px={2.5}
-              rounded="full"
-              variant={filterVerified ? 'solid' : 'outline'}
-              colorScheme={filterVerified ? 'blue' : 'gray'}
-              leftIcon={<FaCheckCircle size={10} />}
-              onClick={() => setFilterVerified((v) => !v)}
-              fontSize="11px"
-            >
-              Verified
-            </Button> */}
+              <Button
+                size="xs"
+                h="28px"
+                px={2.5}
+                rounded="full"
+                flexShrink={0}
+                variant={filterDelivery ? 'solid' : 'outline'}
+                colorScheme={filterDelivery ? 'green' : 'gray'}
+                leftIcon={<FaShippingFast size={11} />}
+                onClick={() => setFilterDelivery((v) => !v)}
+                fontSize="11px"
+              >
+                Delivery
+              </Button>
 
-            <Button
-              size="xs"
-              h="28px"
-              px={2.5}
-              rounded="full"
-              variant={filterDelivery ? 'solid' : 'outline'}
-              colorScheme={filterDelivery ? 'green' : 'gray'}
-              leftIcon={<FaShippingFast size={11} />}
-              onClick={() => setFilterDelivery((v) => !v)}
-              fontSize="11px"
-            >
-              Delivery
-            </Button>
-
-            <Button
-              size="xs"
-              h="28px"
-              px={2.5}
-              rounded="full"
-              variant={filterTopRated ? 'solid' : 'outline'}
-              colorScheme={filterTopRated ? 'orange' : 'gray'}
-              leftIcon={<FaStar size={10} />}
-              onClick={() => setFilterTopRated((v) => !v)}
-              fontSize="11px"
-            >
-              4.5★+
-            </Button>
+              <Button
+                size="xs"
+                h="28px"
+                px={2.5}
+                rounded="full"
+                flexShrink={0}
+                variant={filterTopRated ? 'solid' : 'outline'}
+                colorScheme={filterTopRated ? 'orange' : 'gray'}
+                leftIcon={<FaStar size={10} />}
+                onClick={() => setFilterTopRated((v) => !v)}
+                fontSize="11px"
+              >
+                4.5★+
+              </Button>
+            </HStack>
 
             {/* Mobile View Switcher (Map vs List) */}
             <HStack
@@ -660,13 +650,15 @@ const MapComponent = () => {
               rounded="full"
               border="1px solid"
               borderColor={borderColor}
-              ml={1}
+              flexShrink={0}
+              ml="auto"
             >
               <Button
                 size="xs"
                 h="24px"
                 px={2.5}
                 rounded="full"
+                flexShrink={0}
                 leftIcon={<FiMap size={11} />}
                 bg={mobileViewMode === 'map' ? 'var(--color-primary)' : 'transparent'}
                 color={mobileViewMode === 'map' ? 'white' : mutedText}
@@ -680,6 +672,7 @@ const MapComponent = () => {
                 h="24px"
                 px={2.5}
                 rounded="full"
+                flexShrink={0}
                 leftIcon={<FiList size={11} />}
                 bg={mobileViewMode === 'list' ? 'var(--color-primary)' : 'transparent'}
                 color={mobileViewMode === 'list' ? 'white' : mutedText}
@@ -689,7 +682,7 @@ const MapComponent = () => {
                 List
               </Button>
             </HStack>
-          </HStack>
+          </Flex>
         </Flex>
 
         {/* 3. Main Interactive Map + Sidebar Layout */}

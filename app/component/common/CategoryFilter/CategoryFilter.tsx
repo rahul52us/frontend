@@ -17,6 +17,8 @@ import { observer } from 'mobx-react-lite';
 import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useState, memo } from 'react';
 import {
+  FiActivity,
+  FiAward,
   FiBookOpen,
   FiCoffee,
   FiGift,
@@ -54,34 +56,40 @@ interface CategoryCardItemProps {
 
 const getCategoryVisual = (name: string) => {
   const lower = String(name || '').toLowerCase();
+  if (lower.includes('toy') || lower.includes('baby') || lower.includes('kid') || lower.includes('gift')) {
+    return { icon: FiGift, bg: 'linear(to-br, yellow.50, orange.100)', darkBg: 'linear(to-br, rgba(250,204,21,0.18), rgba(251,146,60,0.22))', color: '#EA580C', darkColor: '#FDBA74' };
+  }
+  if (lower.includes('shoe') || lower.includes('footwear')) {
+    return { icon: FiAward, bg: 'linear(to-br, amber.50, yellow.100)', darkBg: 'linear(to-br, rgba(245,158,11,0.18), rgba(234,179,8,0.22))', color: '#B45309', darkColor: '#FCD34D' };
+  }
+  if (lower.includes('health') || lower.includes('wellness')) {
+    return { icon: FiActivity, bg: 'linear(to-br, emerald.50, teal.100)', darkBg: 'linear(to-br, rgba(16,185,129,0.18), rgba(20,184,166,0.22))', color: '#059669', darkColor: '#6EE7B7' };
+  }
   if (lower.includes('electron') || lower.includes('gadget') || lower.includes('mobile') || lower.includes('phone') || lower.includes('laptop')) {
     return { icon: FiSmartphone, bg: 'linear(to-br, blue.50, sky.100)', darkBg: 'linear(to-br, rgba(56,189,248,0.18), rgba(37,99,235,0.22))', color: '#2563EB', darkColor: '#7DD3FC' };
   }
-  if (lower.includes('cloth') || lower.includes('fashion') || lower.includes('apparel') || lower.includes('shoe') || lower.includes('footwear')) {
+  if (lower.includes('cloth') || lower.includes('fashion') || lower.includes('apparel')) {
     return { icon: FiShoppingBag, bg: 'linear(to-br, purple.50, pink.100)', darkBg: 'linear(to-br, rgba(192,132,252,0.18), rgba(244,114,182,0.22))', color: '#9333EA', darkColor: '#E879F9' };
   }
   if (lower.includes('grocery') || lower.includes('food') || lower.includes('gourmet') || lower.includes('veg') || lower.includes('fruit')) {
     return { icon: FiCoffee, bg: 'linear(to-br, green.50, emerald.100)', darkBg: 'linear(to-br, rgba(52,211,153,0.18), rgba(16,185,129,0.22))', color: '#059669', darkColor: '#6EE7B7' };
   }
-  if (lower.includes('beauty') || lower.includes('health') || lower.includes('wellness') || lower.includes('personal')) {
+  if (lower.includes('beauty') || lower.includes('personal')) {
     return { icon: FiHeart, bg: 'linear(to-br, rose.50, red.100)', darkBg: 'linear(to-br, rgba(251,113,133,0.18), rgba(244,63,94,0.22))', color: '#E11D48', darkColor: '#FDA4AF' };
   }
   if (lower.includes('home') || lower.includes('kitchen') || lower.includes('decor') || lower.includes('furniture')) {
     return { icon: FiHome, bg: 'linear(to-br, orange.50, amber.100)', darkBg: 'linear(to-br, rgba(251,146,60,0.18), rgba(245,158,11,0.22))', color: '#D97706', darkColor: '#FCD34D' };
   }
-  if (lower.includes('auto') || lower.includes('motor') || lower.includes('bike') || lower.includes('car')) {
+  if (lower.includes('auto') || lower.includes('motor') || lower.includes('bike')) {
     return { icon: FiTruck, bg: 'linear(to-br, cyan.50, teal.100)', darkBg: 'linear(to-br, rgba(34,211,238,0.18), rgba(20,184,166,0.22))', color: '#0D9488', darkColor: '#5EEAD4' };
   }
   if (lower.includes('book') || lower.includes('office') || lower.includes('station')) {
     return { icon: FiBookOpen, bg: 'linear(to-br, indigo.50, blue.100)', darkBg: 'linear(to-br, rgba(129,140,248,0.18), rgba(99,102,241,0.22))', color: '#4F46E5', darkColor: '#A5B4FC' };
   }
-  if (lower.includes('toy') || lower.includes('baby') || lower.includes('kid') || lower.includes('gift')) {
-    return { icon: FiGift, bg: 'linear(to-br, yellow.50, orange.100)', darkBg: 'linear(to-br, rgba(250,204,21,0.18), rgba(251,146,60,0.22))', color: '#EA580C', darkColor: '#FDBA74' };
-  }
   if (lower.includes('safety') || lower.includes('industrial') || lower.includes('tool') || lower.includes('hardware')) {
     return { icon: FiTool, bg: 'linear(to-br, slate.100, gray.200)', darkBg: 'linear(to-br, rgba(148,163,184,0.18), rgba(100,116,139,0.22))', color: '#475569', darkColor: '#CBD5E1' };
   }
-  return { icon: FiGrid, bg: 'linear(to-br, blue.50, indigo.100)', darkBg: 'linear(to-br, rgba(56,189,248,0.18), rgba(99,102,241,0.22))', color: '#094a82', darkColor: '#7DD3FC' };
+  return { icon: FiGrid, bg: 'linear(to-br, purple.50, indigo.100)', darkBg: 'linear(to-br, rgba(167,139,250,0.18), rgba(99,102,241,0.22))', color: '#5B21B6', darkColor: '#A78BFA' };
 };
 
 const CategoryCardItem = memo(
@@ -104,10 +112,14 @@ const CategoryCardItem = memo(
       <MotionBox
         as="button"
         onClick={() => onClick(category)}
-        w={{ base: '76px', sm: '88px', md: '98px' }}
+        w={{ base: '70px', sm: '92px', md: '112px' }}
         flexShrink={0}
         py={0.5}
         px={0}
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="flex-start"
         textAlign="center"
         position="relative"
         role="group"
@@ -117,8 +129,8 @@ const CategoryCardItem = memo(
       >
         {/* Clean Category Squircle */}
         <Flex
-          w={{ base: '54px', sm: '66px', md: '76px' }}
-          h={{ base: '54px', sm: '66px', md: '76px' }}
+          w={{ base: '52px', sm: '66px', md: '76px' }}
+          h={{ base: '52px', sm: '66px', md: '76px' }}
           mx="auto"
           rounded="2xl"
           overflow="hidden"
@@ -176,10 +188,10 @@ const CategoryCardItem = memo(
           )}
         </Flex>
 
-        {/* Category Name */}
-        <Box minW={0} w="full" px={0.5}>
+        {/* Category Name (locked 2-line height for uniform alignment) */}
+        <Box minW={0} w="full" px={0.5} h={{ base: '27px', md: '34px' }} overflow="hidden">
           <Text
-            fontSize={{ base: '11px', md: '12px' }}
+            fontSize={{ base: '10px', sm: '11px', md: '12px' }}
             fontWeight="700"
             color={titleColor}
             noOfLines={2}
@@ -187,7 +199,7 @@ const CategoryCardItem = memo(
             textAlign="center"
             wordBreak="normal"
             overflowWrap="normal"
-            _groupHover={{ color: 'var(--color-primary)' }}
+            _groupHover={{ color: 'var(--color-primary-text)' }}
             transition="color 0.15s ease"
           >
             {category.name}
@@ -341,7 +353,8 @@ const CategorySection = observer(() => {
       <Box position="relative">
         <Flex
           ref={scrollRef}
-          gap={{ base: 2.5, sm: 3, md: 4 }}
+          align="flex-start"
+          gap={{ base: 1.5, sm: 3, md: 3.5 }}
           overflowX="auto"
           py={1}
           px={0}

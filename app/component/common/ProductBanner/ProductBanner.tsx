@@ -259,7 +259,7 @@ const ProductBanner = observer(() => {
           </Heading>
         </Box>
 
-        <HStack spacing={{ base: 1.5, md: 2 }} flexShrink={0}>
+        <HStack spacing={{ base: 1.5, md: 2 }} flexShrink={0} align="center">
           <Text fontSize="xs" fontWeight="600" color={mutedText} display={{ base: 'none', md: 'block' }} mr={1}>
             {loading
               ? 'Loading...'
@@ -268,30 +268,32 @@ const ProductBanner = observer(() => {
                 }`}
           </Text>
 
-          <Select
-            size="sm"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            h={{ base: '28px', sm: '32px', md: '34px' }}
-            rounded="xl"
-            bg={cardBg}
-            borderColor={borderColor}
-            fontSize={{ base: '11px', md: 'xs' }}
-            fontWeight="600"
-            w={{ base: '104px', sm: '136px', md: '155px' }}
-          >
-            <option value="popularity">Popular</option>
-            <option value="price_low">Price: Low-High</option>
-            <option value="price_high">Price: High-Low</option>
-            <option value="rating">Top Rated</option>
-            <option value="sales">Best Selling</option>
-          </Select>
+          <Box w={{ base: '104px', sm: '136px', md: '155px' }}>
+            <Select
+              size="sm"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              h={{ base: '30px', md: '34px' }}
+              rounded="full"
+              bg={cardBg}
+              borderColor={borderColor}
+              fontSize={{ base: '11px', md: 'xs' }}
+              fontWeight="600"
+              w="full"
+            >
+              <option value="popularity">Popular</option>
+              <option value="price_low">Price: Low-High</option>
+              <option value="price_high">Price: High-Low</option>
+              <option value="rating">Top Rated</option>
+              <option value="sales">Best Selling</option>
+            </Select>
+          </Box>
 
           <Button
             size="sm"
-            h={{ base: '28px', sm: '32px', md: '34px' }}
+            h={{ base: '30px', md: '34px' }}
             px={{ base: 2.5, md: 3.5 }}
-            rounded="xl"
+            rounded="full"
             bg={showFilters || isPriceFiltered ? selectedChipBg : cardBg}
             color={showFilters || isPriceFiltered ? selectedChipColor : titleColor}
             border="1px solid"

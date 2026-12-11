@@ -17,7 +17,8 @@ import {
   PopoverContent,
   PopoverTrigger,
   Portal,
-  Spinner,
+  Skeleton,
+  SkeletonCircle,
   Text,
   useBreakpointValue,
   useColorModeValue,
@@ -29,7 +30,7 @@ import stores from "../../../../../../store/stores";
 import { dashboardPalette } from "../../../../dashboardPalette";
 
 type HeaderNotificationProps = {
-  buttonVariant?: "round" | "mobileSquare";
+  buttonVariant?: "round" | "mobileSquare" | "headerGhost";
   badgeVariant?: "count" | "dot";
 };
 
@@ -47,6 +48,7 @@ const HeaderNotification = observer(
 
     const isMobile = useBreakpointValue({ base: true, md: false });
     const isMobileSquare = buttonVariant === "mobileSquare";
+    const isHeaderGhost = buttonVariant === "headerGhost";
 
     const {
       notificationStore: {
@@ -77,6 +79,8 @@ const HeaderNotification = observer(
       "0 16px 40px rgba(0, 0, 0, 0.12)",
       "0 24px 60px rgba(0, 0, 0, 0.5)"
     );
+    const skStart = useColorModeValue("gray.100", "whiteAlpha.100");
+    const skEnd = useColorModeValue("gray.200", "whiteAlpha.200");
 
     const mapFilterToStatus = (filter: FilterType): "all" | "unread" => {
       if (filter === "Unread") return "unread";
@@ -138,21 +142,22 @@ const HeaderNotification = observer(
         <IconButton
           icon={<BellIcon />}
           isRound={!isMobileSquare}
+          size={isHeaderGhost ? "sm" : undefined}
           borderRadius={isMobileSquare ? "14px" : "full"}
-          bg={cSurfaceAlt}
+          bg={isHeaderGhost ? "transparent" : cSurfaceAlt}
           variant="ghost"
-          fontSize={isMobileSquare ? "lg" : "xl"}
-          color={isMobileSquare ? cText : cTextMuted}
+          fontSize={isHeaderGhost ? "19px" : isMobileSquare ? "lg" : "xl"}
+          color={isMobileSquare || isHeaderGhost ? cText : cTextMuted}
           _hover={{
             color: cAccent,
             bg: cSurfaceSoft,
-            transform: isMobileSquare ? "none" : "rotate(12deg)",
+            transform: isMobileSquare || isHeaderGhost ? "none" : "rotate(12deg)",
           }}
           _active={{ bg: cSurfaceSoft }}
           aria-label="Notifications"
           onClick={handleOpen}
           transition="all 0.2s"
-          border="1px solid"
+          border={isHeaderGhost ? "none" : "1px solid"}
           borderColor={cBorder}
           boxSize={isMobileSquare ? "40px" : undefined}
           minW={isMobileSquare ? "40px" : undefined}
@@ -281,11 +286,60 @@ const HeaderNotification = observer(
           py={2}
         >
           {loading ? (
-            <Flex py={14} justify="center" align="center" direction="column" gap={3}>
-              <Spinner color={cAccent} size="md" thickness="3px" />
-              <Text fontSize="xs" color={cTextMuted} fontWeight="600">
-                Loading notifications...
-              </Text>
+            <Flex direction="column" gap={1.5} py={1}>
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <Flex
+                  key={n}
+                  align="flex-start"
+                  gap={3}
+                  p={3}
+                  borderRadius="14px"
+                  bg={cSurfaceAlt}
+                  border="1px solid"
+                  borderColor={cBorder}
+                >
+                  <SkeletonCircle
+                    size="32px"
+                    mt="2px"
+                    flexShrink={0}
+                    startColor={skStart}
+                    endColor={skEnd}
+                  />
+                  <Box flex={1} minW={0}>
+                    <Skeleton
+                      h="13px"
+                      w="72%"
+                      rounded="md"
+                      mb={2}
+                      startColor={skStart}
+                      endColor={skEnd}
+                    />
+                    <Skeleton
+                      h="10px"
+                      w="95%"
+                      rounded="sm"
+                      mb={1.5}
+                      startColor={skStart}
+                      endColor={skEnd}
+                    />
+                    <Skeleton
+                      h="10px"
+                      w="52%"
+                      rounded="sm"
+                      mb={2}
+                      startColor={skStart}
+                      endColor={skEnd}
+                    />
+                    <Skeleton
+                      h="9px"
+                      w="28%"
+                      rounded="sm"
+                      startColor={skStart}
+                      endColor={skEnd}
+                    />
+                  </Box>
+                </Flex>
+              ))}
             </Flex>
           ) : visibleItems.length > 0 ? (
             <Flex direction="column" gap={1}>
@@ -394,7 +448,7 @@ const HeaderNotification = observer(
         position="relative"
         justifyContent="center"
         alignItems="center"
-        mr={isMobileSquare ? 0 : 2}
+        mr={isMobileSquare || isHeaderGhost ? 0 : 2}
         zIndex={999}
       >
         {isMobile ? (

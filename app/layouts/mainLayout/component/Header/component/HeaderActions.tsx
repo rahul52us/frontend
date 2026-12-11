@@ -15,7 +15,7 @@ import { FiHeart, FiShoppingCart, FiUser } from "react-icons/fi";
 import { ThemeModeSwitcher } from "../../../../../theme/ThemeModeSwitcher";
 import HeroNavButton from "./HeroNavButton";
 import UserMenu from "./UserMenu";
-import NotificationBell from "../Notification/NotificationBell";
+import HeaderNotification from "../../../../dashboardLayout/HeaderLayout/component/HeaderNavbar/HeaderNotification/HeaderNotification";
 
 interface HeaderActionsProps {
   isAuthenticated: boolean;
@@ -47,8 +47,8 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
         <ThemeModeSwitcher size="sm" />
       </Box>
 
-      {/* Notifications Bell (authenticated users) */}
-      {isAuthenticated && <NotificationBell />}
+      {/* Notifications (shared Dashboard HeaderNotification) */}
+      {isAuthenticated && <HeaderNotification buttonVariant="headerGhost" />}
 
       {/* Wishlist Icon */}
       <Tooltip label="Wishlist" hasArrow openDelay={300}>

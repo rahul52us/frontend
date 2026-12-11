@@ -238,14 +238,14 @@ const CartDrawer = observer(
           >
             <DrawerHeader
               bg={surfaceBg}
-              px={{ base: 4, sm: 5 }}
-              pt={4}
-              pb={4}
+              px={{ base: 3.5, sm: 5 }}
+              py={{ base: 3, sm: 3.5 }}
               borderBottom="1px solid"
               borderColor={borderColor}
+              flexShrink={0}
             >
-              <Flex align="center" justify="space-between" gap={3}>
-                <HStack spacing={3} minW={0}>
+              <Flex align="center" justify="space-between" gap={2}>
+                <HStack spacing={2.5} minW={0} flex="1">
                   <IconButton
                     aria-label="Close cart"
                     icon={<Icon as={FiArrowLeft} boxSize={5} />}
@@ -259,14 +259,15 @@ const CartDrawer = observer(
                   />
 
                   <Box minW={0}>
-                    <HStack spacing={2}>
+                    <HStack spacing={2} align="center">
                       <Text
                         as="h2"
-                        fontSize="lg"
+                        fontSize={{ base: "md", sm: "lg" }}
                         fontWeight="800"
                         letterSpacing="-0.02em"
                         color={textColor}
                         lineHeight="1.2"
+                        noOfLines={1}
                       >
                         My cart
                       </Text>
@@ -280,13 +281,20 @@ const CartDrawer = observer(
                           py={0.5}
                           rounded="full"
                           textTransform="none"
+                          flexShrink={0}
                         >
                           {cartStore.totalItems}{" "}
                           {cartStore.totalItems === 1 ? "item" : "items"}
                         </Badge>
                       )}
                     </HStack>
-                    <Text fontSize="xs" color={mutedText} mt={0.5}>
+                    <Text
+                      display={{ base: "none", sm: "block" }}
+                      fontSize="xs"
+                      color={mutedText}
+                      mt={0.5}
+                      noOfLines={1}
+                    >
                       {isEmpty
                         ? "Your next favorite find starts here"
                         : "Review your items before checkout"}
@@ -314,10 +322,10 @@ const CartDrawer = observer(
             </DrawerHeader>
 
             <DrawerBody
-              display="flex"
+              display={isEmpty ? "flex" : "block"}
               flexDirection="column"
               px={{ base: 3, sm: 4 }}
-              py={4}
+              py={3.5}
               overflowY="auto"
               overscrollBehavior="contain"
               sx={{
@@ -407,10 +415,11 @@ const CartDrawer = observer(
                   </HStack>
                 </Flex>
               ) : (
-                <VStack spacing={4} align="stretch">
+                <VStack spacing={3.5} align="stretch" w="full">
                   <Box
                     p={3}
                     rounded="xl"
+                    flexShrink={0}
                     bg={isFreeDelivery ? successBg : brandSurfaceBg}
                     border="1px solid"
                     borderColor={isFreeDelivery ? successBorder : brandBorder}

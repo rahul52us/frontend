@@ -204,6 +204,7 @@ const CategoryGridItem = memo(
             color={titleColor}
             _groupHover={{ color: "var(--color-primary)" }}
             noOfLines={2}
+            minH={{ base: "32px", md: "38px" }}
             lineHeight="1.35"
           >
             {category.name}
@@ -246,7 +247,7 @@ const CategoryProductsView = memo(
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [totalItems, setTotalItems] = useState(0);
-    const [sortBy, setSortBy] = useState<"recommended" | "price_asc" | "price_desc">("recommended");
+    const [sortBy, setSortBy] = useState<"recommended" | "price_low" | "price_high" | "rating" | "sales">("recommended");
     const [catSearch, setCatSearch] = useState("");
     const [catDropdownOpen, setCatDropdownOpen] = useState(false);
     const [catSearchResults, setCatSearchResults] = useState<any[]>([]);
@@ -268,10 +269,10 @@ const CategoryProductsView = memo(
     const optionColor = useColorModeValue("#1a202c", "#f7fafc");
     const pillBg = useColorModeValue("gray.100", "whiteAlpha.100");
 
-    // Reset to page 1 when category slug changes
+    // Reset to page 1 when category slug or sort changes
     useEffect(() => {
       setPage(1);
-    }, [slug]);
+    }, [slug, sortBy]);
 
     useEffect(() => {
       if (!topCategories || topCategories.length === 0) {
@@ -316,11 +317,15 @@ const CategoryProductsView = memo(
       const fetchProducts = async () => {
         setLoading(true);
         try {
-          const response: any = await shopStore.getShopProducts({
-            categorySlug: slug,
-            page,
-            limit: LIMIT,
-          });
+          const response: any = await shopStore.getShopProducts(
+            {
+              categorySlug: slug,
+              page,
+              limit: LIMIT,
+              ...(sortBy !== "recommended" && { sortBy }),
+            },
+            sortBy !== "recommended"
+          );
 
           if (isMounted && response?.data) {
             const list = response.data.products || [];
@@ -353,7 +358,7 @@ const CategoryProductsView = memo(
       return () => {
         isMounted = false;
       };
-    }, [slug, page, shopStore]);
+    }, [slug, page, sortBy, shopStore]);
 
     const handlePageChange = useCallback((nextPage: number) => {
       setPage(nextPage);
@@ -366,9 +371,21 @@ const CategoryProductsView = memo(
       if (sortBy === "recommended") return products;
       const copy = [...products];
       copy.sort((a, b) => {
+        if (sortBy === "rating") {
+          return (
+            Number(b?.ratings?.average ?? b?.rating ?? 0) -
+            Number(a?.ratings?.average ?? a?.rating ?? 0)
+          );
+        }
+        if (sortBy === "sales") {
+          return (
+            Number(b?.soldCount ?? b?.sales ?? 0) -
+            Number(a?.soldCount ?? a?.sales ?? 0)
+          );
+        }
         const pa = Number(a?.price ?? a?.sellingPrice ?? 0);
         const pb = Number(b?.price ?? b?.sellingPrice ?? 0);
-        return sortBy === "price_asc" ? pa - pb : pb - pa;
+        return sortBy === "price_low" ? pa - pb : pb - pa;
       });
       return copy;
     }, [products, sortBy]);
@@ -386,8 +403,8 @@ const CategoryProductsView = memo(
     }, [catSearchResults, topCategories, catSearch]);
 
     return (
-      <Box pt={{ base: 3, md: 6 }} pb={{ base: 20, md: 8 }} px={{ base: 3, sm: 5, md: 8 }} minH="80vh" w="full">
-        <Flex justify="space-between" align="center" mb={{ base: 3, md: 4 }} gap={2} flexWrap="wrap">
+      <Box pt={{ base: 3, md: 6 }} pb={{ base: 20, md: 8 }} px={{ base: 3, sm: 4, md: 6 }} minH="80vh" w="full">
+        <Flex justify="space-between" align="center" mb={{ base: 2.5, md: 4 }} gap={2} flexWrap="wrap">
           <Breadcrumb
             spacing="6px"
             separator={<ChevronRightIcon color={mutedColor} />}
@@ -445,7 +462,7 @@ const CategoryProductsView = memo(
                 </Text>
               )}
             </HStack>
-            <Text fontSize={{ base: "xs", sm: "sm" }} color={mutedColor}>
+            <Text display={{ base: "none", sm: "block" }} fontSize="sm" color={mutedColor}>
               Explore verified local products in {displayTitle}
             </Text>
           </Box>
@@ -456,7 +473,7 @@ const CategoryProductsView = memo(
             gap={2}
           >
             {topCategories && topCategories.length > 0 && (
-              <Box ref={catPickerRef} position="relative" w={{ base: "full", sm: "210px" }}>
+              <Box ref={catPickerRef} position="relative" display={{ base: "none", md: "block" }} w="210px">
                 <InputGroup size="sm">
                   <InputLeftElement pointerEvents="none">
                     <Icon as={FiSearch} color={mutedColor} boxSize={3.5} />
@@ -554,49 +571,53 @@ const CategoryProductsView = memo(
               </Box>
             )}
 
-            <HStack spacing={2} w={{ base: "full", sm: "auto" }}>
-              <Select
-                size="sm"
-                value={sortBy}
-                isDisabled={loading || products.length <= 1}
-                onChange={(e) => setSortBy(e.target.value as any)}
-                bg={selectBg}
-                borderColor={borderColor}
-                color={titleColor}
-                rounded="full"
-                fontSize="xs"
-                fontWeight="600"
-                flex={{ base: 1, sm: "none" }}
-                w={{ base: "auto", sm: "175px" }}
-                sx={{
-                  option: {
-                    background: optionBg,
-                    color: optionColor,
-                  },
-                }}
-                _focus={{ borderColor: "var(--color-primary)", boxShadow: "none" }}
-              >
-                <option value="recommended">Sort: Recommended</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-              </Select>
+            {!loading && sortedProducts.length > 0 && (
+              <HStack spacing={2} w={{ base: "full", sm: "auto" }}>
+                <Select
+                  size="sm"
+                  value={sortBy}
+                  isDisabled={sortedProducts.length <= 1}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  bg={selectBg}
+                  borderColor={borderColor}
+                  color={titleColor}
+                  rounded="full"
+                  fontSize="xs"
+                  fontWeight="600"
+                  flex={{ base: 1, sm: "none" }}
+                  w={{ base: "auto", sm: "175px" }}
+                  sx={{
+                    option: {
+                      background: optionBg,
+                      color: optionColor,
+                    },
+                  }}
+                  _focus={{ borderColor: "var(--color-primary)", boxShadow: "none" }}
+                >
+                  <option value="recommended">Sort: Recommended</option>
+                  <option value="price_low">Price: Low to High</option>
+                  <option value="price_high">Price: High to Low</option>
+                  <option value="rating">Top Rated</option>
+                  <option value="sales">Best Selling</option>
+                </Select>
 
-              <Button
-                size="sm"
-                variant="outline"
-                borderColor={borderColor}
-                color={titleColor}
-                leftIcon={<Icon as={FiSliders} />}
-                onClick={() => router.push(`/products?category=${encodeURIComponent(slug)}`)}
-                rounded="full"
-                fontSize="xs"
-                flexShrink={0}
-                px={{ base: 3.5, md: 4 }}
-                _hover={{ borderColor: "var(--color-primary)", color: "var(--color-primary)" }}
-              >
-                Filter & Sort
-              </Button>
-            </HStack>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  borderColor={borderColor}
+                  color={titleColor}
+                  leftIcon={<Icon as={FiSliders} />}
+                  onClick={() => router.push(`/products?category=${encodeURIComponent(slug)}`)}
+                  rounded="full"
+                  fontSize="xs"
+                  flexShrink={0}
+                  px={{ base: 3.5, md: 4 }}
+                  _hover={{ borderColor: "var(--color-primary)", color: "var(--color-primary)" }}
+                >
+                  Filters
+                </Button>
+              </HStack>
+            )}
           </Flex>
         </Flex>
 
@@ -675,13 +696,14 @@ const CategoryProductsView = memo(
             align="center"
             justify="center"
             bg={emptyBg}
-            p={12}
+            p={{ base: 8, md: 12 }}
             borderRadius="2xl"
             border="1px dashed"
             borderColor={borderColor}
+            textAlign="center"
             gap={3}
           >
-            <Text fontSize="md" fontWeight="600" color={mutedColor}>
+            <Text fontSize="sm" fontWeight="600" color={mutedColor} textAlign="center">
               No products found in this category.
             </Text>
             <Button
@@ -765,12 +787,12 @@ const AllCategoriesView = memo(
     );
 
     return (
-      <Box py={{ base: 4, md: 6 }} px={{ base: 3, sm: 5, md: 8 }} minH="80vh" w="full">
+      <Box py={{ base: 4, md: 6 }} px={{ base: 3, sm: 4, md: 6 }} minH="80vh" w="full">
         {/* Breadcrumb */}
         <Breadcrumb
-          spacing="8px"
+          spacing="6px"
           separator={<ChevronRightIcon color={mutedColor} />}
-          mb={5}
+          mb={{ base: 2.5, md: 4 }}
           fontSize="xs"
           color={mutedColor}
         >
@@ -784,54 +806,36 @@ const AllCategoriesView = memo(
           </BreadcrumbItem>
         </Breadcrumb>
 
-        {/* Header + Search */}
+        {/* Clean Header + Desktop Search */}
         <Flex
           justify="space-between"
-          align={{ base: "stretch", md: "flex-end" }}
-          direction={{ base: "column", md: "row" }}
-          gap={4}
-          mb={6}
+          align={{ base: "center", md: "flex-end" }}
+          direction={{ base: "row", md: "row" }}
+          gap={3}
+          mb={{ base: 4, md: 5 }}
         >
           <Box>
-            <HStack spacing={2} mb={1}>
-              <Icon as={FiGrid} color="var(--color-primary)" boxSize={4} />
-              <Text
-                fontSize="11px"
+            <HStack spacing={2.5} align="baseline">
+              <Heading
+                as="h1"
+                fontSize={{ base: "xl", md: "2xl" }}
                 fontWeight="800"
-                textTransform="uppercase"
-                letterSpacing="0.14em"
-                color="var(--color-primary)"
+                color={titleColor}
               >
-                Browse Directory
-              </Text>
+                All Categories
+              </Heading>
               {categories?.length > 0 && (
-                <Badge
-                  rounded="full"
-                  px={2}
-                  py={0.5}
-                  fontSize="10px"
-                  bg="whiteAlpha.100"
-                  color={mutedColor}
-                >
-                  {categories.length} Categories
-                </Badge>
+                <Text fontSize="xs" fontWeight="600" color={mutedColor}>
+                  · {categories.length}
+                </Text>
               )}
             </HStack>
-            <Heading
-              as="h1"
-              fontSize={{ base: "xl", md: "2xl" }}
-              fontWeight="800"
-              color={titleColor}
-              mb={1}
-            >
-              All Categories
-            </Heading>
-            <Text fontSize="sm" color={mutedColor}>
+            <Text display={{ base: "none", md: "block" }} fontSize="sm" color={mutedColor} mt={0.5}>
               Pick a category to explore products from verified local shops
             </Text>
           </Box>
 
-          <InputGroup maxW={{ base: "full", md: "300px" }} size="sm">
+          <InputGroup display={{ base: "none", md: "block" }} maxW="280px" size="sm">
             <InputLeftElement pointerEvents="none">
               <Icon as={FiSearch} color={mutedColor} boxSize={3.5} />
             </InputLeftElement>

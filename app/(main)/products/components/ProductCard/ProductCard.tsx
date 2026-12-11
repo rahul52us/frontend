@@ -318,13 +318,13 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
       {/* Product Information Body (Zepto Hierarchy: Price -> Title -> Brand/Shop) */}
       <Box px={{ base: 2.5, md: 3 }} pt={1} pb={{ base: 2.5, md: 3 }} flex={1} display="flex" flexDirection="column" justifyContent="space-between">
         <Box minW={0}>
-          <HStack spacing={1.5} align="baseline" mb={1} wrap="wrap">
+          <HStack spacing={1.5} align="baseline" mb={1} minH="20px" wrap="nowrap" overflow="hidden">
             <Text
               fontSize={{ base: "sm", md: "md" }}
               fontWeight="800"
               color={priceColor}
               lineHeight="1.1"
-              noOfLines={1}
+              whiteSpace="nowrap"
             >
               ₹{finalPrice.toLocaleString("en-IN")}
             </Text>
@@ -335,14 +335,14 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
                 color={textMuted}
                 textDecoration="line-through"
                 lineHeight="1"
-                noOfLines={1}
+                whiteSpace="nowrap"
               >
                 ₹{rawOriginalPrice.toLocaleString("en-IN")}
               </Text>
             )}
 
             {hasDiscount && (
-              <Text fontSize="10px" fontWeight="800" color="#16A34A" lineHeight="1">
+              <Text fontSize="10px" fontWeight="800" color="#16A34A" lineHeight="1" whiteSpace="nowrap">
                 {discountPercent}% off
               </Text>
             )}
@@ -353,6 +353,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
             fontWeight="600"
             color={textPrimary}
             noOfLines={2}
+            minH={{ base: "33px", md: "35px" }}
             lineHeight="1.3"
             title={productTitle}
             _groupHover={{ color: hoverColor }}
@@ -362,7 +363,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
           </Text>
         </Box>
 
-        <HStack justify="space-between" align="center" mt={1.5} spacing={2}>
+        <HStack justify="space-between" align="center" mt={1.5} minH="16px" spacing={2}>
           {displayBrand ? (
             <Text
               fontSize="10px"
