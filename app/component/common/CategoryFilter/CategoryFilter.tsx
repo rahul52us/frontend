@@ -57,39 +57,49 @@ interface CategoryCardItemProps {
 const getCategoryVisual = (name: string) => {
   const lower = String(name || '').toLowerCase();
   if (lower.includes('toy') || lower.includes('baby') || lower.includes('kid') || lower.includes('gift')) {
-    return { icon: FiGift, bg: 'linear(to-br, yellow.50, orange.100)', darkBg: 'linear(to-br, rgba(250,204,21,0.18), rgba(251,146,60,0.22))', color: '#EA580C', darkColor: '#FDBA74' };
+    return { icon: FiGift, bg: 'linear(to-br, #FEF9C3, #FFEDD5)', darkBg: 'linear(to-br, rgba(250,204,21,0.18), rgba(251,146,60,0.22))', color: '#EA580C', darkColor: '#FDBA74' };
   }
   if (lower.includes('shoe') || lower.includes('footwear')) {
-    return { icon: FiAward, bg: 'linear(to-br, amber.50, yellow.100)', darkBg: 'linear(to-br, rgba(245,158,11,0.18), rgba(234,179,8,0.22))', color: '#B45309', darkColor: '#FCD34D' };
+    return { icon: FiAward, bg: 'linear(to-br, #FFFBEB, #FEF3C7)', darkBg: 'linear(to-br, rgba(245,158,11,0.18), rgba(234,179,8,0.22))', color: '#B45309', darkColor: '#FCD34D' };
   }
   if (lower.includes('health') || lower.includes('wellness')) {
-    return { icon: FiActivity, bg: 'linear(to-br, emerald.50, teal.100)', darkBg: 'linear(to-br, rgba(16,185,129,0.18), rgba(20,184,166,0.22))', color: '#059669', darkColor: '#6EE7B7' };
+    return { icon: FiActivity, bg: 'linear(to-br, #ECFDF5, #CCFBF1)', darkBg: 'linear(to-br, rgba(16,185,129,0.18), rgba(20,184,166,0.22))', color: '#059669', darkColor: '#6EE7B7' };
   }
   if (lower.includes('electron') || lower.includes('gadget') || lower.includes('mobile') || lower.includes('phone') || lower.includes('laptop')) {
-    return { icon: FiSmartphone, bg: 'linear(to-br, blue.50, sky.100)', darkBg: 'linear(to-br, rgba(56,189,248,0.18), rgba(37,99,235,0.22))', color: '#2563EB', darkColor: '#7DD3FC' };
+    return { icon: FiSmartphone, bg: 'linear(to-br, #EFF6FF, #DBEAFE)', darkBg: 'linear(to-br, rgba(56,189,248,0.18), rgba(37,99,235,0.22))', color: '#2563EB', darkColor: '#7DD3FC' };
   }
   if (lower.includes('cloth') || lower.includes('fashion') || lower.includes('apparel')) {
-    return { icon: FiShoppingBag, bg: 'linear(to-br, purple.50, pink.100)', darkBg: 'linear(to-br, rgba(192,132,252,0.18), rgba(244,114,182,0.22))', color: '#9333EA', darkColor: '#E879F9' };
+    return { icon: FiShoppingBag, bg: 'linear(to-br, #FAF5FF, #FCE7F3)', darkBg: 'linear(to-br, rgba(192,132,252,0.18), rgba(244,114,182,0.22))', color: '#9333EA', darkColor: '#E879F9' };
   }
   if (lower.includes('grocery') || lower.includes('food') || lower.includes('gourmet') || lower.includes('veg') || lower.includes('fruit')) {
-    return { icon: FiCoffee, bg: 'linear(to-br, green.50, emerald.100)', darkBg: 'linear(to-br, rgba(52,211,153,0.18), rgba(16,185,129,0.22))', color: '#059669', darkColor: '#6EE7B7' };
+    return { icon: FiCoffee, bg: 'linear(to-br, #F0FDF4, #DCFCE7)', darkBg: 'linear(to-br, rgba(52,211,153,0.18), rgba(16,185,129,0.22))', color: '#15803D', darkColor: '#6EE7B7' };
   }
   if (lower.includes('beauty') || lower.includes('personal')) {
-    return { icon: FiHeart, bg: 'linear(to-br, rose.50, red.100)', darkBg: 'linear(to-br, rgba(251,113,133,0.18), rgba(244,63,94,0.22))', color: '#E11D48', darkColor: '#FDA4AF' };
+    return { icon: FiHeart, bg: 'linear(to-br, #FFF1F2, #FFE4E6)', darkBg: 'linear(to-br, rgba(251,113,133,0.18), rgba(244,63,94,0.22))', color: '#E11D48', darkColor: '#FDA4AF' };
   }
   if (lower.includes('home') || lower.includes('kitchen') || lower.includes('decor') || lower.includes('furniture')) {
-    return { icon: FiHome, bg: 'linear(to-br, orange.50, amber.100)', darkBg: 'linear(to-br, rgba(251,146,60,0.18), rgba(245,158,11,0.22))', color: '#D97706', darkColor: '#FCD34D' };
+    return { icon: FiHome, bg: 'linear(to-br, #FFF7ED, #FFEDD5)', darkBg: 'linear(to-br, rgba(251,146,60,0.18), rgba(245,158,11,0.22))', color: '#D97706', darkColor: '#FCD34D' };
   }
   if (lower.includes('auto') || lower.includes('motor') || lower.includes('bike')) {
-    return { icon: FiTruck, bg: 'linear(to-br, cyan.50, teal.100)', darkBg: 'linear(to-br, rgba(34,211,238,0.18), rgba(20,184,166,0.22))', color: '#0D9488', darkColor: '#5EEAD4' };
+    return { icon: FiTruck, bg: 'linear(to-br, #ECFEFF, #CCFBF1)', darkBg: 'linear(to-br, rgba(34,211,238,0.18), rgba(20,184,166,0.22))', color: '#0D9488', darkColor: '#5EEAD4' };
   }
   if (lower.includes('book') || lower.includes('office') || lower.includes('station')) {
-    return { icon: FiBookOpen, bg: 'linear(to-br, indigo.50, blue.100)', darkBg: 'linear(to-br, rgba(129,140,248,0.18), rgba(99,102,241,0.22))', color: '#4F46E5', darkColor: '#A5B4FC' };
+    return { icon: FiBookOpen, bg: 'linear(to-br, #EEF2FF, #E0E7FF)', darkBg: 'linear(to-br, rgba(129,140,248,0.18), rgba(99,102,241,0.22))', color: '#4F46E5', darkColor: '#A5B4FC' };
   }
   if (lower.includes('safety') || lower.includes('industrial') || lower.includes('tool') || lower.includes('hardware')) {
-    return { icon: FiTool, bg: 'linear(to-br, slate.100, gray.200)', darkBg: 'linear(to-br, rgba(148,163,184,0.18), rgba(100,116,139,0.22))', color: '#475569', darkColor: '#CBD5E1' };
+    return { icon: FiTool, bg: 'linear(to-br, #F1F5F9, #E2E8F0)', darkBg: 'linear(to-br, rgba(148,163,184,0.18), rgba(100,116,139,0.22))', color: '#475569', darkColor: '#CBD5E1' };
   }
-  return { icon: FiGrid, bg: 'linear(to-br, purple.50, indigo.100)', darkBg: 'linear(to-br, rgba(167,139,250,0.18), rgba(99,102,241,0.22))', color: '#5B21B6', darkColor: '#A78BFA' };
+  return { icon: FiGrid, bg: 'linear(to-br, #F5F3FF, #EDE9FE)', darkBg: 'linear(to-br, rgba(167,139,250,0.18), rgba(99,102,241,0.22))', color: '#5B21B6', darkColor: '#A78BFA' };
+};
+
+const getShortCategoryLabel = (name: string) => {
+  const raw = String(name || '').trim();
+  const lower = raw.toLowerCase();
+  if (lower.includes('electron') && lower.includes('gadget')) return 'Gadgets';
+  if (lower.includes('industrial') || lower.includes('hardware')) return 'Hardware';
+  if (raw.length <= 12) return raw;
+  const firstSegment = raw.split(/[&,]/)[0].trim();
+  return firstSegment.length <= 13 ? firstSegment : firstSegment.split(/\s+/)[0];
 };
 
 const CategoryCardItem = memo(
@@ -104,15 +114,17 @@ const CategoryCardItem = memo(
     const hasImage = Boolean(imageUrl) && !imgError;
     const productCount = category.productCount;
     const visual = getCategoryVisual(category.name);
+    const shortLabel = getShortCategoryLabel(category.name);
     const fallbackBg = useColorModeValue(visual.bg, visual.darkBg);
     const fallbackColor = useColorModeValue(visual.color, visual.darkColor);
-    const boxBorderColor = useColorModeValue('gray.100', 'whiteAlpha.100');
+    const boxBorderColor = useColorModeValue('blackAlpha.100', 'whiteAlpha.150');
 
     return (
       <MotionBox
         as="button"
         onClick={() => onClick(category)}
-        w={{ base: '70px', sm: '92px', md: '112px' }}
+        title={category.name}
+        w={{ base: '72px', sm: '84px', md: '94px' }}
         flexShrink={0}
         py={0.5}
         px={0}
@@ -123,31 +135,30 @@ const CategoryCardItem = memo(
         textAlign="center"
         position="relative"
         role="group"
-        whileHover={{ y: -3 }}
-        whileTap={{ scale: 0.95 }}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.96 }}
         transition={{ duration: 0.18 }}
       >
-        {/* Clean Category Squircle */}
+        {/* Clean Minimalist Category Squircle (No Triple Box) */}
         <Flex
-          w={{ base: '52px', sm: '66px', md: '76px' }}
-          h={{ base: '52px', sm: '66px', md: '76px' }}
+          w={{ base: '58px', sm: '68px', md: '74px' }}
+          h={{ base: '58px', sm: '68px', md: '74px' }}
           mx="auto"
           rounded="2xl"
           overflow="hidden"
           bg={hasImage ? imageBg : undefined}
           bgGradient={hasImage ? undefined : fallbackBg}
-          border="1.5px solid"
+          border="1px solid"
           borderColor={boxBorderColor}
           position="relative"
           mb={1.5}
           align="center"
           justify="center"
-          boxShadow="xs"
-          transition="all 0.25s ease"
+          transition="all 0.2s ease"
           _groupHover={{
             borderColor: 'var(--color-primary)',
-            transform: 'scale(1.05)',
-            boxShadow: '0 8px 18px -4px rgba(37, 99, 235, 0.22)',
+            transform: 'scale(1.03)',
+            boxShadow: '0 6px 14px -4px rgba(91, 33, 182, 0.22)',
           }}
         >
           {hasImage ? (
@@ -160,7 +171,7 @@ const CategoryCardItem = memo(
               loading="lazy"
               decoding="async"
               transition="transform 0.35s ease"
-              _groupHover={{ transform: 'scale(1.1)' }}
+              _groupHover={{ transform: 'scale(1.08)' }}
               onError={() => setImgError(true)}
             />
           ) : (
@@ -188,23 +199,20 @@ const CategoryCardItem = memo(
           )}
         </Flex>
 
-        {/* Category Name (locked 2-line height for uniform alignment) */}
-        <Box minW={0} w="full" px={0.5} h={{ base: '27px', md: '34px' }} overflow="hidden">
-          <Text
-            fontSize={{ base: '10px', sm: '11px', md: '12px' }}
-            fontWeight="700"
-            color={titleColor}
-            noOfLines={2}
-            lineHeight="1.25"
-            textAlign="center"
-            wordBreak="normal"
-            overflowWrap="normal"
-            _groupHover={{ color: 'var(--color-primary-text)' }}
-            transition="color 0.15s ease"
-          >
-            {category.name}
-          </Text>
-        </Box>
+        {/* Crisp Single-Line Label (Zero wrapping, zero truncation clutter) */}
+        <Text
+          w="full"
+          fontSize={{ base: '11px', sm: '11.5px', md: '12px' }}
+          fontWeight="600"
+          color={titleColor}
+          noOfLines={1}
+          lineHeight="1.3"
+          textAlign="center"
+          _groupHover={{ color: 'var(--color-primary-text)' }}
+          transition="color 0.15s ease"
+        >
+          {shortLabel}
+        </Text>
       </MotionBox>
     );
   }
@@ -295,24 +303,24 @@ const CategorySection = observer(() => {
           </HStack>
         </Flex>
 
-        <Flex gap={{ base: 2.5, sm: 3.5, md: 4 }} overflow="hidden" py={1}>
+        <Flex gap={{ base: 1.5, sm: 2.5, md: 3 }} overflow="hidden" py={2}>
           {[...Array(12)].map((_, i) => (
             <VStack
               key={i}
-              w={{ base: '78px', sm: '92px', md: '104px' }}
+              w={{ base: '72px', sm: '84px', md: '94px' }}
               flexShrink={0}
-              spacing={2}
+              spacing={1.5}
             >
               <Skeleton
-                w={{ base: '64px', sm: '76px', md: '88px' }}
-                h={{ base: '64px', sm: '76px', md: '88px' }}
-                borderRadius="full"
+                w={{ base: '58px', sm: '68px', md: '74px' }}
+                h={{ base: '58px', sm: '68px', md: '74px' }}
+                borderRadius="2xl"
                 startColor={skeletonStart}
                 endColor={skeletonEnd}
               />
               <Skeleton
                 h="11px"
-                w="75%"
+                w="70%"
                 rounded="sm"
                 startColor={skeletonStart}
                 endColor={skeletonEnd}
@@ -330,7 +338,8 @@ const CategorySection = observer(() => {
     <Box
       as="section"
       bg={sectionBg}
-      py={{ base: 2.5, md: 4 }}
+      pt={{ base: 2.5, md: 4 }}
+      pb={{ base: 2, md: 2.5 }}
     >
       {/* Compact Section Header */}
       <SectionHeader
@@ -354,10 +363,10 @@ const CategorySection = observer(() => {
         <Flex
           ref={scrollRef}
           align="flex-start"
-          gap={{ base: 1.5, sm: 3, md: 3.5 }}
+          gap={{ base: 1.5, sm: 2.5, md: 3 }}
           overflowX="auto"
-          py={1}
-          px={0}
+          py={2}
+          px={0.5}
           sx={{
             scrollSnapType: 'x mandatory',
             '& > *': { scrollSnapAlign: 'start' },
