@@ -17,6 +17,8 @@ interface FooterBottomRowProps {
   onScrollToTop: () => void;
 }
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export const FooterBottomRow: React.FC<FooterBottomRowProps> = ({
   onScrollToTop,
 }) => {
@@ -36,7 +38,7 @@ export const FooterBottomRow: React.FC<FooterBottomRowProps> = ({
       textAlign={{ base: "center", md: "left" }}
     >
       <Text fontSize="11px" color={mutedText}>
-        &copy; {new Date().getFullYear()}{" "}
+        &copy; {CURRENT_YEAR}{" "}
         <Text as="span" color={headingColor} fontWeight="700">
           {footerData.companyInfo.name}
         </Text>

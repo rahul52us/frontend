@@ -93,7 +93,7 @@ const ProductBanner = observer(() => {
         }),
       };
 
-      const response = await shopStore.getAllProducts(payload, true);
+      const response = await shopStore.getAllProducts(payload);
       if (currentFetchId !== fetchIdRef.current) return;
 
       let productList: any[] = [];

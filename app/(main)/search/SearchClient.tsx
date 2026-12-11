@@ -14,23 +14,15 @@ import {
   Icon,
   Select,
   SimpleGrid,
-  Tag,
-  TagCloseButton,
-  TagLabel,
   Text,
-  useColorModeValue,
   useDisclosure,
-  VStack,
-  Wrap,
 } from "@chakra-ui/react";
-import { AnimatePresence, motion } from "framer-motion";
 import { observer } from "mobx-react-lite";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FiCheck,
   FiChevronRight,
-  FiFilter,
   FiHome,
   FiRefreshCcw,
   FiSliders,
@@ -48,31 +40,8 @@ import {
 } from "./components/AdvancedFilterPanel";
 import { SearchEmptyState } from "./components/SearchEmptyState";
 
-const MotionBox = motion(Box);
 const PRODUCT_LIMIT = 12;
-
-const pageMotionVariants = {
-  hidden: { opacity: 0, y: 14 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.28,
-      ease: [0.16, 1, 0.3, 1],
-      staggerChildren: 0.04,
-    },
-  },
-};
-
-const cardMotionVariants = {
-  hidden: { opacity: 0, y: 12, scale: 0.98 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.25, ease: "easeOut" },
-  },
-};
+const INR_FORMATTER = new Intl.NumberFormat("en-IN");
 
 const normalizeValues = (value: any): string[] =>
   Array.isArray(value) ? value : [];
@@ -105,6 +74,8 @@ export const SearchClient = observer(() => {
   ).trim();
 
   const previousSearchTermRef = useRef(searchTerm);
+  const hasFetchedInitiallyRef = useRef(false);
+  const fetchIdRef = useRef(0);
 
   // Sync store query with URL query
   useEffect(() => {
@@ -113,18 +84,19 @@ export const SearchClient = observer(() => {
     }
   }, [layout, urlSearchTerm]);
 
-  // Hoisted theme tokens
-  const pageBg = useColorModeValue("var(--color-bg, #F8FAFC)", "var(--color-bg, #070B14)");
-  const surfaceBg = useColorModeValue("var(--color-surface, #FFFFFF)", "var(--color-surface, #0B1120)");
-  const borderColor = useColorModeValue("var(--color-border, #E2E8F0)", "var(--color-border, rgba(255, 255, 255, 0.1))");
-  const titleColor = useColorModeValue("var(--color-text, #0F172A)", "var(--color-text, #F8FAFC)");
-  const mutedText = useColorModeValue("var(--color-text-muted, #64748B)", "var(--color-text-muted, #94A3B8)");
+  // Direct CSS var tokens (zero redundant hook subscriptions for identical variables)
+  const pageBg = "var(--color-bg, #F8FAFC)";
+  const surfaceBg = "var(--color-surface, #FFFFFF)";
+  const borderColor = "var(--color-border, #E2E8F0)";
+  const titleColor = "var(--color-text, #0F172A)";
+  const mutedText = "var(--color-text-muted, #64748B)";
 
   const advancedFilterCount = getAdvancedFilterCount(advancedFilters);
 
-  // Core product fetch logic
+  // Core product fetch logic with race guard
   const fetchProducts = useCallback(
     async (page = 1) => {
+      const currentFetchId = ++fetchIdRef.current;
       try {
         setLoading(true);
         const res = await shopStore.getAllProducts({
@@ -135,6 +107,8 @@ export const SearchClient = observer(() => {
           sort: sortBy !== "relevance" ? sortBy : undefined,
           includeFacets: true,
         });
+
+        if (currentFetchId !== fetchIdRef.current) return;
 
         const payload = res?.data || {};
         let fetchedProducts = payload.products || [];
@@ -160,20 +134,29 @@ export const SearchClient = observer(() => {
         setTotalPages(payload.totalPages || 1);
         setCurrentPage(payload.currentPage || page);
       } catch {
+        if (currentFetchId !== fetchIdRef.current) return;
         setProducts([]);
         setFacets([]);
         setTotalProducts(0);
         setTotalPages(1);
         setCurrentPage(1);
       } finally {
-        setLoading(false);
+        if (currentFetchId === fetchIdRef.current) {
+          setLoading(false);
+        }
       }
     },
     [advancedFilters, searchTerm, shopStore, sortBy]
   );
 
-  // Fetch when search query, filters, or sort change
+  // Fetch immediately on initial landing (0ms); debounce subsequent filter/search updates
   useEffect(() => {
+    if (!hasFetchedInitiallyRef.current) {
+      hasFetchedInitiallyRef.current = true;
+      fetchProducts(1);
+      return;
+    }
+
     const timer = window.setTimeout(() => {
       fetchProducts(1);
     }, 250);
@@ -338,11 +321,11 @@ export const SearchClient = observer(() => {
     ) {
       const minLabel =
         advancedFilters.price?.min !== undefined
-          ? `₹${Math.round(Number(advancedFilters.price.min)).toLocaleString("en-IN")}`
+          ? `₹${INR_FORMATTER.format(Math.round(Number(advancedFilters.price.min)))}`
           : "₹0";
       const maxLabel =
         advancedFilters.price?.max !== undefined
-          ? `₹${Math.round(Number(advancedFilters.price.max)).toLocaleString("en-IN")}`
+          ? `₹${INR_FORMATTER.format(Math.round(Number(advancedFilters.price.max)))}`
           : "Any";
       chips.push({
         key: "price-filter",
@@ -522,24 +505,17 @@ export const SearchClient = observer(() => {
                 ))}
               </SimpleGrid>
             ) : products.length > 0 ? (
-              <MotionBox
-                variants={pageMotionVariants}
-                initial="hidden"
-                animate="visible"
-              >
+              <Box>
                 <SimpleGrid
                   columns={{ base: 2, sm: 2, md: 3, xl: 4 }}
                   spacing={{ base: 2.5, sm: 3.5, md: 5 }}
                 >
                   {products.map((product, idx) => (
-                    <MotionBox
+                    <ProductCard
                       key={`${product._id || product.productId}-${idx}`}
-                      variants={cardMotionVariants}
-                      whileHover={{ y: -4 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <ProductCard product={product} />
-                    </MotionBox>
+                      product={product}
+                      i={idx}
+                    />
                   ))}
                 </SimpleGrid>
 
@@ -564,7 +540,7 @@ export const SearchClient = observer(() => {
                     </Box>
                   </Flex>
                 )}
-              </MotionBox>
+              </Box>
             ) : (
               /* Empty Search Results State */
               <SearchEmptyState

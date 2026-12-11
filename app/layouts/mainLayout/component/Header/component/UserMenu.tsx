@@ -16,13 +16,14 @@ import {
   SimpleGrid,
   Text,
   Tooltip,
-  useColorModeValue,
+  useColorMode,
   useDisclosure,
 } from "@chakra-ui/react";
 import { keyframes } from "@emotion/react";
 import { observer } from "mobx-react-lite";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { memo, useCallback, useState } from "react";
 import { FaCheck } from "react-icons/fa";
 import {
   FiGrid,
@@ -33,10 +34,17 @@ import {
   FiShoppingCart,
   FiUser,
 } from "react-icons/fi";
-import CartDrawer from "../../../../../component/Cart/component/CartDrawer/CartDrawer";
-import WishlistDrawer from "../../../../../component/Wishlist/component/WishlistDrawer/WishlistDrawer";
 import stores from "../../../../../store/stores";
 import { ThemeModeSwitcher } from "../../../../../theme/ThemeModeSwitcher";
+
+const CartDrawer = dynamic(
+  () => import("../../../../../component/Cart/component/CartDrawer/CartDrawer"),
+  { ssr: false }
+);
+const WishlistDrawer = dynamic(
+  () => import("../../../../../component/Wishlist/component/WishlistDrawer/WishlistDrawer"),
+  { ssr: false }
+);
 
 // Entrance animations (CSS, so they always run on mount)
 const slideIn = keyframes`
@@ -73,17 +81,15 @@ type RowProps = {
   danger?: boolean;
 };
 
-const MenuRow = ({ label, icon, color, onClick, index, danger }: RowProps) => {
-  const hoverBg = useColorModeValue(
-    danger ? "red.50" : "gray.100",
-    danger ? "rgba(239,68,68,0.16)" : "var(--color-surface-hover)"
-  );
-  const tileBg = useColorModeValue(`${color}.50`, `${color}.900`);
-  const iconColor = useColorModeValue(`${color}.500`, `${color}.300`);
-  const textColor = useColorModeValue(
-    danger ? "red.500" : "gray.700",
-    danger ? "red.300" : "var(--color-text)"
-  );
+const MenuRow = memo(({ label, icon, color, onClick, index, danger, isDark }: RowProps & { isDark: boolean }) => {
+  const hoverBg = danger
+    ? isDark ? "rgba(239,68,68,0.16)" : "red.50"
+    : isDark ? "var(--color-surface-hover)" : "gray.100";
+  const tileBg = isDark ? `${color}.900` : `${color}.50`;
+  const iconColor = isDark ? `${color}.300` : `${color}.500`;
+  const textColor = danger
+    ? isDark ? "red.300" : "red.500"
+    : isDark ? "var(--color-text)" : "gray.700";
 
   return (
     <MenuItem
@@ -116,13 +122,14 @@ const MenuRow = ({ label, icon, color, onClick, index, danger }: RowProps) => {
       </Flex>
     </MenuItem>
   );
-};
+});
+MenuRow.displayName = "MenuRow";
 
-const QuickTile = ({ label, icon, color, onClick, index }: Omit<RowProps, "danger">) => {
-  const border = useColorModeValue("gray.200", "var(--color-border)");
-  const bg = useColorModeValue(`${color}.50`, `${color}.900`);
-  const iconColor = useColorModeValue(`${color}.500`, `${color}.300`);
-  const textColor = useColorModeValue("gray.700", "var(--color-text)");
+const QuickTile = memo(({ label, icon, color, onClick, index, isDark }: Omit<RowProps, "danger"> & { isDark: boolean }) => {
+  const border = isDark ? "var(--color-border)" : "gray.200";
+  const bg = isDark ? `${color}.900` : `${color}.50`;
+  const iconColor = isDark ? `${color}.300` : `${color}.500`;
+  const textColor = isDark ? "var(--color-text)" : "gray.700";
 
   return (
     <MenuItem
@@ -148,26 +155,25 @@ const QuickTile = ({ label, icon, color, onClick, index }: Omit<RowProps, "dange
       </Flex>
     </MenuItem>
   );
-};
+});
+QuickTile.displayName = "QuickTile";
 
 const UserMenu = observer(() => {
   const router = useRouter();
   const { user, logout } = stores.auth;
   const { setThemeConfig } = stores.themeStore;
-  const [activePrimaryColor, setActivePrimaryColor] = useState<string>("#094a82");
-
-  useEffect(() => {
+  const [activePrimaryColor, setActivePrimaryColor] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      const stored =
+      return (
         localStorage.getItem("vendor_primary_theme_color") ||
-        localStorage.getItem("business_primary_theme_color");
-      if (stored) {
-        setActivePrimaryColor(stored);
-      }
+        localStorage.getItem("business_primary_theme_color") ||
+        "#094a82"
+      );
     }
-  }, []);
+    return "#094a82";
+  });
 
-  const handleSelectThemeColor = (colorHex: string) => {
+  const handleSelectThemeColor = useCallback((colorHex: string) => {
     setActivePrimaryColor(colorHex);
     if (typeof window !== "undefined") {
       localStorage.setItem("vendor_primary_theme_color", colorHex);
@@ -177,7 +183,7 @@ const UserMenu = observer(() => {
     }
     setThemeConfig("colors.custom.light.primary", colorHex);
     setThemeConfig("colors.custom.dark.primary", colorHex);
-  };
+  }, [setThemeConfig]);
   const {
     isOpen: isWishlistOpen,
     onOpen: onWishlistOpen,
@@ -189,10 +195,10 @@ const UserMenu = observer(() => {
     onClose: onCartClose,
   } = useDisclosure();
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     logout();
     router.push("/");
-  };
+  }, [logout, router]);
 
   const isSuperAdmin =
     user?.type === "superAdmin" ||
@@ -201,21 +207,21 @@ const UserMenu = observer(() => {
   const isSeller = user?.type === "seller";
   const roleLabel = isSuperAdmin ? "Admin" : isSeller ? "Seller" : null;
 
-  // Theme tokens
-  const bg = useColorModeValue("rgba(255,255,255,0.96)", "var(--color-surface)");
-  const border = useColorModeValue("gray.200", "var(--color-border)");
-  const text = useColorModeValue("gray.800", "var(--color-text)");
-  const muted = useColorModeValue("gray.500", "var(--color-text-muted)");
-  const headerBg = useColorModeValue(
-    "linear-gradient(135deg, rgba(59,130,246,0.10), rgba(139,92,246,0.10))",
-    "linear-gradient(135deg, rgba(59,130,246,0.18), rgba(139,92,246,0.18))"
-  );
-  const ringColor = useColorModeValue("white", "var(--color-surface)");
-  const shadow = useColorModeValue(
-    "0 18px 40px rgba(15,23,42,0.18)",
-    "0 18px 40px rgba(0,0,0,0.55)"
-  );
-  const tileBg = useColorModeValue("gray.50", "whiteAlpha.100");
+  // Single ColorMode subscription across menu & rows
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === "dark";
+  const bg = isDark ? "var(--color-surface)" : "rgba(255,255,255,0.96)";
+  const border = isDark ? "var(--color-border)" : "gray.200";
+  const text = isDark ? "var(--color-text)" : "gray.800";
+  const muted = isDark ? "var(--color-text-muted)" : "gray.500";
+  const headerBg = isDark
+    ? "linear-gradient(135deg, rgba(59,130,246,0.18), rgba(139,92,246,0.18))"
+    : "linear-gradient(135deg, rgba(59,130,246,0.10), rgba(139,92,246,0.10))";
+  const ringColor = isDark ? "var(--color-surface)" : "white";
+  const shadow = isDark
+    ? "0 18px 40px rgba(0,0,0,0.55)"
+    : "0 18px 40px rgba(15,23,42,0.18)";
+  const tileBg = isDark ? "whiteAlpha.100" : "gray.50";
 
   // Running index so the stagger order matches what is rendered
   let i = 0;
@@ -223,7 +229,7 @@ const UserMenu = observer(() => {
 
   return (
     <>
-      <Menu placement="bottom-end" gutter={8}>
+      <Menu placement="bottom-end" gutter={8} isLazy>
         <MenuButton
           as={Button}
           variant="unstyled"
@@ -311,6 +317,7 @@ const UserMenu = observer(() => {
                   icon={FiShoppingCart}
                   color="blue"
                   onClick={onCartOpen}
+                  isDark={isDark}
                 />
                 <QuickTile
                   index={next()}
@@ -318,6 +325,7 @@ const UserMenu = observer(() => {
                   icon={FiHeart}
                   color="red"
                   onClick={onWishlistOpen}
+                  isDark={isDark}
                 />
               </Flex>
             )}
@@ -331,6 +339,7 @@ const UserMenu = observer(() => {
                   icon={FiUser}
                   color="teal"
                   onClick={() => router.push("/account?tab=details")}
+                  isDark={isDark}
                 />
                 <MenuRow
                   index={next()}
@@ -338,6 +347,7 @@ const UserMenu = observer(() => {
                   icon={FiShoppingBag}
                   color="purple"
                   onClick={() => router.push("/account?tab=orders")}
+                  isDark={isDark}
                 />
                 <MenuRow
                   index={next()}
@@ -345,6 +355,7 @@ const UserMenu = observer(() => {
                   icon={FiMapPin}
                   color="green"
                   onClick={() => router.push("/account?tab=addresses")}
+                  isDark={isDark}
                 />
               </>
             )}
@@ -358,6 +369,7 @@ const UserMenu = observer(() => {
                   icon={FiGrid}
                   color="orange"
                   onClick={() => router.push("/dashboard/super-admin/index")}
+                  isDark={isDark}
                 />
                 <MenuRow
                   index={next()}
@@ -365,6 +377,7 @@ const UserMenu = observer(() => {
                   icon={FiUser}
                   color="teal"
                   onClick={() => router.push("/account?tab=details")}
+                  isDark={isDark}
                 />
               </>
             ) : isSeller ? (
@@ -375,6 +388,7 @@ const UserMenu = observer(() => {
                   icon={FiGrid}
                   color="orange"
                   onClick={() => router.push("/dashboard")}
+                  isDark={isDark}
                 />
                 <MenuRow
                   index={next()}
@@ -382,6 +396,7 @@ const UserMenu = observer(() => {
                   icon={FiUser}
                   color="teal"
                   onClick={() => router.push("/account?tab=details")}
+                  isDark={isDark}
                 />
               </>
             ) : (
@@ -392,6 +407,7 @@ const UserMenu = observer(() => {
                   icon={FiGrid}
                   color="blue"
                   onClick={() => router.push("/dashboard")}
+                  isDark={isDark}
                 />
                 <MenuRow
                   index={next()}
@@ -399,6 +415,7 @@ const UserMenu = observer(() => {
                   icon={FiUser}
                   color="teal"
                   onClick={() => router.push("/account?tab=details")}
+                  isDark={isDark}
                 />
                 <MenuRow
                   index={next()}
@@ -406,6 +423,7 @@ const UserMenu = observer(() => {
                   icon={FiShoppingBag}
                   color="green"
                   onClick={() => router.push("/become-seller")}
+                  isDark={isDark}
                 />
               </>
             )}
@@ -485,6 +503,7 @@ const UserMenu = observer(() => {
               color="red"
               danger
               onClick={handleLogout}
+              isDark={isDark}
             />
           </Box>
         </MenuList>

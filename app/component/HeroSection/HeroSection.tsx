@@ -15,7 +15,6 @@ import {
   useColorModeValue,
   VStack,
 } from "@chakra-ui/react";
-import { AnimatePresence, motion } from "framer-motion";
 import { keyframes } from "@emotion/react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState, memo } from "react";
@@ -32,9 +31,6 @@ import {
   FiTruck,
   FiZap,
 } from "react-icons/fi";
-
-const MotionBox = motion(Box);
-const MotionVStack = motion(VStack);
 
 const SLIDE_DURATION = 5500; // ms
 
@@ -109,16 +105,26 @@ const trustFeatures = [
   { icon: FiShield, title: "Safe Payments & COD", desc: "Pay via UPI, Cards or Cash" },
 ];
 
-// Staggered text entrance
-const textContainer = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.09, delayChildren: 0.2 } },
-};
-const textItem = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
-};
-
+const heroFadeUp = keyframes`
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
+const heroSlideFade = keyframes`
+  from { opacity: 0; transform: scale(1.025); }
+  to { opacity: 1; transform: scale(1); }
+`;
+const heroKenBurns = keyframes`
+  from { transform: scale(1.14); }
+  to { transform: scale(1); }
+`;
+const heroCardTiltIn = keyframes`
+  from { opacity: 0; transform: translateX(40px) rotate(9deg); }
+  to { opacity: 1; transform: translateX(0) rotate(4deg); }
+`;
+const heroCirclePopIn = keyframes`
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
+`;
 const fillProgress = keyframes`
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
@@ -202,11 +208,7 @@ GlassChip.displayName = "GlassChip";
 
 // One slide: gradient + orbs + text + layout-specific visual
 const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNavigate: (_link: string) => void }) => {
-  const kenBurns = {
-    initial: { scale: 1.18 },
-    animate: { scale: 1 },
-    transition: { duration: SLIDE_DURATION / 1000 + 1.5, ease: "easeOut" },
-  };
+  const kenBurnsAnim = `${heroKenBurns} ${SLIDE_DURATION + 1500}ms ease-out forwards`;
 
   const renderVisual = () => {
     if (slide.layout === "diagonal") {
@@ -224,7 +226,7 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
             md: "polygon(15% 0, 100% 0, 100% 100%, 0% 100%)",
           }}
         >
-          <MotionBox w="full" h="full" {...kenBurns}>
+          <Box w="full" h="full" animation={kenBurnsAnim} willChange="transform">
             <Image
               src={slide.image}
               alt={slide.title}
@@ -234,7 +236,7 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
               loading="eager"
               decoding="async"
             />
-          </MotionBox>
+          </Box>
           <Box
             position="absolute"
             inset="0"
@@ -258,10 +260,8 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
           zIndex={1}
           pr={{ base: 2, md: 8 }}
         >
-          <MotionBox
-            initial={{ opacity: 0, x: 60, rotate: 9 }}
-            animate={{ opacity: 1, x: 0, rotate: 4 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+          <Box
+            animation={`${heroCardTiltIn} 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both`}
             w={{ base: "92%", md: "78%" }}
             h={{ base: "72%", md: "80%" }}
             rounded="2xl"
@@ -270,18 +270,18 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
             borderColor="whiteAlpha.700"
             boxShadow="0 20px 45px rgba(0,0,0,0.35)"
           >
-            <MotionBox w="full" h="full" {...kenBurns}>
+            <Box w="full" h="full" animation={kenBurnsAnim} willChange="transform">
               <Image
                 src={slide.image}
                 alt={slide.title}
                 w="full"
                 h="full"
                 objectFit="cover"
-                loading={slide.id === 1 ? "eager" : "lazy"}
+                loading="eager"
                 decoding="async"
               />
-            </MotionBox>
-          </MotionBox>
+            </Box>
+          </Box>
           {/* Back card for depth */}
           <Box
             position="absolute"
@@ -318,10 +318,8 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
             border="2px dashed"
             borderColor="whiteAlpha.500"
           />
-          <MotionBox
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+          <Box
+            animation={`${heroCirclePopIn} 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both`}
             w="full"
             h="full"
             rounded="full"
@@ -330,33 +328,30 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
             borderColor="whiteAlpha.600"
             boxShadow="0 20px 45px rgba(0,0,0,0.35)"
           >
-            <MotionBox w="full" h="full" {...kenBurns}>
+            <Box w="full" h="full" animation={kenBurnsAnim} willChange="transform">
               <Image
                 src={slide.image}
                 alt={slide.title}
                 w="full"
                 h="full"
                 objectFit="cover"
-                loading={slide.id === 1 ? "eager" : "lazy"}
+                loading="eager"
                 decoding="async"
               />
-            </MotionBox>
-          </MotionBox>
+            </Box>
+          </Box>
         </Box>
       </Flex>
     );
   };
 
   return (
-    <MotionBox
-      initial={{ opacity: 0, scale: 1.04 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+    <Box
       position="absolute"
       inset="0"
       bgGradient={slide.bgGradient}
       overflow="hidden"
+      animation={`${heroSlideFade} 0.55s cubic-bezier(0.22, 1, 0.36, 1)`}
     >
       {/* Dot pattern */}
       <Box
@@ -397,17 +392,14 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
         position="relative"
       >
         {/* Text */}
-        <MotionVStack
-          variants={textContainer}
-          initial="hidden"
-          animate="show"
+        <VStack
           align="flex-start"
           spacing={{ base: 2, sm: 3, md: 4 }}
           maxW={{ base: "62%", sm: "58%", md: "52%", lg: "50%" }}
           zIndex={2}
           color="white"
         >
-          <MotionBox variants={textItem}>
+          <Box animation={`${heroFadeUp} 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both`}>
             <Badge
               display="inline-flex"
               alignItems="center"
@@ -427,9 +419,9 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
               <Icon as={slide.icon} boxSize={3} />
               {slide.badge}
             </Badge>
-          </MotionBox>
+          </Box>
 
-          <MotionBox variants={textItem}>
+          <Box animation={`${heroFadeUp} 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.13s both`}>
             <Heading
               as="h1"
               fontSize={{ base: "19px", sm: "24px", md: "32px", lg: "40px" }}
@@ -440,9 +432,9 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
             >
               {slide.title}
             </Heading>
-          </MotionBox>
+          </Box>
 
-          <MotionBox variants={textItem}>
+          <Box animation={`${heroFadeUp} 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both`}>
             <Text
               fontSize={{ base: "11px", sm: "xs", md: "sm" }}
               color="whiteAlpha.900"
@@ -451,9 +443,9 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
             >
               {slide.subtitle}
             </Text>
-          </MotionBox>
+          </Box>
 
-          <MotionBox variants={textItem}>
+          <Box animation={`${heroFadeUp} 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.27s both`}>
             <HStack spacing={{ base: 2, md: 3 }} pt={{ base: 0.5, md: 1 }}>
               <Button
                 size={{ base: "xs", sm: "sm", md: "md" }}
@@ -491,9 +483,9 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
                 {slide.secondaryCtaText}
               </Button>
             </HStack>
-          </MotionBox>
+          </Box>
 
-          <MotionBox variants={textItem} display={{ base: "none", md: "block" }}>
+          <Box animation={`${heroFadeUp} 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both`} display={{ base: "none", md: "block" }}>
             <HStack spacing={4} pt={1} fontSize="xs" color="whiteAlpha.900">
               <HStack spacing={1}>
                 <Icon as={FiTruck} boxSize={3.5} />
@@ -510,8 +502,8 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
                 <Text fontWeight="600">Verified Sellers</Text>
               </HStack>
             </HStack>
-          </MotionBox>
-        </MotionVStack>
+          </Box>
+        </VStack>
 
         {/* Visual */}
         {renderVisual()}
@@ -535,7 +527,7 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
           </HStack>
         </GlassChip>
       </Flex>
-    </MotionBox>
+    </Box>
   );
 });
 Slide.displayName = "Slide";
@@ -574,13 +566,24 @@ const HeroSection = () => {
   );
 
   const activeSlide = heroSlides[currentSlide];
+  const touchStartXRef = useRef<number | null>(null);
 
-  // Swipe support for mobile
-  const handleDragEnd = useCallback(
-    (_: any, info: any) => {
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+    setIsPaused(true);
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
       setIsPaused(false);
-      if (info.offset.x < -60 || info.velocity.x < -400) nextSlide();
-      else if (info.offset.x > 60 || info.velocity.x > 400) prevSlide();
+      const startX = touchStartXRef.current;
+      touchStartXRef.current = null;
+      if (startX === null) return;
+      const endX = e.changedTouches[0]?.clientX;
+      if (typeof endX !== "number") return;
+      const deltaX = endX - startX;
+      if (deltaX < -45) nextSlide();
+      else if (deltaX > 45) prevSlide();
     },
     [nextSlide, prevSlide]
   );
@@ -591,31 +594,24 @@ const HeroSection = () => {
   return (
     <Box bg="transparent" py={{ base: 4, md: 6 }}>
       {/* HERO BANNER */}
-      <MotionBox
+      <Box
         position="relative"
         rounded="2xl"
         overflow="hidden"
         h={{ base: "185px", sm: "245px", md: "300px", lg: "320px" }}
         boxShadow="0 10px 30px rgba(0,0,0,0.12)"
         bg="gray.900"
-        drag="x"
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.12}
-        dragDirectionLock
         style={{ touchAction: "pan-y" }}
-        onDragStart={handlePause}
-        onDragEnd={handleDragEnd}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         onMouseEnter={handlePause}
         onMouseLeave={handleResume}
       >
-        {/* Crossfade: old and new slide overlap, so there's no blank flash */}
-        <AnimatePresence initial={false}>
-          <Slide
-            key={activeSlide.id}
-            slide={activeSlide}
-            onNavigate={handleNavigate}
-          />
-        </AnimatePresence>
+        <Slide
+          key={activeSlide.id}
+          slide={activeSlide}
+          onNavigate={handleNavigate}
+        />
 
         {/* Prev / Next */}
         <IconButton
@@ -677,7 +673,7 @@ const HeroSection = () => {
             />
           ))}
         </HStack>
-      </MotionBox>
+      </Box>
 
       {/* SELLER RIBBON (Desktop only to keep mobile shopping uncluttered) */}
       <Flex

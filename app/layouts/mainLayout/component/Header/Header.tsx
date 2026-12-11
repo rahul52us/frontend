@@ -10,7 +10,7 @@ import {
 import { observer } from "mobx-react-lite";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useRegisterOverlay from "../../../../hooks/useRegisterOverlay";
 import stores from "../../../../store/stores";
 
@@ -20,10 +20,14 @@ import DesktopSubNav from "./component/DesktopSubNav";
 import HeaderActions from "./component/HeaderActions";
 import HeaderBrand from "./component/HeaderBrand";
 import HeaderModals from "./component/HeaderModals";
-import MobileNavDrawer from "./component/MobileNavDrawer";
 import SearchInput from "./element/SearchInput";
 
-// Drawers lazy-loaded on demand
+// Drawers & mobile nav drawer lazy-loaded on demand
+const MobileNavDrawer = dynamic(
+  () => import("./component/MobileNavDrawer"),
+  { ssr: false }
+);
+
 const CartDrawer = dynamic(
   () => import("../../../../component/Cart/component/CartDrawer/CartDrawer"),
   { ssr: false }
@@ -43,21 +47,35 @@ export const Header = observer(() => {
 
   const [isMounted, setIsMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileNavMounted, setMobileNavMounted] = useState(false);
   const [cartBounce, setCartBounce] = useState(false);
   const prevTotalItems = useRef(cartStore.totalItems);
+  const isScrolledRef = useRef(false);
 
   // Mount effect
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  // Passive scroll listener for sticky elevation
+  // Threshold-guarded passive scroll listener with rAF
   useEffect(() => {
+    let rafId = 0;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 12);
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        const next = window.scrollY > 12;
+        if (next !== isScrolledRef.current) {
+          isScrolledRef.current = next;
+          setIsScrolled(next);
+        }
+      });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Micro-interaction bounce on cart count change
@@ -91,11 +109,16 @@ export const Header = observer(() => {
 
   const isAuthenticated = isMounted && Boolean(user);
 
-  const handleLogout = () => {
+  const handleMobileMenuOpen = useCallback(() => {
+    setMobileNavMounted(true);
+    onMobileNavOpen();
+  }, [onMobileNavOpen]);
+
+  const handleLogout = useCallback(() => {
     logout();
     router.push("/");
     onMobileNavClose();
-  };
+  }, [logout, onMobileNavClose, router]);
 
   // Auto-detect current location for guest users (or restore from localStorage)
   useEffect(() => {
@@ -254,7 +277,7 @@ export const Header = observer(() => {
             cartBounce={cartBounce}
             onCartOpen={cartStore.openCart}
             onWishlistOpen={onWishlistOpen}
-            onMobileMenuOpen={onMobileNavOpen}
+            onMobileMenuOpen={handleMobileMenuOpen}
           />
         </Flex>
 
@@ -269,18 +292,20 @@ export const Header = observer(() => {
       {/* Desktop Sub Navigation Bar */}
       <DesktopSubNav />
 
-      {/* Mobile Slide-in Drawer */}
-      <MobileNavDrawer
-        isOpen={isMobileNavOpen}
-        onClose={onMobileNavClose}
-        isAuthenticated={isAuthenticated}
-        user={user}
-        userAvatar={userAvatar}
-        cartTotalItems={isMounted ? cartStore.totalItems : 0}
-        onCartOpen={cartStore.openCart}
-        onWishlistOpen={onWishlistOpen}
-        onLogout={handleLogout}
-      />
+      {/* Mobile Slide-in Drawer (only downloads & mounts once opened) */}
+      {(mobileNavMounted || isMobileNavOpen) && (
+        <MobileNavDrawer
+          isOpen={isMobileNavOpen}
+          onClose={onMobileNavClose}
+          isAuthenticated={isAuthenticated}
+          user={user}
+          userAvatar={userAvatar}
+          cartTotalItems={isMounted ? cartStore.totalItems : 0}
+          onCartOpen={cartStore.openCart}
+          onWishlistOpen={onWishlistOpen}
+          onLogout={handleLogout}
+        />
+      )}
 
       {/* Cart Drawer */}
       {cartStore.isCartOpen && (

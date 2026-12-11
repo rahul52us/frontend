@@ -1,8 +1,10 @@
 "use client";
 import { Flex } from "@chakra-ui/react";
-import React from "react";
+import React, { memo } from "react";
 import NavItem from "../element/NavItem";
 import { navItems } from "../utils/constant";
+
+const NOOP = () => {};
 
 export interface NavItemType {
   title: string;
@@ -10,7 +12,8 @@ export interface NavItemType {
   children?: { title: string; link: string }[];
 }
 
-const NavItemsLayout: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
+const NavItemsLayout: React.FC<{ onClose?: () => void }> = memo(({ onClose }) => {
+  const closeHandler = onClose || NOOP;
   return (
     <Flex
       direction={{ base: "column", md: "row" }}
@@ -24,11 +27,12 @@ const NavItemsLayout: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         <NavItem
           item={item}
           key={item.title}
-          onClose={onClose || (() => {})}
+          onClose={closeHandler}
         />
       ))}
     </Flex>
   );
-};
+});
+NavItemsLayout.displayName = "NavItemsLayout";
 
 export default NavItemsLayout;

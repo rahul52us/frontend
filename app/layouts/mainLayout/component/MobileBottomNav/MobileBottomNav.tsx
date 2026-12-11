@@ -1,7 +1,7 @@
 'use client';
 
 import { Badge, Box, Flex, Icon, Text, useColorModeValue } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
+import { keyframes } from '@emotion/react';
 import { observer } from 'mobx-react-lite';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -14,8 +14,20 @@ import {
 } from 'react-icons/fi';
 import stores from '../../../../store/stores';
 
-const MotionBox = motion(Box);
-const MotionFlex = motion(Flex);
+const cartBounceKeyframes = keyframes`
+  0% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.28) rotate(-8deg); }
+  65% { transform: scale(0.92) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+`;
+
+const navItems = [
+  { label: 'Categories', icon: FiGrid, path: '/categories' },
+  { label: 'Shops', icon: FiShoppingBag, path: '/shops' },
+  { label: 'Home', icon: FiHome, path: '/', isCenter: true },
+  { label: 'Cart', icon: FiShoppingCart, path: '/cart', isCart: true },
+  { label: 'Account', icon: FiUser, path: '/account', isAccount: true },
+];
 
 const MobileBottomNav = observer(() => {
   const router = useRouter();
@@ -53,17 +65,7 @@ const MobileBottomNav = observer(() => {
   );
   const activeColor = 'var(--color-primary)';
   const inactiveColor = useColorModeValue('gray.500', 'gray.400');
-  const activePillBg = 'var(--color-primary-soft)';
   const centerRingBg = useColorModeValue('white', 'var(--color-surface)');
-
-  // Ordered with HOME in the exact center (index 2)
-  const navItems = [
-    { label: 'Categories', icon: FiGrid, path: '/categories' },
-    { label: 'Shops', icon: FiShoppingBag, path: '/shops' },
-    { label: 'Home', icon: FiHome, path: '/', isCenter: true },
-    { label: 'Cart', icon: FiShoppingCart, path: '/cart', isCart: true },
-    { label: 'Account', icon: FiUser, path: '/account', isAccount: true },
-  ];
 
   const isTabActive = (item: (typeof navItems)[0]) => {
     if (item.isCart) {
@@ -142,7 +144,7 @@ const MobileBottomNav = observer(() => {
                 _focus={{ outline: 'none' }}
               >
                 {/* Elevated Floating Circle */}
-                <MotionFlex
+                <Flex
                   mt="-20px"
                   w="48px"
                   h="48px"
@@ -152,15 +154,9 @@ const MobileBottomNav = observer(() => {
                   boxShadow="0 -3px 12px rgba(6, 95, 104, 0.16)"
                   align="center"
                   justify="center"
-                  whileTap={{ scale: 0.9 }}
-                  animate={{
-                    y: isActive ? -2 : 0,
-                  }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 400,
-                    damping: 22,
-                  }}
+                  transform={isActive ? 'translateY(-2px)' : 'translateY(0)'}
+                  _active={{ transform: 'scale(0.9)' }}
+                  transition="transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)"
                 >
                   <Flex
                     w="full"
@@ -183,7 +179,7 @@ const MobileBottomNav = observer(() => {
                   >
                     <Icon as={item.icon} boxSize="20px" strokeWidth={2.3} />
                   </Flex>
-                </MotionFlex>
+                </Flex>
 
                 <Text
                   fontSize="10px"
@@ -201,7 +197,7 @@ const MobileBottomNav = observer(() => {
 
           // ─── SIDE TABS (Categories, Shops, Cart, Account) ───────────────
           return (
-            <MotionFlex
+            <Flex
               key={item.label}
               flex="1"
               h="50px"
@@ -212,41 +208,18 @@ const MobileBottomNav = observer(() => {
               cursor="pointer"
               borderRadius="xl"
               onClick={() => handleNavClick(item)}
-              whileTap={{ scale: 0.92 }}
+              _active={{ transform: 'scale(0.92)' }}
+              transition="transform 0.15s ease"
               role="button"
               aria-label={item.label}
             >
-              {/* Shared Sliding Background Pill for Active Side Tab */}
-              {/* {isActive && (
-                <MotionBox
-                  layoutId="mobileNavActivePill"
-                  position="absolute"
-                  inset={0}
-                  bg={activePillBg}
-                  borderRadius="xl"
-                  zIndex={0}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 380,
-                    damping: 30,
-                  }}
-                />
-              )} */}
-
-              {/* Icon Wrapper with Cart Badge & Spring Animation */}
-              <MotionBox
+              {/* Icon Wrapper with Cart Badge & CSS Spring Animation */}
+              <Box
                 position="relative"
                 zIndex={1}
-                animate={
-                  item.isCart && cartBounce
-                    ? { scale: [1, 1.3, 0.9, 1.05, 1], rotate: [0, -8, 8, 0] }
-                    : { y: isActive ? -1.5 : 0, scale: isActive ? 1.08 : 1 }
-                }
-                transition={{
-                  type: 'spring',
-                  stiffness: 400,
-                  damping: 20,
-                }}
+                animation={item.isCart && cartBounce ? `${cartBounceKeyframes} 0.4s ease` : undefined}
+                transform={isActive ? 'translateY(-1.5px) scale(1.08)' : 'none'}
+                transition="transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)"
               >
                 <Icon
                   as={item.icon}
@@ -295,7 +268,7 @@ const MobileBottomNav = observer(() => {
                     borderColor={centerRingBg}
                   />
                 )}
-              </MotionBox>
+              </Box>
 
               {/* Tab Label */}
               <Text
@@ -311,25 +284,7 @@ const MobileBottomNav = observer(() => {
               >
                 {item.label}
               </Text>
-
-              {/* Top Active Indicator Line */}
-              {/* {isActive && (
-                <MotionBox
-                  layoutId="mobileNavActiveDot"
-                  position="absolute"
-                  top="2px"
-                  w="14px"
-                  h="2.5px"
-                  borderRadius="full"
-                  bgGradient="linear(to-r, var(--color-primary), var(--color-secondary))"
-                  transition={{
-                    type: 'spring',
-                    stiffness: 400,
-                    damping: 28,
-                  }}
-                />
-              )} */}
-            </MotionFlex>
+            </Flex>
           );
         })}
       </Flex>

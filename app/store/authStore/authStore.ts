@@ -24,6 +24,7 @@ class AuthStore {
   company: any = null
   wishlist: any[] = [];
   guestLocation: any = null;
+  private inFlightUserPromise: Promise<void> | null = null;
 
   setGuestLocation = (location: any) => {
     this.guestLocation = location;
@@ -43,11 +44,11 @@ class AuthStore {
     axios.defaults.timeout = 30000;
     axios.defaults.headers["Content-Type"] = "application/json";
 
-    // Attach token automatically for all requests
+    // Attach token automatically for all requests (fast in-memory lookup first)
     axios.interceptors.request.use(
       (config) => {
         if (typeof window !== "undefined") {
-          const token = localStorage.getItem(AUTH_TOKEN);
+          const token = this.token || localStorage.getItem(AUTH_TOKEN);
           if (token) {
             config.headers.Authorization = `Bearer ${token}`;
           }
@@ -64,9 +65,12 @@ class AuthStore {
         const isAuthChallengeEndpoint =
           requestUrl.includes("/auth/login") ||
           requestUrl.includes("/auth/admin/signup");
+        const hasSessionToken = Boolean(
+          this.token || (typeof window !== "undefined" && localStorage.getItem(AUTH_TOKEN))
+        );
 
-        if (error.response && error.response.status === 401 && !isAuthChallengeEndpoint) {
-          this.logout(); // Logout on 401 for authenticated sessions
+        if (error.response && error.response.status === 401 && !isAuthChallengeEndpoint && hasSessionToken) {
+          this.logout(); // Logout on 401 only when an authenticated session existed
         }
         return Promise.reject(error);
       }
@@ -89,6 +93,7 @@ class AuthStore {
   };
 
   changePassword = async (_sendData?: any) => {
+    void _sendData;
     return Promise.reject({
       message: "Password change is not supported for OTP-based authentication.",
     });
@@ -246,24 +251,34 @@ class AuthStore {
   };
 
 
-  // Fetch User Info
+  // Fetch User Info (deduplicated against simultaneous calls)
   fetchUser = async () => {
     if (!this.token) return;
+    if (this.inFlightUserPromise) return this.inFlightUserPromise;
 
-    try {
-      const response = await axios.post("/auth/me");
+    this.inFlightUserPromise = (async () => {
+      try {
+        const response = await axios.post("/auth/me");
 
-      this.user = response.data?.data;
-      this.company = this.user?.company
+        this.user = response.data?.data;
+        this.company = this.user?.company;
 
-      const isSuperAdmin = this.user?.type === "superAdmin" || this.user?.role === "superAdmin" || (Array.isArray(this.user?.role) && this.user.role.includes("superAdmin"));
-      if (!isSuperAdmin) {
-        void stores.cartStore.fetchCart().catch(() => {});
-        void this.fetchWishlist().catch(() => {});
+        const isSuperAdmin =
+          this.user?.type === "superAdmin" ||
+          this.user?.role === "superAdmin" ||
+          (Array.isArray(this.user?.role) && this.user.role.includes("superAdmin"));
+        if (!isSuperAdmin) {
+          void stores.cartStore.fetchCart().catch(() => {});
+          void this.fetchWishlist().catch(() => {});
+        }
+      } catch (err: any) {
+        this.error = err?.response?.data?.message || "Failed to fetch user info.";
+      } finally {
+        this.inFlightUserPromise = null;
       }
-    } catch (err: any) {
-      this.error = err?.response?.data?.message || "Failed to fetch user info.";
-    }
+    })();
+
+    return this.inFlightUserPromise;
   };
 
   getCompanyUsers = async (sendData: any = {}) => {

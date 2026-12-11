@@ -6,9 +6,9 @@ import {
   Icon,
   Text,
   Tooltip,
-  useColorModeValue,
+  useColorMode,
 } from "@chakra-ui/react";
-import React from "react";
+import React, { memo } from "react";
 import { FiChevronDown, FiMapPin } from "react-icons/fi";
 
 interface DeliveryLocationButtonProps {
@@ -17,17 +17,19 @@ interface DeliveryLocationButtonProps {
   onClick: () => void;
 }
 
-export const DeliveryLocationButton: React.FC<DeliveryLocationButtonProps> = ({
+export const DeliveryLocationButton: React.FC<DeliveryLocationButtonProps> = memo(({
   locality,
   fullAddress,
   onClick,
 }) => {
-  const pillBg = useColorModeValue("gray.50", "whiteAlpha.50");
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === "dark";
+  const pillBg = isDark ? "whiteAlpha.50" : "gray.50";
   const pillHoverBg = "var(--color-primary-soft)";
-  const pillBorder = useColorModeValue("gray.200", "whiteAlpha.150");
+  const pillBorder = isDark ? "whiteAlpha.150" : "gray.200";
   const pillHoverBorder = "var(--color-primary-border)";
-  const titleColor = useColorModeValue("gray.800", "white");
-  const mutedColor = useColorModeValue("gray.500", "gray.400");
+  const titleColor = isDark ? "white" : "gray.800";
+  const mutedColor = isDark ? "gray.400" : "gray.500";
   const pinColor = "var(--color-primary)";
 
   return (
@@ -103,6 +105,7 @@ export const DeliveryLocationButton: React.FC<DeliveryLocationButtonProps> = ({
       </HStack>
     </Tooltip>
   );
-};
+});
+DeliveryLocationButton.displayName = "DeliveryLocationButton";
 
 export default DeliveryLocationButton;

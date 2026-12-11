@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useColorMode } from "@chakra-ui/react";
@@ -27,6 +28,11 @@ export interface ThemeContextValue {
 const STORAGE_KEY = "app_theme_mode";
 const CHAKRA_STORAGE_KEY = "chakra-ui-color-mode";
 
+const sanitizeHexColor = (value: string | null | undefined, fallback: string) => {
+  const trimmed = String(value || "").trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : fallback;
+};
+
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({
@@ -45,11 +51,6 @@ export function ThemeProvider({
   } catch {
     // ChakraProvider context not available
   }
-
-const sanitizeHexColor = (value: string | null | undefined, fallback: string) => {
-  const trimmed = String(value || "").trim();
-  return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : fallback;
-};
 
   // Support dynamic primary color stored in localStorage
   const [activePrimaryColor, setActivePrimaryColor] = useState<string>(() => {
@@ -78,7 +79,7 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
     return () => {
       window.removeEventListener("vendor_theme_color_changed", handleColorChange);
     };
-  }, []);
+  }, [config.colors.primary]);
 
   const currentColors = useMemo<ThemeColors>(
     () => ({
@@ -113,7 +114,7 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
     return "light";
   });
 
-  const [mounted, setMounted] = useState(false);
+  const mountedRef = useRef(false);
 
   const tokens = useMemo(() => getSemanticTokens(currentColors), [currentColors]);
   const cssVariables = useMemo(() => generateCssVariables(currentColors), [currentColors]);
@@ -186,9 +187,9 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
     [computeResolvedTheme, setColorMode, applyThemeToDom]
   );
 
-  // Initialize from storage on mount
+  // Initialize from storage on mount without triggering a redundant root tree re-render
   useEffect(() => {
-    setMounted(true);
+    mountedRef.current = true;
 
     let savedMode: ThemeMode = "light";
     try {
@@ -200,14 +201,14 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
       // fallback
     }
 
-    setModeState(savedMode);
     const resolved = computeResolvedTheme(savedMode);
-    setResolvedTheme(resolved);
-    if (typeof setColorMode === "function") {
+    setModeState((prev) => (prev === savedMode ? prev : savedMode));
+    setResolvedTheme((prev) => (prev === resolved ? prev : resolved));
+    if (typeof setColorMode === "function" && chakraColorMode !== resolved) {
       setColorMode(resolved);
     }
     applyThemeToDom(resolved);
-  }, [computeResolvedTheme, setColorMode, applyThemeToDom]);
+  }, [applyThemeToDom, chakraColorMode, computeResolvedTheme, setColorMode]);
 
   // Listen for OS system theme changes
   useEffect(() => {
@@ -232,13 +233,13 @@ const sanitizeHexColor = (value: string | null | undefined, fallback: string) =>
 
   // Keep Chakra's colorMode in sync if modified elsewhere
   useEffect(() => {
-    if (mounted && mode !== "system" && chakraColorMode) {
+    if (mountedRef.current && mode !== "system" && chakraColorMode) {
       if (chakraColorMode !== resolvedTheme) {
         setResolvedTheme(chakraColorMode as ResolvedTheme);
         setModeState(chakraColorMode as ThemeMode);
       }
     }
-  }, [chakraColorMode, mounted, mode, resolvedTheme]);
+  }, [chakraColorMode, mode, resolvedTheme]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

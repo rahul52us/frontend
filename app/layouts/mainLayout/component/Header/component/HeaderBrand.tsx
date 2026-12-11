@@ -2,15 +2,16 @@
 
 import { Flex, Image } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
-import React from "react";
+import React, { memo, useCallback } from "react";
 
-export const HeaderBrand: React.FC = () => {
+export const HeaderBrand: React.FC = memo(() => {
   const router = useRouter();
+  const handleHomeClick = useCallback(() => router.push("/"), [router]);
 
   return (
     <Flex
       as="button"
-      onClick={() => router.push("/")}
+      onClick={handleHomeClick}
       align="center"
       flexShrink={0}
       _focus={{ outline: "none" }}
@@ -29,6 +30,7 @@ export const HeaderBrand: React.FC = () => {
       />
     </Flex>
   );
-};
+});
+HeaderBrand.displayName = "HeaderBrand";
 
 export default HeaderBrand;

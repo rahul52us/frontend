@@ -58,16 +58,17 @@ const SearchInput = observer(() => {
     }
   }, [layout, pathname, productSearchParam]);
 
-  // Rotate animated placeholders
+  // Rotate placeholders only when input is empty and browser tab is visible
   useEffect(() => {
+    if (query) return;
+    const count = placeholderSuggestions.length;
     const interval = window.setInterval(() => {
-      setPlaceholderIndex(
-        (prev) => (prev + 1) % placeholderSuggestions.length
-      );
+      if (typeof document !== "undefined" && document.hidden) return;
+      setPlaceholderIndex((prev) => (prev + 1) % count);
     }, 3500);
 
     return () => window.clearInterval(interval);
-  }, []);
+  }, [placeholderSuggestions.length, query]);
 
   const getSearchHref = useCallback((searchTerm: string) => {
     const trimmed = searchTerm.trim();

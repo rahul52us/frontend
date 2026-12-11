@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, ChevronRightIcon } from "@chakra-ui/icons";
+import { ChevronDownIcon } from "@chakra-ui/icons";
 import {
   Box,
   Collapse,
@@ -14,12 +14,12 @@ import {
   SimpleGrid,
   Text,
   useBreakpointValue,
-  useColorModeValue,
+  useColorMode,
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
-import React from "react";
+import React, { memo, useCallback } from "react";
 import {
   FiArrowRight,
   FiAward,
@@ -59,7 +59,7 @@ interface NavItemProps {
   onClose: () => void;
 }
 
-const NavItem: React.FC<NavItemProps> = ({ item, onClose }) => {
+const NavItem: React.FC<NavItemProps> = memo(({ item, onClose }) => {
   const router = useRouter();
   const pathname = usePathname();
   const hasChildren = Boolean(item.children?.length);
@@ -72,23 +72,25 @@ const NavItem: React.FC<NavItemProps> = ({ item, onClose }) => {
     pathname === item.link ||
     item.children?.some((child) => pathname === child.link);
 
-  // Theme-aware styles for active & hover states
+  // Single ColorMode subscription instead of 6 useColorModeValue hooks per NavItem
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === "dark";
   const activeBg = "var(--color-primary-soft)";
   const activeColor = "var(--color-primary)";
-  const inactiveColor = useColorModeValue("gray.600", "gray.300");
+  const inactiveColor = isDark ? "gray.300" : "gray.600";
   const activeGlow = "none";
-  const hoverBg = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
-  const popoverBg = useColorModeValue("white", "#0F172A");
-  const popoverBorder = useColorModeValue("gray.200", "whiteAlpha.150");
-  const popoverHeaderColor = useColorModeValue("gray.500", "gray.400");
+  const hoverBg = isDark ? "whiteAlpha.100" : "blackAlpha.50";
+  const popoverBg = isDark ? "#0F172A" : "white";
+  const popoverBorder = isDark ? "whiteAlpha.150" : "gray.200";
+  const popoverHeaderColor = isDark ? "gray.400" : "gray.500";
   const itemActiveBg = "var(--color-primary-soft)";
-  const cardHoverBg = useColorModeValue("gray.50", "whiteAlpha.100");
-  const titleTextColor = useColorModeValue("gray.800", "gray.100");
+  const cardHoverBg = isDark ? "whiteAlpha.100" : "gray.50";
+  const titleTextColor = isDark ? "gray.100" : "gray.800";
 
-  const handleNavigate = (link: string) => {
+  const handleNavigate = useCallback((link: string) => {
     router.push(link);
     onClose();
-  };
+  }, [onClose, router]);
 
   // 1. Mobile View: Clean Collapsible Accordion inside the Drawer
   if (isMobile) {
@@ -351,6 +353,7 @@ const NavItem: React.FC<NavItemProps> = ({ item, onClose }) => {
       )}
     </Popover>
   );
-};
+});
+NavItem.displayName = "NavItem";
 
 export default NavItem;

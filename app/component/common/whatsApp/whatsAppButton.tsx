@@ -1,7 +1,7 @@
-import { Box, IconButton, Tooltip } from "@chakra-ui/react";
+import { Box, IconButton, Tooltip, usePrefersReducedMotion } from "@chakra-ui/react";
 import { keyframes } from "@emotion/react";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { memo, useCallback } from "react";
 import { FaWhatsapp } from "react-icons/fa";
 
 // Declare fbq globally for TypeScript
@@ -11,35 +11,29 @@ declare global {
   }
 }
 
-// 🔥 1. Define the infinite pulse animation
+// GPU-composited pulse ring (uses transform + opacity instead of box-shadow repaints)
 const pulseRing = keyframes`
-  0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 20px rgba(37, 211, 102, 0); }
-  100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+  0% { transform: scale(0.95); opacity: 0.55; }
+  70% { transform: scale(1.42); opacity: 0; }
+  100% { transform: scale(1.42); opacity: 0; }
 `;
 
-const WhatsAppButton = () => {
+const WhatsAppButton = memo(() => {
   const pathname = usePathname();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const phoneNumber = "919899129943"; // Your WhatsApp number
   const message = "Hello, I need some information."; // Default message
 
-  // Ensure Meta Pixel is initialized
-  useEffect(() => {
-    if (!window.fbq) {
-      // console.warn("⚠️ Meta Pixel is not installed.");
+  const handleWhatsAppClick = useCallback(() => {
+    // Meta Pixel Event Tracking
+    if (window.fbq) {
+      window.fbq("track", "Contact", { method: "WhatsApp" });
     }
   }, []);
 
   if (pathname?.startsWith("/dashboard/customers")) {
     return null;
   }
-
-  const handleWhatsAppClick = () => {
-    // Meta Pixel Event Tracking
-    if (window.fbq) {
-      window.fbq("track", "Contact", { method: "WhatsApp" });
-    }
-  };
 
   return (
     <Box
@@ -82,17 +76,20 @@ const WhatsAppButton = () => {
             display="flex"
             justifyContent="center"
             alignItems="center"
-            _before={{
-              content: "''",
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              borderRadius: "full",
-              animation: `${pulseRing} 2.5s infinite cubic-bezier(0.455, 0.03, 0.515, 0.955)`,
-              zIndex: -1,
-            }}
+            _before={
+              prefersReducedMotion
+                ? undefined
+                : {
+                    content: "''",
+                    position: "absolute",
+                    inset: 0,
+                    borderRadius: "full",
+                    bg: "rgba(37, 211, 102, 0.35)",
+                    animation: `${pulseRing} 2.5s infinite cubic-bezier(0.455, 0.03, 0.515, 0.955)`,
+                    pointerEvents: "none",
+                    zIndex: -1,
+                  }
+            }
           >
             <IconButton
               aria-label="WhatsApp"
@@ -118,6 +115,7 @@ const WhatsAppButton = () => {
       </Tooltip>
     </Box>
   );
-};
+});
+WhatsAppButton.displayName = "WhatsAppButton";
 
 export default WhatsAppButton;

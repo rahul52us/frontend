@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
   compress: true,
   output: isCapacitor ? 'export' : undefined,
   outputFileTracingRoot: appRoot,
+  experimental: {
+    optimizePackageImports: [
+      "@chakra-ui/react",
+      "@chakra-ui/icons",
+      "react-icons",
+      "framer-motion",
+    ],
+  },
   turbopack: {
     root: appRoot,
   },

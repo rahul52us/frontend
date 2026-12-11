@@ -37,6 +37,8 @@ class NotificationStore {
   private lastUnreadCountFetchedAt = 0;
   private lastListFetchedAt = 0;
   private lastListFetchKey = "";
+  private inFlightUnreadPromise: Promise<number> | null = null;
+  private inFlightListMap = new Map<string, Promise<any>>();
 
   constructor() {
     makeAutoObservable(this);
@@ -110,37 +112,51 @@ class NotificationStore {
         };
       }
 
+      if (!params?.force) {
+        const pending = this.inFlightListMap.get(requestKey);
+        if (pending) return pending;
+      }
+
       if (!params?.background) {
         this.loading = true;
       }
       this.error = null;
 
-      const response = await axios.get("/notifications", {
-        params: {
-          status: nextStatus,
-          page: nextPage,
-          limit: nextLimit,
-        },
-      });
+      const requestPromise = (async () => {
+        try {
+          const response = await axios.get("/notifications", {
+            params: {
+              status: nextStatus,
+              page: nextPage,
+              limit: nextLimit,
+            },
+          });
 
-      const payload = response?.data?.data || {};
+          const payload = response?.data?.data || {};
 
-      runInAction(() => {
-        this.items = Array.isArray(payload.items) ? payload.items : [];
-        this.page = Number(payload.page || nextPage || 1);
-        this.limit = Number(payload.limit || nextLimit || 10);
-        this.total = Number(payload.total || 0);
-        this.totalPages = Number(payload.totalPages || 0);
-        this.status = nextStatus;
-        this.lastListFetchedAt = Date.now();
-        this.lastListFetchKey = requestKey;
-        if (typeof payload.unreadCount === "number") {
-          this.unreadCount = payload.unreadCount;
-          this.lastUnreadCountFetchedAt = Date.now();
+          runInAction(() => {
+            this.items = Array.isArray(payload.items) ? payload.items : [];
+            this.page = Number(payload.page || nextPage || 1);
+            this.limit = Number(payload.limit || nextLimit || 10);
+            this.total = Number(payload.total || 0);
+            this.totalPages = Number(payload.totalPages || 0);
+            this.status = nextStatus;
+            this.lastListFetchedAt = Date.now();
+            this.lastListFetchKey = requestKey;
+            if (typeof payload.unreadCount === "number") {
+              this.unreadCount = payload.unreadCount;
+              this.lastUnreadCountFetchedAt = Date.now();
+            }
+          });
+
+          return payload;
+        } finally {
+          this.inFlightListMap.delete(requestKey);
         }
-      });
+      })();
 
-      return payload;
+      this.inFlightListMap.set(requestKey, requestPromise);
+      return await requestPromise;
     } catch (error: any) {
       runInAction(() => {
         this.error = error?.response?.data?.message || "Failed to fetch notifications";
@@ -171,22 +187,32 @@ class NotificationStore {
       return this.unreadCount;
     }
 
-    try {
-      const response = await axios.get("/notifications/unread-count");
-      const count = Number(response?.data?.data?.unreadCount || 0);
-
-      runInAction(() => {
-        this.unreadCount = count;
-        this.lastUnreadCountFetchedAt = Date.now();
-      });
-
-      return count;
-    } catch (error: any) {
-      runInAction(() => {
-        this.error = error?.response?.data?.message || "Failed to fetch unread notification count";
-      });
-      return 0;
+    if (!options?.force && this.inFlightUnreadPromise) {
+      return this.inFlightUnreadPromise;
     }
+
+    this.inFlightUnreadPromise = (async () => {
+      try {
+        const response = await axios.get("/notifications/unread-count");
+        const count = Number(response?.data?.data?.unreadCount || 0);
+
+        runInAction(() => {
+          this.unreadCount = count;
+          this.lastUnreadCountFetchedAt = Date.now();
+        });
+
+        return count;
+      } catch (error: any) {
+        runInAction(() => {
+          this.error = error?.response?.data?.message || "Failed to fetch unread notification count";
+        });
+        return 0;
+      } finally {
+        this.inFlightUnreadPromise = null;
+      }
+    })();
+
+    return this.inFlightUnreadPromise;
   };
 
   markRead = async (id: string) => {

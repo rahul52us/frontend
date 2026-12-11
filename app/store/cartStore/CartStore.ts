@@ -14,6 +14,9 @@ class CartStore {
     error: string | null = null;
     localStorageKey = "guest_cart";
     isCartOpen: boolean = false;
+    private hasFetchedCart: boolean = false;
+    private lastCartAuthState: boolean = false;
+    private inFlightCartPromise: Promise<void> | null = null;
 
     constructor() {
         makeAutoObservable(this);
@@ -40,27 +43,38 @@ class CartStore {
         return this.cartItems.reduce((total, item) => total + item.quantity, 0);
     }
 
-    fetchCart = async (_forceRefresh: boolean = false) => {
-        if (this.loading) {
+    fetchCart = async (forceRefresh: boolean = false) => {
+        const currentlyLoggedIn = this.isLoggedIn;
+        if (!forceRefresh && this.hasFetchedCart && this.lastCartAuthState === currentlyLoggedIn) {
             return;
+        }
+        if (!forceRefresh && this.inFlightCartPromise) {
+            return this.inFlightCartPromise;
         }
 
         this.loading = true;
-        try {
-            if (this.isLoggedIn) {
-                await this.fetchUserCart();
-            } else {
-                this.fetchLocalCart();
+        this.inFlightCartPromise = (async () => {
+            try {
+                if (currentlyLoggedIn) {
+                    await this.fetchUserCart();
+                } else {
+                    this.fetchLocalCart();
+                }
+                this.hasFetchedCart = true;
+                this.lastCartAuthState = currentlyLoggedIn;
+            } catch (err: any) {
+                runInAction(() => {
+                    this.error = err.message;
+                });
+            } finally {
+                runInAction(() => {
+                    this.loading = false;
+                });
+                this.inFlightCartPromise = null;
             }
-        } catch (err: any) {
-            runInAction(() => {
-                this.error = err.message;
-            });
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
-        }
+        })();
+
+        return this.inFlightCartPromise;
     };
 
     fetchLocalCart = () => {
@@ -236,6 +250,9 @@ class CartStore {
         const itemsToClear = [...this.cartItems];
         const wasLoggedIn = this.isLoggedIn;
         this.cartItems = [];
+        if (!syncServer) {
+            this.hasFetchedCart = false;
+        }
         if (typeof window !== "undefined" && !wasLoggedIn) {
             localStorage.removeItem(this.localStorageKey);
         }

@@ -12,7 +12,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import dynamic from "next/dynamic";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   FaFacebookF,
   FaInstagram,
@@ -58,6 +58,7 @@ const socialLinks = [
 
 export const Footer: React.FC<FooterProps> = ({ hideBottomNav = false }) => {
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const showBackToTopRef = useRef(false);
 
   // Color Mode Tokens
   const bg = useColorModeValue("white", "gray.950");
@@ -67,9 +68,23 @@ export const Footer: React.FC<FooterProps> = ({ hideBottomNav = false }) => {
   const borderColor = useColorModeValue("gray.100", "gray.800");
 
   useEffect(() => {
-    const handleScroll = () => setShowBackToTop(window.scrollY > 500);
+    let rafId = 0;
+    const handleScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        const next = window.scrollY > 500;
+        if (next !== showBackToTopRef.current) {
+          showBackToTopRef.current = next;
+          setShowBackToTop(next);
+        }
+      });
+    };
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const scrollToTop = useCallback(() => {

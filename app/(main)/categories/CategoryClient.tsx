@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Badge,
   Box,
   Breadcrumb,
   BreadcrumbItem,
@@ -20,7 +19,7 @@ import {
   Skeleton,
   Spinner,
   Text,
-  useColorModeValue,
+  useColorMode,
   useOutsideClick,
   VStack,
 } from "@chakra-ui/react";
@@ -39,7 +38,6 @@ import {
   FiChevronRight,
   FiCoffee,
   FiCpu,
-  FiGrid,
   FiHeart,
   FiHome,
   FiSearch,
@@ -98,7 +96,7 @@ const CategoryGridItem = memo(
   }: {
     category: any;
     index: number;
-    onClick: (category: any) => void;
+    onClick: (_category: any) => void;
   }) => {
     const [imgError, setImgError] = useState(false);
     const rawUrl = category?.image?.url;
@@ -107,10 +105,12 @@ const CategoryGridItem = memo(
       !rawUrl.includes("via.placeholder.com") &&
       !imgError;
 
-    const cardBg = useColorModeValue("white", "#111827");
-    const borderColor = useColorModeValue("gray.200", "whiteAlpha.100");
-    const titleColor = useColorModeValue("gray.800", "gray.100");
-    const mutedColor = useColorModeValue("gray.500", "gray.400");
+    const { colorMode } = useColorMode();
+    const isDark = colorMode === "dark";
+    const cardBg = isDark ? "#111827" : "white";
+    const borderColor = isDark ? "whiteAlpha.100" : "gray.200";
+    const titleColor = isDark ? "gray.100" : "gray.800";
+    const mutedColor = isDark ? "gray.400" : "gray.500";
 
     const gradient = CATEGORY_GRADIENTS[index % CATEGORY_GRADIENTS.length];
     const accent = ACCENT_COLORS[index % ACCENT_COLORS.length];
@@ -237,8 +237,7 @@ const CategoryProductsSkeleton = memo(() => (
 CategoryProductsSkeleton.displayName = "CategoryProductsSkeleton";
 
 // ─── View when a specific category slug is selected ──────────────────────
-const CategoryProductsView = memo(
-  observer(({ slug }: { slug: string }) => {
+const CategoryProductsView = observer(({ slug }: { slug: string }) => {
     const router = useRouter();
     const { shopStore } = stores;
     const { topCategories } = categoryStore;
@@ -253,6 +252,8 @@ const CategoryProductsView = memo(
     const [catSearchResults, setCatSearchResults] = useState<any[]>([]);
     const [catSearching, setCatSearching] = useState(false);
     const catPickerRef = useRef<HTMLDivElement>(null);
+    const prevFilterRef = useRef({ slug, sortBy });
+    const fetchIdRef = useRef(0);
     const LIMIT = 20;
 
     useOutsideClick({
@@ -260,19 +261,16 @@ const CategoryProductsView = memo(
       handler: () => setCatDropdownOpen(false),
     });
 
-    const titleColor = useColorModeValue("gray.900", "white");
-    const mutedColor = useColorModeValue("gray.600", "gray.400");
-    const emptyBg = useColorModeValue("white", "#111827");
-    const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
-    const selectBg = useColorModeValue("white", "#111827");
-    const optionBg = useColorModeValue("#ffffff", "#111827");
-    const optionColor = useColorModeValue("#1a202c", "#f7fafc");
-    const pillBg = useColorModeValue("gray.100", "whiteAlpha.100");
-
-    // Reset to page 1 when category slug or sort changes
-    useEffect(() => {
-      setPage(1);
-    }, [slug, sortBy]);
+    const { colorMode } = useColorMode();
+    const isDark = colorMode === "dark";
+    const titleColor = isDark ? "white" : "gray.900";
+    const mutedColor = isDark ? "gray.400" : "gray.600";
+    const emptyBg = isDark ? "#111827" : "white";
+    const borderColor = isDark ? "whiteAlpha.150" : "gray.200";
+    const selectBg = isDark ? "#111827" : "white";
+    const optionBg = isDark ? "#111827" : "#ffffff";
+    const optionColor = isDark ? "#f7fafc" : "#1a202c";
+    const pillBg = isDark ? "whiteAlpha.100" : "gray.100";
 
     useEffect(() => {
       if (!topCategories || topCategories.length === 0) {
@@ -312,22 +310,33 @@ const CategoryProductsView = memo(
     }, [catSearch, catDropdownOpen]);
 
     useEffect(() => {
+      const filterChanged =
+        prevFilterRef.current.slug !== slug ||
+        prevFilterRef.current.sortBy !== sortBy;
+      if (filterChanged) {
+        prevFilterRef.current = { slug, sortBy };
+        if (page !== 1) {
+          setPage(1);
+          return;
+        }
+      }
+
       let isMounted = true;
+      const currentFetchId = ++fetchIdRef.current;
 
       const fetchProducts = async () => {
         setLoading(true);
         try {
-          const response: any = await shopStore.getShopProducts(
-            {
-              categorySlug: slug,
-              page,
-              limit: LIMIT,
-              ...(sortBy !== "recommended" && { sortBy }),
-            },
-            sortBy !== "recommended"
-          );
+          const response: any = await shopStore.getShopProducts({
+            categorySlug: slug,
+            page,
+            limit: LIMIT,
+            ...(sortBy !== "recommended" && { sortBy }),
+          });
 
-          if (isMounted && response?.data) {
+          if (!isMounted || currentFetchId !== fetchIdRef.current) return;
+
+          if (response?.data) {
             const list = response.data.products || [];
             const total =
               response.data.totalProducts ??
@@ -343,13 +352,15 @@ const CategoryProductsView = memo(
             setTotalPages(pages);
           }
         } catch {
-          if (isMounted) {
+          if (isMounted && currentFetchId === fetchIdRef.current) {
             setProducts([]);
             setTotalItems(0);
             setTotalPages(1);
           }
         } finally {
-          if (isMounted) setLoading(false);
+          if (isMounted && currentFetchId === fetchIdRef.current) {
+            setLoading(false);
+          }
         }
       };
 
@@ -720,24 +731,24 @@ const CategoryProductsView = memo(
         )}
       </Box>
     );
-  })
-);
+  });
 CategoryProductsView.displayName = "CategoryProductsView";
 
 // ─── View when no slug is provided - shows all categories ────────────────
-const AllCategoriesView = memo(
-  observer(() => {
+const AllCategoriesView = observer(() => {
     const router = useRouter();
     const { topCategories, topLoading } = categoryStore;
     const [searchQuery, setSearchQuery] = useState("");
     const [searchedCategories, setSearchedCategories] = useState<any[] | null>(null);
     const [searching, setSearching] = useState(false);
 
-    const titleColor = useColorModeValue("gray.900", "white");
-    const mutedColor = useColorModeValue("gray.600", "gray.400");
-    const inputBg = useColorModeValue("white", "#111827");
-    const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
-    const emptyBg = useColorModeValue("white", "#111827");
+    const { colorMode } = useColorMode();
+    const isDark = colorMode === "dark";
+    const titleColor = isDark ? "white" : "gray.900";
+    const mutedColor = isDark ? "gray.400" : "gray.600";
+    const inputBg = isDark ? "#111827" : "white";
+    const borderColor = isDark ? "whiteAlpha.150" : "gray.200";
+    const emptyBg = isDark ? "#111827" : "white";
 
     useEffect(() => {
       categoryStore.getTopCategories(50);
@@ -910,8 +921,7 @@ const AllCategoriesView = memo(
         )}
       </Box>
     );
-  })
-);
+  });
 AllCategoriesView.displayName = "AllCategoriesView";
 
 const CategoryClient = memo(() => {

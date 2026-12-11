@@ -17,39 +17,50 @@ class CategoryStore {
     limit: number = 10;
     categoriesCache: any = null;
     lastCategoriesPayload: string | null = null;
-    private inFlightCategoriesPromise: Promise<any> | null = null;
+    private categoriesCacheMap = new Map<string, any>();
+    private inFlightCategoriesMap = new Map<string, Promise<any>>();
     private inFlightTopPromise: Promise<any> | null = null;
+    private topLimitFetched: number = 0;
 
     constructor() {
         makeAutoObservable(this);
+    }
+
+    private clearCategoriesCache() {
+        this.categoriesCache = null;
+        this.lastCategoriesPayload = null;
+        this.categoriesCacheMap.clear();
+        this.topLimitFetched = 0;
     }
 
     getAllCategories = async (params: any = {}, forceRefresh: boolean = false) => {
         const currentPayload = JSON.stringify(params);
         const isPaginated = Boolean(params.page || params.limit);
 
-        if (!forceRefresh && this.categoriesCache && this.lastCategoriesPayload === currentPayload) {
-            const cachedList = Array.isArray(this.categoriesCache?.data) ? this.categoriesCache.data : [];
+        const cachedResponse = !forceRefresh ? this.categoriesCacheMap.get(currentPayload) : undefined;
+        if (cachedResponse) {
+            const cachedList = Array.isArray(cachedResponse?.data) ? cachedResponse.data : [];
             runInAction(() => {
                 if (isPaginated) {
                     this.tableCategories = cachedList;
                 } else {
                     this.categories = cachedList;
                 }
-                this.totalCategories = this.categoriesCache.pagination?.totalCategories ?? cachedList.length;
-                this.activeCategories = this.categoriesCache.stats?.activeCategories ?? this.activeCategories;
-                this.rootCategories = this.categoriesCache.stats?.rootCategories ?? this.rootCategories;
-                this.filterReadyCategories = this.categoriesCache.stats?.filterReadyCategories ?? this.filterReadyCategories;
-                this.currentPage = this.categoriesCache.pagination?.currentPage ?? 1;
-                this.totalPages = this.categoriesCache.pagination?.totalPages ?? 1;
-                this.limit = this.categoriesCache.pagination?.limit ?? 10;
+                this.totalCategories = cachedResponse.pagination?.totalCategories ?? cachedList.length;
+                this.activeCategories = cachedResponse.stats?.activeCategories ?? this.activeCategories;
+                this.rootCategories = cachedResponse.stats?.rootCategories ?? this.rootCategories;
+                this.filterReadyCategories = cachedResponse.stats?.filterReadyCategories ?? this.filterReadyCategories;
+                this.currentPage = cachedResponse.pagination?.currentPage ?? 1;
+                this.totalPages = cachedResponse.pagination?.totalPages ?? 1;
+                this.limit = cachedResponse.pagination?.limit ?? 10;
             });
-            return this.categoriesCache;
+            return cachedResponse;
         }
 
-        // Deduplicate simultaneous identical requests
-        if (!forceRefresh && this.inFlightCategoriesPromise && this.lastCategoriesPayload === currentPayload) {
-            return this.inFlightCategoriesPromise;
+        // Deduplicate simultaneous identical requests accurately by payload key
+        if (!forceRefresh) {
+            const pending = this.inFlightCategoriesMap.get(currentPayload);
+            if (pending) return pending;
         }
 
         if (isPaginated) {
@@ -58,7 +69,7 @@ class CategoryStore {
             this.loading = true;
         }
 
-        this.inFlightCategoriesPromise = (async () => {
+        const requestPromise = (async () => {
             try {
                 const response = await axios.get("/category", { params });
                 runInAction(() => {
@@ -77,6 +88,11 @@ class CategoryStore {
                         this.totalPages = response.data.pagination?.totalPages ?? 1;
                         this.limit = response.data.pagination?.limit ?? (params.limit ? Number(params.limit) : 10);
                         this.categoriesCache = response.data;
+                        if (this.categoriesCacheMap.size >= 15) {
+                            const oldestKey = this.categoriesCacheMap.keys().next().value;
+                            if (oldestKey !== undefined) this.categoriesCacheMap.delete(oldestKey);
+                        }
+                        this.categoriesCacheMap.set(currentPayload, response.data);
                     }
                 });
                 return response.data;
@@ -92,11 +108,12 @@ class CategoryStore {
                         this.loading = false;
                     }
                 });
-                this.inFlightCategoriesPromise = null;
+                this.inFlightCategoriesMap.delete(currentPayload);
             }
         })();
 
-        return this.inFlightCategoriesPromise;
+        this.inFlightCategoriesMap.set(currentPayload, requestPromise);
+        return requestPromise;
     };
 
     createCategory = async (data: FormData) => {
@@ -109,8 +126,7 @@ class CategoryStore {
             });
             if (response.data.status === "success") {
                 runInAction(() => {
-                    this.categoriesCache = null; // Invalidate cache
-                    this.lastCategoriesPayload = null;
+                    this.clearCategoriesCache();
                 });
                 await this.getAllCategories({}, true);
             }
@@ -136,8 +152,7 @@ class CategoryStore {
             });
             if (response.data.status === "success") {
                 runInAction(() => {
-                    this.categoriesCache = null; // Invalidate cache
-                    this.lastCategoriesPayload = null;
+                    this.clearCategoriesCache();
                 });
                 await this.getAllCategories({}, true);
             }
@@ -154,7 +169,7 @@ class CategoryStore {
     };
 
     getTopCategories = async (limit: number = 10, forceRefresh: boolean = false) => {
-        if (!forceRefresh && this.topCategories.length >= limit) {
+        if (!forceRefresh && this.topLimitFetched >= limit && this.topCategories.length > 0) {
             return { status: "success", data: this.topCategories.slice(0, limit) };
         }
 
@@ -169,6 +184,7 @@ class CategoryStore {
                 runInAction(() => {
                     if (response.data.status === "success") {
                         this.topCategories = response.data.data;
+                        this.topLimitFetched = Math.max(this.topLimitFetched, limit);
                     }
                 });
                 return response.data;
@@ -214,8 +230,7 @@ class CategoryStore {
             runInAction(() => {
                 if (response.data.status === "success") {
                     this.categories = this.categories.filter((c) => c._id !== id);
-                    this.categoriesCache = null; // Invalidate cache
-                    this.lastCategoriesPayload = null;
+                    this.clearCategoriesCache();
                 }
             });
             return response.data;
@@ -236,8 +251,7 @@ class CategoryStore {
             const response = await axios.post("/category/seed-catalog", { reset });
             runInAction(() => {
                 if (response.data.status === "success") {
-                    this.categoriesCache = null; // Invalidate cache
-                    this.lastCategoriesPayload = null;
+                    this.clearCategoriesCache();
                     this.getAllCategories({}, true);
                 }
             });

@@ -11,55 +11,81 @@ class ShopStore {
   shopsCache: any = null;
   lastShopsPayload: string | null = null;
   allShopProductsCache: any = null;
-  private inFlightProductsPromise: Promise<any> | null = null;
-  private inFlightShopsPromise: Promise<any> | null = null;
+  private productsCacheMap = new Map<string, any>();
+  private shopsCacheMap = new Map<string, any>();
+  private inFlightProductsMap = new Map<string, Promise<any>>();
+  private inFlightShopsMap = new Map<string, Promise<any>>();
   private inFlightAllShopProductsPromise: Promise<any> | null = null;
+  private inFlightProductByIdMap = new Map<string, Promise<any>>();
 
   constructor() {
     makeAutoObservable(this);
+  }
+
+  private clearProductCaches() {
+    this.productsCache = null;
+    this.lastProductsPayload = null;
+    this.productsCacheMap.clear();
+    this.allShopProductsCache = null;
   }
 
   getAllShops = async (sendData: any, forceRefresh: boolean = false) => {
     const { page = 1 } = sendData;
     const currentPayload = JSON.stringify(sendData);
 
-    if (!forceRefresh && this.shopsCache && this.lastShopsPayload === currentPayload) {
-      const response = this.shopsCache;
-      const cachedShops = Array.isArray(response?.data?.data?.data) ? response.data.data.data : [];
+    const cachedResponse = !forceRefresh ? this.shopsCacheMap.get(currentPayload) : undefined;
+    if (cachedResponse) {
+      const cachedShops = Array.isArray(cachedResponse?.data?.data?.data) ? cachedResponse.data.data.data : [];
       this.shop.data = cachedShops;
-      this.shop.totalPages = response?.data?.data?.totalPages || 1;
-      this.shop.totalCount = response?.data?.data?.total || 0;
+      this.shop.totalPages = cachedResponse?.data?.data?.totalPages || 1;
+      this.shop.totalCount = cachedResponse?.data?.data?.total || 0;
       this.shop.currentPage = page;
       this.shop.loading = false;
-      return response;
+      return cachedResponse;
+    }
+
+    if (!forceRefresh) {
+      const pending = this.inFlightShopsMap.get(currentPayload);
+      if (pending) return pending;
     }
 
     this.shop.loading = true;
 
-    try {
-      const response = await axios.post(`/company`, sendData);
-      const newShops = response.data?.data?.data || [];
+    const requestPromise = (async () => {
+      try {
+        const response = await axios.post(`/company`, sendData);
+        const newShops = response.data?.data?.data || [];
 
-      if (page === 1) {
-        this.shop.data = newShops;
-      } else {
-        this.shop.data = [...(this.shop.data || []), ...newShops];
+        if (page === 1) {
+          this.shop.data = newShops;
+          if (this.shopsCacheMap.size >= 15) {
+            const oldestKey = this.shopsCacheMap.keys().next().value;
+            if (oldestKey !== undefined) this.shopsCacheMap.delete(oldestKey);
+          }
+          this.shopsCacheMap.set(currentPayload, response);
+        } else {
+          this.shop.data = [...(this.shop.data || []), ...newShops];
+        }
+
+        this.shop.totalPages = response?.data?.data?.totalPages || 1;
+        this.shop.totalCount = response?.data?.data?.total || 0;
+        this.shop.currentPage = page;
+
+        // Update legacy last cache fields as well
+        this.shopsCache = response;
+        this.lastShopsPayload = currentPayload;
+
+        return response;
+      } catch (err: any) {
+        return Promise.reject(err?.response?.data || err.message);
+      } finally {
+        this.inFlightShopsMap.delete(currentPayload);
+        this.shop.loading = false;
       }
+    })();
 
-      this.shop.totalPages = response?.data?.data?.totalPages || 1;
-      this.shop.totalCount = response?.data?.data?.total || 0;
-      this.shop.currentPage = page;
-
-      // Update Cache
-      this.shopsCache = response;
-      this.lastShopsPayload = currentPayload;
-
-      return response;
-    } catch (err: any) {
-      return Promise.reject(err?.response?.data || err.message);
-    } finally {
-      this.shop.loading = false;
-    }
+    this.inFlightShopsMap.set(currentPayload, requestPromise);
+    return requestPromise;
   };
 
 
@@ -119,20 +145,28 @@ class ShopStore {
   };
 
   getProductById = async (id: string) => {
-    try {
-      const response = await axios.get(`/product/${id}`);
-      return response.data;
-    } catch (err: any) {
-      return Promise.reject(err?.response?.data || err.message);
-    }
+    const existing = this.inFlightProductByIdMap.get(id);
+    if (existing) return existing;
+
+    const req = (async () => {
+      try {
+        const response = await axios.get(`/product/${id}`);
+        return response.data;
+      } catch (err: any) {
+        return Promise.reject(err?.response?.data || err.message);
+      } finally {
+        this.inFlightProductByIdMap.delete(id);
+      }
+    })();
+
+    this.inFlightProductByIdMap.set(id, req);
+    return req;
   };
 
   createProduct = async (sendData: any) => {
     try {
       const response = await axios.post(`/product/create`, sendData);
-      this.productsCache = null;
-      this.lastProductsPayload = null;
-      this.allShopProductsCache = null;
+      this.clearProductCaches();
       return response.data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err.message);
@@ -140,32 +174,13 @@ class ShopStore {
   };
 
   getShopProducts = async (sendData: any, forceRefresh: boolean = false) => {
-
-    const currentPayload = JSON.stringify(sendData);
-
-    if (!forceRefresh && this.productsCache && this.lastProductsPayload === currentPayload) {
-      return this.productsCache;
-    }
-
-    try {
-      const response = await axios.post(`/product`, sendData);
-
-      this.productsCache = response.data;
-      this.lastProductsPayload = currentPayload;
-
-      return response.data;
-    } catch (err: any) {
-      return Promise.reject(err?.response?.data || err.message);
-    } finally {
-    }
+    return this.getAllProducts(sendData, forceRefresh);
   };
 
   deleteProduct = async (id: string) => {
     try {
       const response = await axios.delete(`/product/delete/${id}`);
-      this.productsCache = null; // Invalidate list cache
-      this.lastProductsPayload = null;
-      this.allShopProductsCache = null; // Invalidate home page products cache
+      this.clearProductCaches();
       return response.data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err.message);
@@ -175,9 +190,7 @@ class ShopStore {
   updateProduct = async (id: string, sendData: any) => {
     try {
       const response = await axios.put(`/product/update/${id}`, sendData);
-      this.productsCache = null; // Invalidate list cache
-      this.lastProductsPayload = null;
-      this.allShopProductsCache = null; // Invalidate home page products cache
+      this.clearProductCaches();
       return response.data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err.message);
@@ -206,28 +219,36 @@ class ShopStore {
   getAllProducts = async (sendData: any, forceRefresh: boolean = false) => {
     const currentPayload = JSON.stringify(sendData);
 
-    if (!forceRefresh && this.productsCache && this.lastProductsPayload === currentPayload) {
-      return this.productsCache;
+    const cached = !forceRefresh ? this.productsCacheMap.get(currentPayload) : undefined;
+    if (cached) {
+      return cached;
     }
 
-    if (!forceRefresh && this.inFlightProductsPromise && this.lastProductsPayload === currentPayload) {
-      return this.inFlightProductsPromise;
+    if (!forceRefresh) {
+      const pending = this.inFlightProductsMap.get(currentPayload);
+      if (pending) return pending;
     }
 
-    this.inFlightProductsPromise = (async () => {
+    const requestPromise = (async () => {
       try {
         const response = await axios.post(`/product`, sendData);
         this.lastProductsPayload = currentPayload;
         this.productsCache = response.data;
+        if (this.productsCacheMap.size >= 20) {
+          const oldestKey = this.productsCacheMap.keys().next().value;
+          if (oldestKey !== undefined) this.productsCacheMap.delete(oldestKey);
+        }
+        this.productsCacheMap.set(currentPayload, response.data);
         return response.data;
       } catch (err: any) {
         return Promise.reject(err?.response?.data || err.message);
       } finally {
-        this.inFlightProductsPromise = null;
+        this.inFlightProductsMap.delete(currentPayload);
       }
     })();
 
-    return this.inFlightProductsPromise;
+    this.inFlightProductsMap.set(currentPayload, requestPromise);
+    return requestPromise;
   };
 
 }

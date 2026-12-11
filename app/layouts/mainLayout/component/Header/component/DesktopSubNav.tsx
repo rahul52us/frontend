@@ -6,10 +6,10 @@ import {
   Divider,
   Flex,
   HStack,
-  useColorModeValue,
+  useColorMode,
 } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
-import React from "react";
+import React, { memo, useCallback } from "react";
 import { FiGrid, FiTrendingUp } from "react-icons/fi";
 import NavItemsLayout from "./NavItemsLayout";
 
@@ -20,19 +20,24 @@ const QuickLinks = [
   { label: "Local Sellers", path: "/sellers" },
 ];
 
-export const DesktopSubNav: React.FC = () => {
+export const DesktopSubNav: React.FC = memo(() => {
   const router = useRouter();
   const pathname = usePathname();
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === "dark";
 
-  const subNavBg = useColorModeValue("white", "rgba(15, 23, 42, 0.72)");
-  const subNavBorder = useColorModeValue("gray.100", "whiteAlpha.100");
-  const subNavDivider = useColorModeValue("gray.200", "whiteAlpha.200");
-  const subNavText = useColorModeValue("gray.700", "gray.200");
+  const subNavBg = isDark ? "rgba(15, 23, 42, 0.72)" : "white";
+  const subNavBorder = isDark ? "whiteAlpha.100" : "gray.100";
+  const subNavDivider = isDark ? "whiteAlpha.200" : "gray.200";
+  const subNavText = isDark ? "gray.200" : "gray.700";
   const activeColor = "var(--color-primary-text)";
   const activeBg = "var(--color-primary-soft)";
-  const hoverBg = useColorModeValue("gray.100", "whiteAlpha.100");
-  const allCatBg = useColorModeValue("#5B21B6", "#7C3AED");
-  const allCatHoverBg = useColorModeValue("#4C1D95", "#6D28D9");
+  const hoverBg = isDark ? "whiteAlpha.100" : "gray.100";
+  const allCatBg = isDark ? "#7C3AED" : "#5B21B6";
+  const allCatHoverBg = isDark ? "#6D28D9" : "#4C1D95";
+
+  const handleCategories = useCallback(() => router.push("/categories"), [router]);
+  const handleTrending = useCallback(() => router.push("/trending"), [router]);
 
   if (pathname === "/shop" || pathname?.startsWith("/shop/")) {
     return null;
@@ -55,7 +60,7 @@ export const DesktopSubNav: React.FC = () => {
             color="white"
             fontWeight="700"
             leftIcon={<FiGrid />}
-            onClick={() => router.push("/categories")}
+            onClick={handleCategories}
             _hover={{
               bg: allCatHoverBg,
             }}
@@ -104,7 +109,7 @@ export const DesktopSubNav: React.FC = () => {
           variant="ghost"
           color={subNavText}
           leftIcon={<FiTrendingUp />}
-          onClick={() => router.push("/trending")}
+          onClick={handleTrending}
           borderRadius="md"
           px={2.5}
           fontWeight="600"
@@ -116,7 +121,8 @@ export const DesktopSubNav: React.FC = () => {
       </Flex>
     </Box>
   );
-};
+});
+DesktopSubNav.displayName = "DesktopSubNav";
 
 export default DesktopSubNav;
 

@@ -9,13 +9,23 @@ import {
   Tooltip,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { motion } from "framer-motion";
-import React from "react";
+import { keyframes } from "@emotion/react";
+import dynamic from "next/dynamic";
+import React, { memo } from "react";
 import { FiHeart, FiShoppingCart, FiUser } from "react-icons/fi";
 import { ThemeModeSwitcher } from "../../../../../theme/ThemeModeSwitcher";
 import HeroNavButton from "./HeroNavButton";
 import UserMenu from "./UserMenu";
-import HeaderNotification from "../../../../dashboardLayout/HeaderLayout/component/HeaderNavbar/HeaderNotification/HeaderNotification";
+
+const HeaderNotification = dynamic(
+  () => import("../../../../dashboardLayout/HeaderLayout/component/HeaderNavbar/HeaderNotification/HeaderNotification"),
+  { ssr: false }
+);
+
+const cartBounceKeyframes = keyframes`
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+`;
 
 interface HeaderActionsProps {
   isAuthenticated: boolean;
@@ -68,10 +78,7 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
       <Box display={{ base: "none", md: "block" }}>
         <Tooltip label="Cart" hasArrow openDelay={300}>
           <Box position="relative">
-            <motion.div
-              animate={cartBounce ? { scale: [1, 1.2, 1] } : {}}
-              transition={{ duration: 0.25 }}
-            >
+            <Box animation={cartBounce ? `${cartBounceKeyframes} 0.25s ease` : undefined}>
               <IconButton
                 icon={<FiShoppingCart size={18} />}
                 aria-label="Shopping Cart"
@@ -82,7 +89,7 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
                 onClick={onCartOpen}
                 _hover={{ bg: "var(--color-primary-soft)", color: "var(--color-primary)" }}
               />
-            </motion.div>
+            </Box>
             {cartTotalItems > 0 && (
               <Badge
                 position="absolute"
@@ -142,5 +149,5 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
   );
 };
 
-export default HeaderActions;
+export default memo(HeaderActions);
 

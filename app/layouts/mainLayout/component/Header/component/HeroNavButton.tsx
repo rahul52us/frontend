@@ -2,19 +2,20 @@
 
 import { Button, Icon } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
+import { memo, useCallback } from "react";
 import { FiUser } from "react-icons/fi";
 
 interface HeroNavButtonProps {
   onClick?: () => void;
 }
 
-const HeroNavButton: React.FC<HeroNavButtonProps> = ({ onClick }) => {
+const HeroNavButton: React.FC<HeroNavButtonProps> = memo(({ onClick }) => {
   const router = useRouter();
 
-  const handleLogin = () => {
+  const handleLogin = useCallback(() => {
     if (onClick) onClick();
     router.push("/login");
-  };
+  }, [onClick, router]);
 
   return (
     <Button
@@ -45,6 +46,7 @@ const HeroNavButton: React.FC<HeroNavButtonProps> = ({ onClick }) => {
       Sign In
     </Button>
   );
-};
+});
+HeroNavButton.displayName = "HeroNavButton";
 
 export default HeroNavButton;

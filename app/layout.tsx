@@ -1,22 +1,31 @@
 'use client';
 
 import { ChakraProvider, ColorModeScript } from "@chakra-ui/react";
+import dynamic from "next/dynamic";
 import MainLayout from "./layouts/mainLayout/MainLayout";
-import AuthenticationLayout from "./layouts/authenticationLayout/AuthenticationLayout";
-import DashboardLayout from "./layouts/dashboardLayout/DashboardLayout";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import stores from "./store/stores";
 import Notification from "./component/common/Notification/Notification";
-import WhatsAppButton from "./component/common/whatsApp/whatsAppButton";
 import Image from "next/image";
 import { headingFont, bodyFont } from "../lib/fonts";
 import { theme } from "./theme/theme";
 import { ThemeProvider } from "./theme/ThemeContext";
 import NativeMobileProvider from "./providers/NativeMobileProvider";
 import RouteTracker from "./providers/RouteTracker";
-import { Suspense } from "react";
 import "./globals.css";
+
+// Split non-storefront layouts & floating support widgets out of the consumer home bundle
+const AuthenticationLayout = dynamic(
+  () => import("./layouts/authenticationLayout/AuthenticationLayout")
+);
+const DashboardLayout = dynamic(
+  () => import("./layouts/dashboardLayout/DashboardLayout")
+);
+const WhatsAppButton = dynamic(
+  () => import("./component/common/whatsApp/whatsAppButton"),
+  { ssr: false }
+);
 
 export default function RootLayout({
   children,
@@ -46,6 +55,7 @@ export default function RootLayout({
       <head>
         <title>Business Sahayata — Local Marketplace</title>
         <link rel="icon" type="image/svg+xml" href="/images/business-sahayata-logo.svg" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"

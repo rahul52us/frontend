@@ -4,21 +4,10 @@ import React, { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useColorMode, useToast } from '@chakra-ui/react';
 import { Capacitor } from '@capacitor/core';
-import { App } from '@capacitor/app';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import { overlayManager } from '../services/overlayManager';
 import { navigationHistory } from './RouteTracker';
 import stores from '../store/stores';
 
-/**
- * NativeMobileProvider
- *
- * Coordinates:
- * 1. Safe-area top synchronization via Capacitor StatusBar & CSS variables (0px bottom).
- * 2. Status bar styling (Dark / Light icons) matched to the active theme.
- * 3. Android hardware/gesture back-button navigation with overlay dismissal,
- *    nested route traversal, and graceful root exit.
- */
 export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const router = useRouter();
   const pathname = usePathname();
@@ -26,22 +15,6 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const toast = useToast();
 
   const lastBackPressRef = useRef<number>(0);
-  const historyStackRef = useRef<string[]>([]);
-  const currentPathRef = useRef<string>(pathname || '/');
-
-  // Track internal history stack on route changes
-  useEffect(() => {
-    const current = pathname || '/';
-    currentPathRef.current = current;
-    const stack = historyStackRef.current;
-    if (stack.length === 0 || stack[stack.length - 1] !== current) {
-      if (stack.length > 1 && stack[stack.length - 2] === current) {
-        stack.pop();
-      } else {
-        stack.push(current);
-      }
-    }
-  }, [pathname]);
 
   // Synchronize Status Bar & Window background styling with current theme
   useEffect(() => {
@@ -53,9 +26,11 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
       document.body.style.backgroundColor = themeBg;
     }
 
+    if (!Capacitor.isNativePlatform()) return;
+
     const syncStatusBar = async () => {
       try {
-        if (!Capacitor.isNativePlatform()) return;
+        const { StatusBar, Style } = await import('@capacitor/status-bar');
 
         // Overlay webview so header backgrounds flow into status bar
         await StatusBar.setOverlaysWebView({ overlay: true });
@@ -94,7 +69,9 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // Centralized Hardware / Gesture Back Button Handler
   useEffect(() => {
-    const handleBackButton = async (eventCanGoBack?: boolean) => {
+    const isNative = Capacitor.isNativePlatform();
+
+    const handleBackButton = async () => {
       // 1. Priority 1: Check and close any open overlay (modal, drawer, sheet, dialog)
       if (overlayManager.hasOpenOverlays()) {
         const closed = overlayManager.closeTopOverlay();
@@ -112,19 +89,16 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
 
       // 2. Priority 2: Nested page navigation
-      // Determine current full path and URL
       const currentPath =
         (typeof window !== 'undefined' ? window.location.pathname : '') ||
         pathname ||
         '/';
       const currentSearch =
         typeof window !== 'undefined' ? window.location.search : '';
-      const currentFullUrl = currentSearch ? `${currentPath}${currentSearch}` : currentPath;
 
       const isRoot = (currentPath === '/' || currentPath === '/home') && !currentSearch;
 
       if (!isRoot) {
-        // Priority 2a: Check our navigationHistory tracker
         if (navigationHistory.length > 1) {
           const prevUrl = navigationHistory.popToPrevious();
           if (prevUrl) {
@@ -133,21 +107,22 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
           }
         }
 
-        // Priority 2b: Fallback to browser history if available
         if (typeof window !== 'undefined' && window.history.length > 1) {
           window.history.back();
           return;
         }
 
-        // Default fallback to home
         router.push('/');
         return;
       }
 
-      // 3. Priority 3: On Root / Home screen -> Exit App with double-press protection
+      // 3. Priority 3: On Root / Home screen -> Exit native App with double-press protection
+      if (!isNative) return;
+
       const now = Date.now();
       if (now - lastBackPressRef.current < 2000) {
         try {
+          const { App } = await import('@capacitor/app');
           await App.exitApp();
         } catch {
           // ignore
@@ -166,21 +141,22 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
     };
 
     let backButtonHandle: any = null;
+    let isDisposed = false;
 
-    // Register with Capacitor App plugin
-    const registerCapacitorBack = async () => {
-      try {
-        backButtonHandle = await App.addListener('backButton', (data) => {
-          handleBackButton(data?.canGoBack);
-        });
-      } catch (e) {
-        console.warn('[NativeMobileProvider] App.addListener error:', e);
-      }
-    };
+    // Only register native Capacitor back listener on actual native devices
+    if (isNative) {
+      import('@capacitor/app')
+        .then(({ App }) => App.addListener('backButton', () => handleBackButton()))
+        .then((handle) => {
+          if (isDisposed) {
+            handle?.remove?.();
+          } else {
+            backButtonHandle = handle;
+          }
+        })
+        .catch(() => {});
+    }
 
-    registerCapacitorBack();
-
-    // Redundant fallback: Document 'backbutton' event
     const onDocumentBackButton = (e: any) => {
       e?.preventDefault?.();
       handleBackButton();
@@ -191,6 +167,7 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
 
     return () => {
+      isDisposed = true;
       if (backButtonHandle && typeof backButtonHandle.remove === 'function') {
         backButtonHandle.remove();
       }
@@ -198,7 +175,7 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
         document.removeEventListener('backbutton', onDocumentBackButton);
       }
     };
-  }, [router, toast]);
+  }, [pathname, router, toast]);
 
   // Keyboard Escape key support for Web/Desktop overlay dismissal
   useEffect(() => {
