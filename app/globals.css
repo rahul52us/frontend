@@ -115,14 +115,15 @@ body.chakra-ui-dark {
   --skeleton-start: #1B2A47;
   --skeleton-end: #253A5E;
 
-  /* Brand colors in dark mode (slightly lightened for accessibility/contrast) */
-  --color-primary-hover: #12828e;
-  --color-primary-active: #1997a4;
-  --color-primary-light: rgba(6, 95, 104, 0.24);
-  --color-primary-soft: rgba(6, 95, 104, 0.20);
-  --color-primary-glow: rgba(6, 95, 104, 0.35);
-  --color-primary-border: rgba(6, 95, 104, 0.35);
-  --color-primary-text: #38b2ac;
+  /* Brand colors in dark mode (high-contrast sky blue for readability) */
+  --color-primary: #38BDF8;
+  --color-primary-hover: #0EA5E9;
+  --color-primary-active: #0284C7;
+  --color-primary-light: rgba(56, 189, 248, 0.20);
+  --color-primary-soft: rgba(56, 189, 248, 0.14);
+  --color-primary-glow: rgba(56, 189, 248, 0.30);
+  --color-primary-border: rgba(56, 189, 248, 0.40);
+  --color-primary-text: #7DD3FC;
 
   --color-secondary-hover: #37adb9;
   --color-secondary-active: #47bfcb;
@@ -357,7 +358,7 @@ select {
 }
 
 /* Prevent content from expanding the popup */
-.gm-style .gm-style-iw-d > div {
+.gm-style .gm-style-iw-d>div {
   max-width: 100% !important;
   min-width: 0 !important;
   overflow: hidden !important;
@@ -369,6 +370,7 @@ select {
     opacity: 0.88;
     transform: translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -393,16 +395,16 @@ select {
   width: 5px;
   height: 5px;
 }
+
 .customScrollBar::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .customScrollBar::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.16);
   border-radius: 8px;
 }
+
 .customScrollBar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.28);
 }
-
-
-

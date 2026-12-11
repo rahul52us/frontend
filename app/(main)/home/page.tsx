@@ -99,14 +99,14 @@ const Page = memo(() => {
           <CategoryFilter />
         </Box>
 
-        {/* 3. Top Rated Products Carousel */}
-        <Box borderTop="1px solid" borderColor={dividerColor}>
-          <ProductCarousel />
-        </Box>
-
-        {/* 4. Verified Local Shops Grid */}
+        {/* 3. Main Products & Deals Grid (Primary Shopping Flow) */}
         <Box w="full" borderTop="1px solid" borderColor={dividerColor}>
           <ProductsListSection />
+        </Box>
+
+        {/* 4. Top Rated Products Carousel */}
+        <Box borderTop="1px solid" borderColor={dividerColor}>
+          <ProductCarousel />
         </Box>
 
         {/* 5. Featured Promo Banner */}
@@ -116,16 +116,10 @@ const Page = memo(() => {
           </LazySection>
         </Box>
 
-        {/* 6. Local Store Discovery (Nearby Map + State Filter) */}
+        {/* 6. Local Store Discovery (Nearby Map) */}
         <Box borderTop="1px solid" borderColor={dividerColor}>
           <LazySection fallback={<Skeleton height="350px" borderRadius="24px" my={6} />}>
             <MapComponent />
-          </LazySection>
-        </Box>
-
-        <Box borderTop="1px solid" borderColor={dividerColor}>
-          <LazySection fallback={<Skeleton height="280px" borderRadius="24px" my={6} />}>
-            <IndianStateFilter />
           </LazySection>
         </Box>
 

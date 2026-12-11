@@ -6,18 +6,18 @@
  */
 
 // ============================================================================
-// SET 1 (ACTIVE): Bricolage Grotesque (heading) + Figtree (body)
-// Quirky, modern, playful-but-polished. Great all-round pick.
+// SET 1 (ACTIVE): Plus Jakarta Sans (heading) + Inter (body)
+// Crisp, high-contrast, modern e-commerce typography (Zepto / Flipkart style).
 // ============================================================================
-import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 
-export const headingFont = Bricolage_Grotesque({
+export const headingFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-heading",
 });
 
-export const bodyFont = Figtree({
+export const bodyFont = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-body",

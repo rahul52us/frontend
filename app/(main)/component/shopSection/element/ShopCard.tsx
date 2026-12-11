@@ -237,7 +237,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
             h="88px"
             borderRadius="xl"
             overflow="hidden"
-            bg="gray.100"
+            bg={useColorModeValue("gray.100", "gray.800")}
             flexShrink={0}
           >
             <Image
@@ -478,8 +478,8 @@ const ShopCard: React.FC<ShopCardProps> = ({
                       h="26px"
                       minW="26px"
                       rounded="full"
-                      bg="green.50"
-                      color="green.600"
+                      bg={useColorModeValue("green.50", "rgba(34, 197, 94, 0.16)")}
+                      color={useColorModeValue("green.600", "green.300")}
                       onClick={handleCallShop}
                     />
                   )}

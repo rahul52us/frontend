@@ -184,7 +184,7 @@ const ShopSection = memo(observer(
       <Box position="relative" w="full" pb={enableInfiniteLoad ? { base: 2, md: 6 } : 0}>
         {!loading && shops.length > 0 && (
           <SimpleGrid
-            columns={{ base: 1, md: 2, lg: 3, xl: 5 }}
+            columns={{ base: 1, sm: 2, md: 3, lg: 4, xl: 5 }}
             spacing={{ base: 2.5, md: 4 }}
           >
             {shops.map((shopItem: any, index: number) => (
@@ -197,7 +197,7 @@ const ShopSection = memo(observer(
 
         {loading && (
           <SimpleGrid
-            columns={{ base: 1, md: 2, lg: 3, xl: 5 }}
+            columns={{ base: 1, sm: 2, md: 3, lg: 4, xl: 5 }}
             spacing={{ base: 2.5, md: 4 }}
           >
             {Array.from({ length: tablePageLimit }).map((_, index) => (

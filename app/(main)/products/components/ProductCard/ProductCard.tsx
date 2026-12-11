@@ -56,9 +56,9 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const textMuted = useColorModeValue("#535766", "#94A3B8");
   const priceColor = useColorModeValue("#1E293B", "#FFFFFF");
   const hoverColor = "var(--color-primary)";
-  const addBtnBg = "var(--color-primary-soft)";
-  const addBtnColor = "var(--color-primary)";
-  const addBtnBorder = "var(--color-primary-border)";
+  const addBtnBg = useColorModeValue("white", "rgba(56, 189, 248, 0.14)");
+  const addBtnColor = useColorModeValue("var(--color-primary)", "#7DD3FC");
+  const addBtnBorder = useColorModeValue("var(--color-primary)", "rgba(56, 189, 248, 0.5)");
 
   const { showAddToCartToast } = useCartToast();
   const { cartStore } = stores;
