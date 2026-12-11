@@ -1,12 +1,21 @@
 
 import { useToast, Box, Image, Text } from "@chakra-ui/react";
 import { CheckCircleIcon } from "@chakra-ui/icons";
+import { useCallback } from "react";
+
+const resolveImageSrc = (img: any): string => {
+    if (!img) return "";
+    if (typeof img === "string") return img;
+    return img.url || img.src || "";
+};
 
 export const useCartToast = () => {
     const toast = useToast();
 
-    const showAddToCartToast = (product: any, title = "Added to Cart", message?: string) => {
-        const displayImage = product.image || (product.images && product.images.length > 0 ? product.images[0] : "");
+    const showAddToCartToast = useCallback((product: any, title = "Added to Cart", message?: string) => {
+        const displayImage =
+            resolveImageSrc(product?.image) ||
+            resolveImageSrc(product?.images?.[0]);
 
         toast({
             position: "bottom",
@@ -32,7 +41,7 @@ export const useCartToast = () => {
                     {displayImage && (
                         <Image
                             src={displayImage}
-                            alt={product.name}
+                            alt={product?.name || "Product"}
                             boxSize="60px"
                             objectFit="cover"
                             borderRadius="lg"
@@ -45,13 +54,13 @@ export const useCartToast = () => {
                             {title}
                         </Text>
                         <Text color="gray.700" fontSize="sm" noOfLines={1} maxW="240px">
-                            {message || product.name}
+                            {message || product?.name}
                         </Text>
                     </Box>
                 </Box>
             ),
         });
-    };
+    }, [toast]);
 
     return { showAddToCartToast };
 };

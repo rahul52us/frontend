@@ -14,19 +14,18 @@ import {
   useColorModeValue,
   useToast,
 } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
 import { observer } from 'mobx-react-lite';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useEffect, useState, memo } from 'react';
-import { FaCartPlus, FaHeart, FaRegHeart, FaStar } from 'react-icons/fa';
-import { FiAward } from 'react-icons/fi';
+import React, { useCallback, useEffect, useMemo, useState, memo } from 'react';
+import { FaHeart, FaRegHeart, FaStar } from 'react-icons/fa';
+import { FiAward, FiShoppingBag } from 'react-icons/fi';
 import SectionHeader from '../../../../component/common/SectionHeader/SectionHeader';
 import { useCartToast } from '../../../../hooks/useCartToast';
 import { useHorizontalScroll } from '../../../../hooks/useHorizontalScroll';
 import { shopStore } from '../../../../store/shopStore/shopStore';
 import stores from '../../../../store/stores';
 
-const MotionBox = motion(Box);
+const INR_FORMATTER = new Intl.NumberFormat('en-IN');
 
 // ─── Types ──────────────────────────────────────────────────────────────
 interface Product {
@@ -59,7 +58,7 @@ const mapApiProductToProduct = (apiProduct: any, index: number): Product => {
         (typeof apiProduct.images?.[0] === 'string'
           ? apiProduct.images[0]
           : apiProduct.images?.[0]?.url) ||
-        `https://picsum.photos/seed/prod-${apiProduct._id || index}/400/400`;
+        '';
 
   const rawCategory =
     typeof apiProduct.category === 'string'
@@ -152,12 +151,14 @@ ProductCarouselSkeleton.displayName = 'ProductCarouselSkeleton';
 // ─── Mobile-First Product Card Component ────────────────────────────────
 interface ProductCardProps {
   product: Product;
-  onSelect: (product: Product) => void;
-  onAddToCart: (product: Product) => void;
+  onSelect: (_product: Product) => void;
+  onAddToCart: (_product: Product) => void;
   cardBg: string;
   borderColor: string;
   titleColor: string;
   hoverColor: string;
+  addBtnBg: string;
+  addBtnColor: string;
 }
 
 const ProductCardItem = memo(
@@ -169,8 +170,13 @@ const ProductCardItem = memo(
     borderColor,
     titleColor,
     hoverColor,
+    addBtnBg,
+    addBtnColor,
   }: ProductCardProps) => {
     const [isLiked, setIsLiked] = useState(false);
+    const [imgError, setImgError] = useState(false);
+
+    const hasValidImage = Boolean(product.image) && !imgError;
 
     const discount =
       product.originalPrice > product.price
@@ -179,6 +185,11 @@ const ProductCardItem = memo(
               100
           )
         : 0;
+
+    const rawBrand = String(product.raw?.brand || '').trim();
+    const cleanBrand = rawBrand && rawBrand.toLowerCase() !== 'brand' ? rawBrand : '';
+    const isCatObjectId = /^[a-f\d]{24}$/i.test(String(product.category || '').trim());
+    const eyebrow = cleanBrand || (!isCatObjectId ? product.category : '') || 'Featured';
 
     const handleCardClick = useCallback(() => {
       onSelect(product);
@@ -198,7 +209,7 @@ const ProductCardItem = memo(
     );
 
     return (
-      <MotionBox
+      <Box
         w={{ base: '164px', sm: '196px', md: '228px' }}
         flexShrink={0}
         bg={cardBg}
@@ -212,9 +223,9 @@ const ProductCardItem = memo(
         role="group"
         position="relative"
         onClick={handleCardClick}
-        whileHover={{ y: -3 }}
-        transition={{ duration: 0.18 }}
+        transition="transform 0.18s ease, box-shadow 0.18s ease"
         _hover={{
+          transform: 'translateY(-3px)',
           boxShadow: '0 10px 24px -8px rgba(15, 23, 42, 0.14)',
         }}
       >
@@ -227,17 +238,32 @@ const ProductCardItem = memo(
           p={2}
           overflow="hidden"
         >
-          <Image
-            src={product.image}
-            alt={product.name}
-            w="full"
-            h="full"
-            objectFit="contain"
-            loading="lazy"
-            decoding="async"
-            transition="transform 0.35s ease"
-            _groupHover={{ transform: 'scale(1.05)' }}
-          />
+          {hasValidImage ? (
+            <Image
+              src={product.image}
+              alt={product.name}
+              w="full"
+              h="full"
+              objectFit="contain"
+              loading="lazy"
+              decoding="async"
+              transition="transform 0.35s ease"
+              _groupHover={{ transform: 'scale(1.05)' }}
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <Flex
+              w="full"
+              h="full"
+              align="center"
+              justify="center"
+              borderRadius="md"
+              bgGradient="linear(to-br, purple.50, pink.50)"
+              color="#7C3AED"
+            >
+              <Icon as={FiShoppingBag} boxSize={7} />
+            </Flex>
+          )}
 
           {/* Top-Left Badges (Discount / New / Bestseller) */}
           <HStack position="absolute" top={2} left={2} spacing={1} zIndex={2}>
@@ -341,40 +367,30 @@ const ProductCardItem = memo(
           justify="space-between"
         >
           <Box minW={0}>
-            {(() => {
-              const rawBrand = String(product.raw?.brand || '').trim();
-              const cleanBrand = rawBrand && rawBrand.toLowerCase() !== 'brand' ? rawBrand : '';
-              const isCatObjectId = /^[a-f\d]{24}$/i.test(String(product.category || '').trim());
-              const eyebrow = cleanBrand || (!isCatObjectId ? product.category : '') || 'Featured';
-              return (
-                <>
-                  <Text
-                    fontSize="10px"
-                    fontWeight="800"
-                    color="gray.500"
-                    _dark={{ color: 'gray.400' }}
-                    textTransform="uppercase"
-                    letterSpacing="0.06em"
-                    noOfLines={1}
-                    lineHeight="1.2"
-                  >
-                    {eyebrow}
-                  </Text>
-                  <Text
-                    fontSize={{ base: 'xs', md: 'sm' }}
-                    fontWeight="700"
-                    color={titleColor}
-                    noOfLines={1}
-                    lineHeight="1.3"
-                    mt={0.5}
-                    _groupHover={{ color: hoverColor }}
-                    transition="color 0.15s ease"
-                  >
-                    {product.name}
-                  </Text>
-                </>
-              );
-            })()}
+            <Text
+              fontSize="10px"
+              fontWeight="800"
+              color="gray.500"
+              _dark={{ color: 'gray.400' }}
+              textTransform="uppercase"
+              letterSpacing="0.06em"
+              noOfLines={1}
+              lineHeight="1.2"
+            >
+              {eyebrow}
+            </Text>
+            <Text
+              fontSize={{ base: 'xs', md: 'sm' }}
+              fontWeight="700"
+              color={titleColor}
+              noOfLines={1}
+              lineHeight="1.3"
+              mt={0.5}
+              _groupHover={{ color: hoverColor }}
+              transition="color 0.15s ease"
+            >
+              {product.name}
+            </Text>
           </Box>
 
           {/* Bottom Price + MRP + % OFF + Quick Add */}
@@ -392,7 +408,7 @@ const ProductCardItem = memo(
                 lineHeight="1.1"
                 whiteSpace="nowrap"
               >
-                ₹{Math.round(product.price).toLocaleString('en-IN')}
+                ₹{INR_FORMATTER.format(Math.round(product.price))}
               </Text>
               {product.originalPrice > product.price && (
                 <Text
@@ -402,7 +418,7 @@ const ProductCardItem = memo(
                   fontWeight="400"
                   whiteSpace="nowrap"
                 >
-                  ₹{Math.round(product.originalPrice).toLocaleString('en-IN')}
+                  ₹{INR_FORMATTER.format(Math.round(product.originalPrice))}
                 </Text>
               )}
             </HStack>
@@ -415,8 +431,8 @@ const ProductCardItem = memo(
               rounded="lg"
               border="1.5px solid"
               borderColor="#FF3269"
-              bg={useColorModeValue('white', 'rgba(255, 50, 105, 0.14)')}
-              color={useColorModeValue('#FF3269', '#FB7185')}
+              bg={addBtnBg}
+              color={addBtnColor}
               fontWeight="800"
               fontSize="11px"
               letterSpacing="0.03em"
@@ -429,7 +445,7 @@ const ProductCardItem = memo(
             </Button>
           </Flex>
         </Flex>
-      </MotionBox>
+      </Box>
     );
   }
 );
@@ -447,12 +463,11 @@ const ProductCarousel = observer(() => {
   // Hoisted theme tokens
   const sectionBg = 'transparent';
   const cardBg = useColorModeValue('white', '#0F172A');
-  const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.14)');
   const cardBorderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.16)');
-  const titleColor = useColorModeValue('gray.900', 'white');
   const cardTitleColor = useColorModeValue('gray.800', 'gray.100');
   const hoverColor = useColorModeValue('brand.600', 'brand.300');
-  const subTextColor = useColorModeValue('gray.500', 'gray.400');
+  const addBtnBg = useColorModeValue('white', 'rgba(255, 50, 105, 0.14)');
+  const addBtnColor = useColorModeValue('#FF3269', '#FB7185');
 
   useEffect(() => {
     let isMounted = true;
@@ -466,9 +481,8 @@ const ProductCarousel = observer(() => {
           : response?.products || response?.data || [];
         const mapped = productsArray.slice(0, 12).map(mapApiProductToProduct);
         setProducts(mapped);
-      } catch (error) {
+      } catch {
         if (!isMounted) return;
-        console.error('Failed to load products', error);
         setProducts([]);
       } finally {
         if (isMounted) setIsLoading(false);
@@ -516,6 +530,21 @@ const ProductCarousel = observer(() => {
     router.push('/products');
   }, [router]);
 
+  const handleScrollLeft = useCallback(() => scroll('left'), [scroll]);
+  const handleScrollRight = useCallback(() => scroll('right'), [scroll]);
+
+  const scrollControls = useMemo(
+    () => ({
+      canScrollLeft,
+      canScrollRight,
+      onScrollLeft: handleScrollLeft,
+      onScrollRight: handleScrollRight,
+      leftAriaLabel: 'Previous products',
+      rightAriaLabel: 'Next products',
+    }),
+    [canScrollLeft, canScrollRight, handleScrollLeft, handleScrollRight]
+  );
+
   if (isLoading) {
     return <ProductCarouselSkeleton />;
   }
@@ -537,14 +566,7 @@ const ProductCarousel = observer(() => {
         title="Top Rated Products"
         subtitle="Most loved items from verified neighborhood stores near you"
         onViewAll={handleViewAllProducts}
-        scrollControls={{
-          canScrollLeft,
-          canScrollRight,
-          onScrollLeft: () => scroll('left'),
-          onScrollRight: () => scroll('right'),
-          leftAriaLabel: 'Previous products',
-          rightAriaLabel: 'Next products',
-        }}
+        scrollControls={scrollControls}
       />
 
       {/* Horizontal Touch-Friendly Product Rail */}
@@ -572,6 +594,8 @@ const ProductCarousel = observer(() => {
             borderColor={cardBorderColor}
             titleColor={cardTitleColor}
             hoverColor={hoverColor}
+            addBtnBg={addBtnBg}
+            addBtnColor={addBtnColor}
           />
         ))}
 
@@ -581,4 +605,4 @@ const ProductCarousel = observer(() => {
   );
 });
 
-export default memo(ProductCarousel);
+export default ProductCarousel;

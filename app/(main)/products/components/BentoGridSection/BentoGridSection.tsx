@@ -1,3 +1,5 @@
+'use client';
+
 import type { BoxProps } from '@chakra-ui/react';
 import {
   Badge,
@@ -54,7 +56,6 @@ import {
   FiZap,
 } from 'react-icons/fi';
 import categoryStore from '../../../../store/categoryStore/categoryStore';
-import { shopStore } from '../../../../store/shopStore/shopStore';
 
 /* ============================================================
    Types + dummy data
@@ -122,7 +123,6 @@ const PRODUCTS: Product[] = [
 ];
 
 const FILTERS: Filter[] = ['All', 'Electronics', 'Fashion', 'Lifestyle', 'Accessories', 'Gadgets'];
-const FALLBACK_IMAGE = 'https://picsum.photos/id/20/600/400';
 
 /* ============================================================
    Design tokens + motion
@@ -157,36 +157,112 @@ const useMotion = () => {
 const useParallax = (ref: React.RefObject<HTMLElement>, strength: number, disabled: boolean) => {
   useEffect(() => {
     const el = ref.current;
-    if (!el || disabled) return;
+    const host = el?.parentElement;
+    if (!el || !host || disabled) return;
+
     let raf = 0;
+    let listening = false;
     const update = () => {
       raf = 0;
-      const host = el.parentElement;
-      if (!host) return;
       const r = host.getBoundingClientRect();
       const p = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight;
       el.style.transform = `translate3d(0, ${(-p * strength).toFixed(1)}px, 0) scale(1.1)`;
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+
+    const startListening = () => {
+      if (listening) return;
+      listening = true;
+      update();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+    };
+    const stopListening = () => {
+      if (!listening) return;
+      listening = false;
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
-      if (raf) cancelAnimationFrame(raf);
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      startListening();
+      return stopListening;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) startListening();
+        else stopListening();
+      },
+      { rootMargin: '150px' }
+    );
+    observer.observe(host);
+
+    return () => {
+      observer.disconnect();
+      stopListening();
     };
   }, [ref, strength, disabled]);
 };
 
-const useCountdown = (seconds: number) => {
+// Isolated countdown digits that tick only while visible and tab-active
+const CountdownDigits = memo(({ seconds }: { seconds: number }) => {
   const [left, setLeft] = useState(seconds);
+  const timerRef = useRef<HTMLDivElement | null>(null);
+  const visibleRef = useRef(true);
+
   useEffect(() => {
-    const id = setInterval(() => setLeft((s) => (s > 0 ? s - 1 : seconds)), 1000);
+    const el = timerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        visibleRef.current = Boolean(entries[0]?.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (visibleRef.current && (typeof document === 'undefined' || !document.hidden)) {
+        setLeft((s) => (s > 0 ? s - 1 : seconds));
+      }
+    }, 1000);
     return () => clearInterval(id);
   }, [seconds]);
-  return [Math.floor(left / 3600), Math.floor((left % 3600) / 60), left % 60].map((n) => String(n).padStart(2, '0'));
-};
+
+  const [h, m, s] = [
+    Math.floor(left / 3600),
+    Math.floor((left % 3600) / 60),
+    left % 60,
+  ].map((n) => String(n).padStart(2, '0'));
+
+  return (
+    <HStack
+      ref={timerRef}
+      spacing="6px"
+      align="flex-start"
+      aria-label={`Sale ends in ${h} hours ${m} minutes ${s} seconds`}
+      role="timer"
+    >
+      {[[h, 'hr'], [m, 'min'], [s, 'sec']].map(([v, l]) => (
+        <Flex key={l} direction="column" align="center" justify="center" bg={C.ink} color={C.citron} borderRadius="12px" w={{ base: '38px', md: '56px' }} h={{ base: '48px', md: '72px' }}>
+          <Text fontSize={{ base: '18px', md: '28px' }} fontWeight={700} lineHeight={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>{v}</Text>
+          <Text fontSize="9px" opacity={0.7}>{l}</Text>
+        </Flex>
+      ))}
+    </HStack>
+  );
+});
+CountdownDigits.displayName = 'CountdownDigits';
 
 /* ============================================================
    Helpers (existing category logic)
@@ -245,16 +321,31 @@ const ROWS: Record<Variant, number> = { tall: 18, std: 12, mini: 6, wide: 9 };
 /* ============================================================
    Small building blocks
    ============================================================ */
-const SafeImage = ({
+const SafeImage = memo(({
   src, alt, tint, icon = FiShoppingBag, ...rest
 }: { src: string; alt: string; tint: Tint; icon?: IconType } & BoxProps) => {
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  const hasSrc = Boolean(src);
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>(hasSrc ? 'loading' : 'error');
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const { anim } = useMotion();
+
+  useEffect(() => {
+    if (!src) {
+      setState('error');
+      return;
+    }
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setState('ok');
+    } else {
+      setState('loading');
+    }
+  }, [src]);
+
   return (
     <Box position="absolute" inset={0} overflow="hidden" bg={tint.l} _dark={{ bg: tint.d }} {...rest}>
-      {state !== 'error' && (
+      {hasSrc && state !== 'error' && (
         <Image
-          ref={(el) => { if (el && el.complete && el.naturalWidth > 0 && state === 'loading') setState('ok'); }}
+          ref={imgRef}
           src={src}
           alt={alt}
           loading="lazy"
@@ -289,9 +380,10 @@ const SafeImage = ({
       )}
     </Box>
   );
-};
+});
+SafeImage.displayName = 'SafeImage';
 
-const Hit = ({ label, onClick }: { label: string; onClick: () => void }) => (
+const Hit = memo(({ label, onClick }: { label: string; onClick: () => void }) => (
   <chakra.button
     type="button"
     aria-label={label}
@@ -302,9 +394,10 @@ const Hit = ({ label, onClick }: { label: string; onClick: () => void }) => (
     borderRadius="inherit"
     _focusVisible={{ outline: '3px solid', outlineColor: C.ultra, outlineOffset: '-3px' }}
   />
-);
+));
+Hit.displayName = 'Hit';
 
-const Tile = ({ i = 0, children, ...rest }: BoxProps & { i?: number }) => {
+const Tile = memo(({ i = 0, children, ...rest }: BoxProps & { i?: number }) => {
   const { anim } = useMotion();
   return (
     <Box
@@ -321,9 +414,10 @@ const Tile = ({ i = 0, children, ...rest }: BoxProps & { i?: number }) => {
       {children}
     </Box>
   );
-};
+});
+Tile.displayName = 'Tile';
 
-const WishButton = ({ liked, onToggle, label, size = 38 }: { liked: boolean; onToggle: (e: React.MouseEvent) => void; label: string; size?: number }) => {
+const WishButton = memo(({ liked, onToggle, label, size = 38 }: { liked: boolean; onToggle: (_e: React.MouseEvent) => void; label: string; size?: number }) => {
   const { anim } = useMotion();
   return (
     <IconButton
@@ -345,9 +439,10 @@ const WishButton = ({ liked, onToggle, label, size = 38 }: { liked: boolean; onT
       icon={<Icon as={liked ? FaHeart : FaRegHeart} boxSize={size > 34 ? '16px' : '14px'} />}
     />
   );
-};
+});
+WishButton.displayName = 'WishButton';
 
-const AddButton = ({ added, onAdd, size = 36, label }: { added: boolean; onAdd: () => void; size?: number; label: string }) => {
+const AddButton = memo(({ added, onAdd, size = 36, label }: { added: boolean; onAdd: () => void; size?: number; label: string }) => {
   const { anim } = useMotion();
   return (
     <IconButton
@@ -369,7 +464,8 @@ const AddButton = ({ added, onAdd, size = 36, label }: { added: boolean; onAdd: 
       icon={<Icon as={added ? FiCheck : FiPlus} boxSize={size > 34 ? 5 : 4} />}
     />
   );
-};
+});
+AddButton.displayName = 'AddButton';
 
 const Rating = ({ p }: { p: Product }) => (
   <HStack spacing="3px">
@@ -379,7 +475,7 @@ const Rating = ({ p }: { p: Product }) => (
   </HStack>
 );
 
-const Qty = ({ value, onChange }: { value: number; onChange: (n: number) => void }) => (
+const Qty = ({ value, onChange }: { value: number; onChange: (_n: number) => void }) => (
   <HStack spacing={1} borderWidth="1px" borderColor="blackAlpha.200" _dark={{ borderColor: 'whiteAlpha.300' }} borderRadius="full" p="3px">
     <IconButton aria-label="Decrease quantity" onClick={() => onChange(value - 1)} variant="ghost" isRound size="sm" icon={<FiMinus />} />
     <Text minW="22px" textAlign="center" fontWeight={700} fontSize="15px" aria-live="polite">{value}</Text>
@@ -388,21 +484,22 @@ const Qty = ({ value, onChange }: { value: number; onChange: (n: number) => void
 );
 
 /* ============================================================
-   Bento tiles
+   Bento tiles (memoized individually with primitive state props)
    ============================================================ */
-interface TileActions {
-  liked: (id: string) => boolean;
-  onLike: (id: string, e: React.MouseEvent) => void;
-  onAdd: (id: string, qty?: number) => void;
-  isAdded: (id: string) => boolean;
-  onOpen: (p: Product) => void;
+interface TileHandlers {
+  onLike: (_id: string, _e: React.MouseEvent) => void;
+  onAdd: (_id: string, _qty?: number) => void;
+  onOpen: (_p: Product) => void;
 }
 
-const HeroCard = ({ p, actions }: { p: Product; actions: TileActions }) => {
+const HeroCard = memo(({ p, liked, added, onLike, onAdd, onOpen }: { p: Product; liked: boolean; added: boolean } & TileHandlers) => {
   const { anim, reduced } = useMotion();
   const parRef = useRef<HTMLDivElement>(null);
   useParallax(parRef, 22, reduced);
   const tint = TINTS[0];
+  const handleLike = useCallback((e: React.MouseEvent) => onLike(p.id, e), [onLike, p.id]);
+  const handleAdd = useCallback(() => onAdd(p.id), [onAdd, p.id]);
+  const handleOpen = useCallback(() => onOpen(p), [onOpen, p]);
   return (
     <Tile
       order={0}
@@ -444,7 +541,7 @@ const HeroCard = ({ p, actions }: { p: Product; actions: TileActions }) => {
         </Box>
       </Box>
 
-      <Hit label={`Quick view ${p.name}`} onClick={() => actions.onOpen(p)} />
+      <Hit label={`Quick view ${p.name}`} onClick={handleOpen} />
 
       <Box position="absolute" top={{ base: '16px', md: '24px' }} left={{ base: '16px', md: '24px' }} zIndex={2} pointerEvents="none" maxW="62%">
         <Badge bg={C.citron} color={C.ink} borderRadius="full" px={3} py="3px" textTransform="none" fontSize="11px" fontWeight={700}>
@@ -504,19 +601,19 @@ const HeroCard = ({ p, actions }: { p: Product; actions: TileActions }) => {
           flex={1}
           h="48px"
           borderRadius="full"
-          bg={actions.isAdded(p.id) ? '#1F9D63' : 'white'}
-          color={actions.isAdded(p.id) ? 'white' : C.ink}
-          _hover={{ bg: actions.isAdded(p.id) ? '#1F9D63' : C.citron }}
+          bg={added ? '#1F9D63' : 'white'}
+          color={added ? 'white' : C.ink}
+          _hover={{ bg: added ? '#1F9D63' : C.citron }}
           _active={{ transform: 'scale(.97)' }}
           fontWeight={700}
-          leftIcon={<Icon as={actions.isAdded(p.id) ? FiCheck : FiShoppingBag} />}
-          onClick={() => actions.onAdd(p.id)}
+          leftIcon={<Icon as={added ? FiCheck : FiShoppingBag} />}
+          onClick={handleAdd}
         >
-          {actions.isAdded(p.id) ? 'Added' : 'Add to cart'}
+          {added ? 'Added' : 'Add to cart'}
         </Button>
         <IconButton
           aria-label={`Quick view ${p.name}`}
-          onClick={() => actions.onOpen(p)}
+          onClick={handleOpen}
           h="48px"
           w="48px"
           isRound
@@ -526,14 +623,14 @@ const HeroCard = ({ p, actions }: { p: Product; actions: TileActions }) => {
           _hover={{ bg: 'whiteAlpha.200' }}
           icon={<FiMaximize2 />}
         />
-        <WishButton liked={actions.liked(p.id)} onToggle={(e) => actions.onLike(p.id, e)} label={`Wishlist ${p.name}`} size={48} />
+        <WishButton liked={liked} onToggle={handleLike} label={`Wishlist ${p.name}`} size={48} />
       </HStack>
     </Tile>
   );
-};
+});
+HeroCard.displayName = 'HeroCard';
 
-const PromoCard = ({ onShop }: { onShop: () => void }) => {
-  const [h, m, s] = useCountdown(2 * 3600 + 14 * 60 + 9);
+const PromoCard = memo(({ onShop }: { onShop: () => void }) => {
   return (
     <Tile
       order={1}
@@ -571,20 +668,14 @@ const PromoCard = ({ onShop }: { onShop: () => void }) => {
             Shop deals
           </Button>
         </Flex>
-        <HStack spacing="6px" align="flex-start" aria-label={`Sale ends in ${h} hours ${m} minutes ${s} seconds`} role="timer">
-          {[[h, 'hr'], [m, 'min'], [s, 'sec']].map(([v, l]) => (
-            <Flex key={l} direction="column" align="center" justify="center" bg={C.ink} color={C.citron} borderRadius="12px" w={{ base: '38px', md: '56px' }} h={{ base: '48px', md: '72px' }}>
-              <Text fontSize={{ base: '18px', md: '28px' }} fontWeight={700} lineHeight={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>{v}</Text>
-              <Text fontSize="9px" opacity={0.7}>{l}</Text>
-            </Flex>
-          ))}
-        </HStack>
+        <CountdownDigits seconds={2 * 3600 + 14 * 60 + 9} />
       </Flex>
     </Tile>
   );
-};
+});
+PromoCard.displayName = 'PromoCard';
 
-const JustInCard = ({ items, orderBase, onOpen, onAll }: { items: Product[]; orderBase: number; onOpen: (p: Product) => void; onAll: () => void }) => (
+const JustInCard = memo(({ items, orderBase, onOpen, onAll }: { items: Product[]; orderBase: number; onOpen: (_p: Product) => void; onAll: () => void }) => (
   <Tile
     order={{ base: orderBase, md: 2 }}
     gridColumn="span 2"
@@ -621,15 +712,18 @@ const JustInCard = ({ items, orderBase, onOpen, onAll }: { items: Product[]; ord
       ))}
     </Box>
   </Tile>
-);
+));
+JustInCard.displayName = 'JustInCard';
 
-const ProductTile = ({ p, variant, i, order, actions }: { p: Product; variant: Variant; i: number; order: number; actions: TileActions }) => {
+const ProductTile = memo(({ p, variant, i, order, liked, added, onLike, onAdd, onOpen }: { p: Product; variant: Variant; i: number; order: number; liked: boolean; added: boolean } & TileHandlers) => {
   const tint = TINTS[i % TINTS.length];
-  const liked = actions.liked(p.id);
-  const added = actions.isAdded(p.id);
   const chip = p.tag || `${pct(p)}% off`;
   const isWide = variant === 'wide';
   const isMini = variant === 'mini';
+
+  const handleLike = useCallback((e: React.MouseEvent) => onLike(p.id, e), [onLike, p.id]);
+  const handleAdd = useCallback(() => onAdd(p.id), [onAdd, p.id]);
+  const handleOpen = useCallback(() => onOpen(p), [onOpen, p]);
 
   const chipEl = (
     <Badge bg={p.tag ? C.citron : C.coral} color={p.tag ? C.ink : 'white'} borderRadius="full" px="8px" py="2px" fontSize="10px" fontWeight={700} textTransform="none" boxShadow="0 2px 8px rgba(19,21,43,.2)">
@@ -656,13 +750,13 @@ const ProductTile = ({ p, variant, i, order, actions }: { p: Product; variant: V
                 <Text fontWeight={700} fontSize="16px" lineHeight={1.1}>{fmt(p.price)}</Text>
                 <Text fontSize="11px" textDecoration="line-through" {...mutedText}>{fmt(p.compareAt)}</Text>
               </Box>
-              <Box position="relative" zIndex={3}><AddButton added={added} onAdd={() => actions.onAdd(p.id)} label={`Add ${p.name} to cart`} /></Box>
+              <Box position="relative" zIndex={3}><AddButton added={added} onAdd={handleAdd} label={`Add ${p.name} to cart`} /></Box>
             </Flex>
           </Flex>
         </Flex>
-        <Hit label={`Quick view ${p.name}`} onClick={() => actions.onOpen(p)} />
+        <Hit label={`Quick view ${p.name}`} onClick={handleOpen} />
         <Box position="absolute" top="8px" left="8px" zIndex={3}>
-          <WishButton liked={liked} onToggle={(e) => actions.onLike(p.id, e)} label={`Wishlist ${p.name}`} size={34} />
+          <WishButton liked={liked} onToggle={handleLike} label={`Wishlist ${p.name}`} size={34} />
         </Box>
       </Tile>
     );
@@ -671,18 +765,18 @@ const ProductTile = ({ p, variant, i, order, actions }: { p: Product; variant: V
   return (
     <Tile i={i} order={order} gridColumn="span 1" gridRow={`span ${ROWS[variant]}`} borderRadius={isMini ? '22px' : '26px'} bg={tint.l} _dark={{ bg: tint.d }}>
       <SafeImage src={p.image} alt={p.name} tint={tint} />
-      <Hit label={`Quick view ${p.name}`} onClick={() => actions.onOpen(p)} />
+      <Hit label={`Quick view ${p.name}`} onClick={handleOpen} />
 
       <Box position="absolute" top="8px" left="8px" zIndex={2} pointerEvents="none">{chipEl}</Box>
       <Box position="absolute" top="6px" right="6px" zIndex={3}>
-        <WishButton liked={liked} onToggle={(e) => actions.onLike(p.id, e)} label={`Wishlist ${p.name}`} size={isMini ? 32 : 36} />
+        <WishButton liked={liked} onToggle={handleLike} label={`Wishlist ${p.name}`} size={isMini ? 32 : 36} />
       </Box>
 
       {isMini ? (
         <Flex position="absolute" left="6px" right="6px" bottom="6px" justify="space-between" align="center" zIndex={2} pointerEvents="none">
           <Box borderRadius="full" px="10px" py="4px" fontSize="12px" fontWeight={700} {...surface}>{fmt(p.price)}</Box>
           <Box pointerEvents="auto" position="relative" zIndex={3}>
-            <AddButton added={added} onAdd={() => actions.onAdd(p.id)} size={32} label={`Add ${p.name} to cart`} />
+            <AddButton added={added} onAdd={handleAdd} size={32} label={`Add ${p.name} to cart`} />
           </Box>
         </Flex>
       ) : (
@@ -695,25 +789,27 @@ const ProductTile = ({ p, variant, i, order, actions }: { p: Product; variant: V
               <Text fontSize="11px" textDecoration="line-through" {...mutedText}>{fmt(p.compareAt)}</Text>
             </Box>
             <Box pointerEvents="auto" position="relative" zIndex={3}>
-              <AddButton added={added} onAdd={() => actions.onAdd(p.id)} label={`Add ${p.name} to cart`} />
+              <AddButton added={added} onAdd={handleAdd} label={`Add ${p.name} to cart`} />
             </Box>
           </Flex>
         </Box>
       )}
     </Tile>
   );
-};
+});
+ProductTile.displayName = 'ProductTile';
 
 /* ---------- API-driven category tile (existing data flow) ---------- */
-const CategoryTile = ({
-  cat, images, index, span, liked, onLike, reduced,
-}: { cat: any; images: string[]; index: number; span: number; liked: boolean; onLike: (e: React.MouseEvent) => void; reduced: boolean }) => {
+const CategoryTile = memo(({
+  cat, images, index, span, liked, onToggleLike, reduced,
+}: { cat: any; images: string[]; index: number; span: number; liked: boolean; onToggleLike: (_id: string, _e: React.MouseEvent) => void; reduced: boolean }) => {
   const name: string = cat.name || 'Category';
   const colorScheme = getCategoryColor(name);
   const CatIcon = getCategoryIcon(name);
   const productCount = cat.productCount || cat.products?.length || 0;
   const discount = productCount > 10 ? `${stableDiscount(String(cat._id))}% off` : '';
   const tint = TINTS[(index + 1) % TINTS.length];
+  const handleLike = useCallback((e: React.MouseEvent) => onToggleLike(cat._id, e), [onToggleLike, cat._id]);
   return (
     <Tile
       i={index}
@@ -724,14 +820,14 @@ const CategoryTile = ({
       _dark={{ bg: tint.d }}
     >
       {images.map((src, i) => (
-        <SafeImage key={`${src}-${i}`} src={src} alt={i === 0 ? name : ''} tint={tint} icon={CatIcon} opacity={i === (cat.__idx || 0) ? 1 : 0} transition={reduced ? undefined : 'opacity .8s ease'} />
+        <SafeImage key={`${src}-${i}`} src={src} alt={i === 0 ? name : ''} tint={tint} icon={CatIcon} opacity={i === 0 ? 1 : 0} transition={reduced ? undefined : 'opacity .8s ease'} />
       ))}
       <Box position="absolute" inset={0} bgGradient="linear(to-b, rgba(0,0,0,0) 35%, rgba(10,12,30,.78) 100%)" pointerEvents="none" />
       <Badge position="absolute" top="10px" left="10px" colorScheme={colorScheme} variant="solid" borderRadius="full" px="8px" py="3px" fontSize="10px" textTransform="none" zIndex={2}>
         <HStack spacing="4px"><Icon as={CatIcon} boxSize="10px" /><Text>{cat.isFeatured ? 'Featured' : 'Trending'}</Text></HStack>
       </Badge>
       <Box position="absolute" top="6px" right="6px" zIndex={3}>
-        <WishButton liked={liked} onToggle={onLike} label={`Wishlist ${name}`} size={34} />
+        <WishButton liked={liked} onToggle={handleLike} label={`Wishlist ${name}`} size={34} />
       </Box>
       <VStack position="absolute" left={0} right={0} bottom={0} p="12px" align="flex-start" spacing="4px" color="white" zIndex={2}>
         <Heading as="h3" fontSize={{ base: '18px', md: '22px' }} fontWeight={700} letterSpacing="-0.02em" noOfLines={1} w="100%">{name}</Heading>
@@ -742,14 +838,15 @@ const CategoryTile = ({
       </VStack>
     </Tile>
   );
-};
+});
+CategoryTile.displayName = 'CategoryTile';
 
 /* ============================================================
    Drawers
    ============================================================ */
 const QuickView = ({
   product, isOpen, onClose, liked, onLike, added, onAdd,
-}: { product: Product | null; isOpen: boolean; onClose: () => void; liked: boolean; onLike: (e: React.MouseEvent) => void; added: boolean; onAdd: (qty: number) => void }) => {
+}: { product: Product | null; isOpen: boolean; onClose: () => void; liked: boolean; onLike: (_e: React.MouseEvent) => void; added: boolean; onAdd: (_qty: number) => void }) => {
   const placement = (useBreakpointValue({ base: 'bottom', md: 'right' }) ?? 'bottom') as 'bottom' | 'right';
   const [qty, setQty] = useState(1);
   useEffect(() => { setQty(1); }, [product?.id]);
@@ -821,7 +918,7 @@ const QuickView = ({
 
 const CartDrawer = ({
   isOpen, onClose, lines, onQty, onCheckout,
-}: { isOpen: boolean; onClose: () => void; lines: { p: Product; qty: number }[]; onQty: (id: string, qty: number) => void; onCheckout: () => void }) => {
+}: { isOpen: boolean; onClose: () => void; lines: { p: Product; qty: number }[]; onQty: (_id: string, _qty: number) => void; onCheckout: () => void }) => {
   const placement = (useBreakpointValue({ base: 'bottom', md: 'right' }) ?? 'bottom') as 'bottom' | 'right';
   const total = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
   return (
@@ -897,7 +994,7 @@ const BentoGridSection = observer(() => {
   const skEnd = useColorModeValue('#F3F2FF', '#34308A');
 
   const ALL_PRODUCTS = useMemo(() => [HERO, ...PRODUCTS], []);
-  const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
+  const cartCount = useMemo(() => Object.values(cart).reduce((a, b) => a + b, 0), [cart]);
   const cartLines = useMemo(
     () => Object.entries(cart).map(([id, qty]) => ({ p: ALL_PRODUCTS.find((x) => x.id === id)!, qty })).filter((l) => l.p),
     [cart, ALL_PRODUCTS]
@@ -922,9 +1019,8 @@ const BentoGridSection = observer(() => {
         } else {
           throw new Error('Invalid categories response');
         }
-      } catch (err) {
+      } catch {
         if (!isMounted) return;
-        console.error(err);
         toast({ title: 'Error', description: 'Failed to load categories', status: 'error', duration: 3000 });
       } finally {
         if (isMounted) setLoading(false);
@@ -936,13 +1032,13 @@ const BentoGridSection = observer(() => {
     };
   }, [toast]);
 
-  // 2. Map category images (uses category image directly without spamming product API for every category)
+  // 2. Map category images (normalizes object/string images without falling back to external placeholder requests)
   useEffect(() => {
     if (categories.length === 0) return;
-    const entries: [string, string[]][] = categories.slice(0, 7).map((cat) => [
-      cat._id,
-      [cat.image || FALLBACK_IMAGE],
-    ]);
+    const entries: [string, string[]][] = categories.slice(0, 7).map((cat) => {
+      const imgUrl = typeof cat.image === 'string' ? cat.image : cat.image?.url || '';
+      return [cat._id, [imgUrl]];
+    });
     setCategoryImages(new Map<string, string[]>(entries));
   }, [categories]);
 
@@ -976,18 +1072,17 @@ const BentoGridSection = observer(() => {
 
   const openQV = useCallback((p: Product) => { setQv(p); setQvOpen(true); }, []);
 
-  const shopDeals = () => {
+  const shopDeals = useCallback(() => {
     setFilter('Gadgets');
     requestAnimationFrame(() => gridRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }));
-  };
+  }, [reduced]);
 
-  const actions: TileActions = {
-    liked: (id) => likedItems.has(id),
-    onLike: toggleLike,
-    onAdd: addToCart,
-    isAdded: (id) => justAdded === id,
-    onOpen: openQV,
-  };
+  const handleFilterAll = useCallback(() => setFilter('All'), []);
+  const handleCloseQV = useCallback(() => setQvOpen(false), []);
+  const handleCloseCart = useCallback(() => setCartOpen(false), []);
+  const handleCheckout = useCallback(() => {
+    toast({ title: 'Checkout is not connected yet', status: 'info', duration: 2500 });
+  }, [toast]);
 
   const visible = useMemo(() => PRODUCTS.filter((p) => filter === 'All' || p.category === filter), [filter]);
   const variants = useMemo(() => assignVariants(visible.length), [visible.length]);
@@ -1096,11 +1191,29 @@ const BentoGridSection = observer(() => {
           gap={{ base: '10px', md: '12px' }}
           scrollMarginTop="12px"
         >
-          <HeroCard p={HERO} actions={actions} />
+          <HeroCard
+            p={HERO}
+            liked={likedItems.has(HERO.id)}
+            added={justAdded === HERO.id}
+            onLike={toggleLike}
+            onAdd={addToCart}
+            onOpen={openQV}
+          />
           <PromoCard onShop={shopDeals} />
-          <JustInCard items={justIn} orderBase={justInOrder} onOpen={openQV} onAll={() => setFilter('All')} />
+          <JustInCard items={justIn} orderBase={justInOrder} onOpen={openQV} onAll={handleFilterAll} />
           {visible.map((p, i) => (
-            <ProductTile key={`${filter}-${p.id}`} p={p} variant={variants[i]} i={i} order={10 + i * 2} actions={actions} />
+            <ProductTile
+              key={`${filter}-${p.id}`}
+              p={p}
+              variant={variants[i]}
+              i={i}
+              order={10 + i * 2}
+              liked={likedItems.has(p.id)}
+              added={justAdded === p.id}
+              onLike={toggleLike}
+              onAdd={addToCart}
+              onOpen={openQV}
+            />
           ))}
         </Box>
 
@@ -1120,16 +1233,16 @@ const BentoGridSection = observer(() => {
             ) : (
               <Box display="grid" gridTemplateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }} gap={{ base: '10px', md: '12px' }}>
                 {categories.slice(0, 7).map((cat, idx) => {
-                  const images = categoryImages.get(cat._id) || [cat.image || FALLBACK_IMAGE];
+                  const images = categoryImages.get(cat._id) || [''];
                   return (
                     <CategoryTile
                       key={cat._id}
-                      cat={{ ...cat, __idx: 0 }}
+                      cat={cat}
                       images={images}
                       index={idx}
                       span={catSpan(idx)}
                       liked={likedItems.has(cat._id)}
-                      onLike={(e) => toggleLike(cat._id, e)}
+                      onToggleLike={toggleLike}
                       reduced={reduced}
                     />
                   );
@@ -1143,7 +1256,7 @@ const BentoGridSection = observer(() => {
         <QuickView
           product={qv}
           isOpen={qvOpen}
-          onClose={() => setQvOpen(false)}
+          onClose={handleCloseQV}
           liked={qv ? likedItems.has(qv.id) : false}
           onLike={(e) => qv && toggleLike(qv.id, e)}
           added={qv ? justAdded === qv.id : false}
@@ -1153,14 +1266,14 @@ const BentoGridSection = observer(() => {
       {cartOpen && (
         <CartDrawer
           isOpen={cartOpen}
-          onClose={() => setCartOpen(false)}
+          onClose={handleCloseCart}
           lines={cartLines}
           onQty={setQty}
-          onCheckout={() => toast({ title: 'Checkout is not connected yet', status: 'info', duration: 2500 })}
+          onCheckout={handleCheckout}
         />
       )}
     </Box>
   );
 });
 
-export default memo(BentoGridSection);
+export default BentoGridSection;

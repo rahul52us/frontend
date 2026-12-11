@@ -1,26 +1,68 @@
 "use client"
-import { IconButton, useColorModeValue, useToast, Box, Image, Text } from "@chakra-ui/react";
+import { IconButton, useToast, Box, Image, Text } from "@chakra-ui/react";
+import { useCallback } from "react";
 import { FiHeart } from "react-icons/fi";
 import { observer } from "mobx-react-lite";
 import stores from "../../../../store/stores";
 
+const extractThumbUrl = (val: any): string => {
+    if (!val) return "";
+    if (typeof val === "string") return val;
+    return val.url || val.src || "";
+};
+
+const WishlistToastCard = ({ name, displayImage }: { name: string; displayImage: string }) => (
+    <Box
+        p={4}
+        bg="white"
+        _dark={{ bg: "gray.800" }}
+        boxShadow="2xl"
+        borderRadius="2xl"
+        borderLeft="6px solid"
+        borderColor="green.400"
+        display="flex"
+        alignItems="center"
+        gap={5}
+        minW="320px"
+        maxW="420px"
+        overflow="hidden"
+    >
+        {displayImage && (
+            <Image
+                src={displayImage}
+                alt={name}
+                boxSize="56px"
+                objectFit="cover"
+                borderRadius="xl"
+                border="2px solid white"
+                boxShadow="md"
+            />
+        )}
+        <Box flex="1" minW={0}>
+            <Text color="gray.900" _dark={{ color: "gray.100" }} fontWeight="bold" fontSize="md" mb={0.5}>
+                Added to Favorites
+            </Text>
+            <Text color="gray.600" _dark={{ color: "gray.300" }} fontSize="sm" noOfLines={1} fontWeight="medium">
+                {name}
+            </Text>
+        </Box>
+        <FiHeart fill="#e53e3e" color="#e53e3e" size={24} style={{ flexShrink: 0 }} />
+    </Box>
+);
+
 const ProductLikeButton = observer(({ product }: { product: any }) => {
     const { auth: authStore } = stores;
     const toast = useToast();
-    const toastBg = useColorModeValue("white", "gray.800");
-    const toastTitleColor = useColorModeValue("gray.900", "gray.100");
-    const toastSubColor = useColorModeValue("gray.600", "gray.300");
-    if (!product?._id) {
-        return null;
-    }
-    const { _id, name, image, images } = product;
-    const displayImage = image || (images && images.length > 0 ? images[0] : "");
+    const productId = product?._id;
+    const name = product?.name || product?.title || "Product";
+    const displayImage = extractThumbUrl(product?.image) || extractThumbUrl(product?.images?.[0]);
+    const isLiked = Boolean(productId && authStore.wishlist?.some((p: any) => p?._id === productId));
 
-    const isLiked = authStore.wishlist?.some((p: any) => p?._id === _id);
-
-    const handleLike = async (e: React.MouseEvent) => {
+    const handleLike = useCallback(async (e: React.MouseEvent) => {
         e.stopPropagation();
         e.preventDefault();
+
+        if (!productId) return;
 
         if (!authStore.user) {
             toast({
@@ -33,91 +75,18 @@ const ProductLikeButton = observer(({ product }: { product: any }) => {
         }
 
         try {
-            const res = await authStore.toggleLikeProduct(_id);
+            const res = await authStore.toggleLikeProduct(productId);
             const likedNow =
                 typeof res?.data?.liked === "boolean" ? res.data.liked : !isLiked;
 
             if (likedNow) {
                 toast({
                     position: "bottom",
-                    duration: 4000,
+                    duration: 3500,
                     isClosable: true,
-                    render: () => (
-                        <Box
-                            p={4}
-                            bg={toastBg}
-                            boxShadow="2xl"
-                            borderRadius="2xl"
-                            borderLeft="6px solid"
-                            borderColor="green.400"
-                            display="flex"
-                            alignItems="center"
-                            gap={5}
-                            minW="340px"
-                            maxW="420px"
-                            overflow="hidden"
-                            transform="scale(1)"
-                            _before={{
-                                content: '""',
-                                position: "absolute",
-                                inset: 0,
-                                bg: "green.50",
-                                opacity: 0.12,
-                                zIndex: -1,
-                            }}
-                        >
-                            <Box position="relative">
-                                <Image
-                                    src={displayImage}
-                                    alt={name}
-                                    boxSize="64px"
-                                    objectFit="cover"
-                                    borderRadius="xl"
-                                    border="2px solid white"
-                                    boxShadow="md"
-                                    fallbackSrc="https://via.placeholder.com/64?text=Img"
-                                />
-                                <Box
-                                    position="absolute"
-                                    inset="-4px"
-                                    borderRadius="xl"
-                                    bg="green.400"
-                                    opacity={0.2}
-                                    filter="blur(8px)"
-                                    zIndex={-1}
-                                />
-                            </Box>
-
-                            <Box flex="1">
-                                <Text
-                                    color={toastTitleColor}
-                                    fontWeight="bold"
-                                    fontSize="md"
-                                    mb={1}
-                                >
-                                    Added to Favorites
-                                </Text>
-                                <Text
-                                    color={toastSubColor}
-                                    fontSize="sm"
-                                    noOfLines={1}
-                                    fontWeight="medium"
-                                >
-                                    {name}
-                                </Text>
-                            </Box>
-
-                            <FiHeart
-                                fill="#e53e3e"
-                                color="#e53e3e"
-                                size={28}
-                                style={{ flexShrink: 0 }}
-                            />
-                        </Box>
-                    ),
+                    render: () => <WishlistToastCard name={name} displayImage={displayImage} />,
                 });
             }
-
         } catch {
             toast({
                 title: "Failed to toggle like",
@@ -126,7 +95,11 @@ const ProductLikeButton = observer(({ product }: { product: any }) => {
                 isClosable: true,
             });
         }
-    };
+    }, [authStore, displayImage, isLiked, name, productId, toast]);
+
+    if (!productId) {
+        return null;
+    }
 
     return (
         <IconButton

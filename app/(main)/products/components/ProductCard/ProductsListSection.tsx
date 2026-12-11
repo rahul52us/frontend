@@ -5,28 +5,27 @@ import {
   Button,
   Flex,
   Icon,
-  useColorModeValue,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { FiArrowRight, FiShoppingBag } from "react-icons/fi";
 import SectionHeader from "../../../../component/common/SectionHeader/SectionHeader";
 import ShopSection from "../../../component/shopSection/ShopSection";
 
 const ProductsListSection = () => {
   const router = useRouter();
-  const pageBg = "transparent";
-  const titleColor = useColorModeValue("#282C3F", "white");
-  const ctaBorder = useColorModeValue("gray.300", "whiteAlpha.200");
+  const handleExploreShops = useCallback(() => {
+    router.push("/shops");
+  }, [router]);
 
   return (
-    <Box bg={pageBg} py={{ base: 4, md: 6 }} overflow="hidden">
+    <Box bg="transparent" py={{ base: 4, md: 6 }} overflow="hidden">
       <SectionHeader
         eyebrow="Neighborhood Stores"
         eyebrowIcon={FiShoppingBag}
         title="Verified Local Shops"
         subtitle="Discover trusted neighborhood stores near you"
-        onViewAll={() => router.push("/shops")}
+        onViewAll={handleExploreShops}
       />
 
       <Box>
@@ -37,10 +36,11 @@ const ProductsListSection = () => {
         <Button
           size={{ base: "sm", md: "md" }}
           variant="outline"
-          borderColor={ctaBorder}
-          color={titleColor}
+          borderColor="gray.300"
+          _dark={{ borderColor: "whiteAlpha.200" }}
+          color="var(--color-text)"
           rightIcon={<Icon as={FiArrowRight} />}
-          onClick={() => router.push("/shops")}
+          onClick={handleExploreShops}
           rounded="full"
           px={7}
           fontWeight="700"

@@ -10,14 +10,16 @@ import {
   Icon,
   Image,
   Text,
-  useColorModeValue,
+  useColorMode,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
-import React, { useState, memo } from "react";
+import React, { useCallback, useEffect, useRef, useState, memo } from "react";
 import { FiCheck, FiMapPin, FiShoppingBag } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
 import ProductLikeButton from "./ProductLikeButton";
+
+const INR_FORMATTER = new Intl.NumberFormat("en-IN");
 
 const extractImageUrl = (img: any): string => {
   if (!img) return "";
@@ -47,18 +49,27 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Theme color tokens
-  const cardBg = useColorModeValue("white", "#131C31");
-  const borderColor = useColorModeValue("#ECEFF5", "rgba(148, 163, 184, 0.16)");
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    };
+  }, []);
+
+  // Single ColorMode subscription instead of 8 useColorModeValue hooks per card
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === "dark";
+  const cardBg = isDark ? "#131C31" : "white";
+  const borderColor = isDark ? "rgba(148, 163, 184, 0.16)" : "#ECEFF5";
   const imageBg = "white";
-  const textPrimary = useColorModeValue("#111827", "#F8FAFC");
-  const textMuted = useColorModeValue("#6B7280", "#94A3B8");
-  const priceColor = useColorModeValue("#111827", "#FFFFFF");
+  const textPrimary = isDark ? "#F8FAFC" : "#111827";
+  const textMuted = isDark ? "#94A3B8" : "#6B7280";
+  const priceColor = isDark ? "#FFFFFF" : "#111827";
   const hoverColor = "var(--color-primary-text)";
-  const addBtnBg = useColorModeValue("white", "#1E293B");
-  const addBtnColor = useColorModeValue("#FF3269", "#FB7185");
-  const addBtnBorder = useColorModeValue("#FF3269", "#FB7185");
+  const addBtnBg = isDark ? "#1E293B" : "white";
+  const addBtnColor = isDark ? "#FB7185" : "#FF3269";
+  const addBtnBorder = isDark ? "#FB7185" : "#FF3269";
 
   const { showAddToCartToast } = useCartToast();
   const { cartStore } = stores;
@@ -95,7 +106,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const shopId = shopObj?._id || (typeof product?.company === "string" ? product.company : "");
   const shopName = String(shopObj?.name || product?.shopName || "").trim();
 
-  const handleAddToCart = async (e: React.MouseEvent) => {
+  const handleAddToCart = useCallback(async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isAdding || isOutOfStock) return;
     try {
@@ -103,18 +114,24 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
       await cartStore.addToCart(product);
       showAddToCartToast(product);
       setJustAdded(true);
-      setTimeout(() => setJustAdded(false), 1200);
+      if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+      addedTimerRef.current = setTimeout(() => setJustAdded(false), 1200);
     } catch (err: any) {
       // eslint-disable-next-line no-console
       console.error("Add to cart failed:", err?.response?.data?.message || err?.message);
     } finally {
       setIsAdding(false);
     }
-  };
+  }, [cartStore, isAdding, isOutOfStock, product, showAddToCartToast]);
 
-  const navigateToProduct = () => {
+  const navigateToProduct = useCallback(() => {
     router.push(`/product?productId=${productId || _id}`);
-  };
+  }, [router, productId, _id]);
+
+  const handleShopClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (shopId) router.push(`/shop?id=${shopId}`);
+  }, [router, shopId]);
 
   return (
     <Box
@@ -326,7 +343,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
               lineHeight="1.1"
               whiteSpace="nowrap"
             >
-              ₹{finalPrice.toLocaleString("en-IN")}
+              ₹{INR_FORMATTER.format(Math.round(finalPrice))}
             </Text>
 
             {hasDiscount && (
@@ -337,7 +354,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
                 lineHeight="1"
                 whiteSpace="nowrap"
               >
-                ₹{rawOriginalPrice.toLocaleString("en-IN")}
+                ₹{INR_FORMATTER.format(Math.round(rawOriginalPrice))}
               </Text>
             )}
 
@@ -385,10 +402,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
               spacing={1}
               color={textMuted}
               _hover={{ color: hoverColor }}
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push(`/shop?id=${shopId}`);
-              }}
+              onClick={handleShopClick}
               w="fit-content"
               maxW="65%"
             >

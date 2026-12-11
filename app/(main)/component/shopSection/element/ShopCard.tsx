@@ -12,12 +12,10 @@ import {
   Text,
   Tooltip,
   VStack,
-  useColorModeValue,
+  useColorMode,
 } from "@chakra-ui/react";
-import { keyframes } from "@emotion/react";
-import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import React, { memo, useState } from "react";
+import React, { memo, useCallback, useState } from "react";
 import { FaStar } from "react-icons/fa";
 import {
   FiArrowUpRight,
@@ -33,11 +31,10 @@ import {
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
 
-const pulseRing = keyframes`
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(72, 187, 120, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(72, 187, 120, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(72, 187, 120, 0); }
-`;
+const INR_FORMATTER = new Intl.NumberFormat("en-IN");
+const TODAY_WEEKDAY_KEY = new Date()
+  .toLocaleDateString("en-US", { weekday: "long" })
+  .toLowerCase();
 
 interface ShopCardProps {
   shop: {
@@ -90,14 +87,12 @@ interface ShopCardProps {
     distanceKm?: number;
     [key: string]: any;
   };
-  onClick?: (shop?: any) => void;
-  onView?: (shop?: any) => void;
-  onEdit?: (shop?: any) => void;
+  onClick?: (_shop?: any) => void;
+  onView?: (_shop?: any) => void;
+  onEdit?: (_shop?: any) => void;
   showAdminActions?: boolean;
   bestsellers?: any[];
 }
-
-const MotionBox = motion(Box);
 
 const ShopCard: React.FC<ShopCardProps> = ({
   shop,
@@ -112,24 +107,26 @@ const ShopCard: React.FC<ShopCardProps> = ({
   const { showAddToCartToast } = useCartToast();
   const [addingProductId, setAddingProductId] = useState<string | null>(null);
 
-  // Theme-aware tokens hoisted unconditionally to top
-  const cardBg = useColorModeValue("white", "var(--color-surface)");
-  const borderColor = useColorModeValue("var(--color-border)", "var(--color-border)");
-  const titleColor = useColorModeValue("var(--color-text)", "var(--color-text)");
-  const mutedText = useColorModeValue("var(--color-text-muted)", "var(--color-text-muted)");
-  const dockBg = useColorModeValue("var(--color-surface-hover)", "var(--color-surface-hover)");
-  const chipBg = useColorModeValue("var(--color-surface-hover)", "var(--color-surface-hover)");
-  const chipColor = useColorModeValue("var(--color-text)", "var(--color-text)");
-  const hoverTitleColor = useColorModeValue("brand.600", "brand.300");
-  const thumbBg = useColorModeValue("gray.100", "gray.800");
-  const callBtnBg = useColorModeValue("green.50", "rgba(34, 197, 94, 0.16)");
-  const callBtnColor = useColorModeValue("green.600", "green.300");
-  const desktopActionBg = useColorModeValue("white", "rgba(255, 255, 255, 0.08)");
-  const desktopActionBorder = useColorModeValue("gray.200", "whiteAlpha.200");
-  const addPillBg = useColorModeValue("white", "rgba(255, 50, 105, 0.14)");
-  const addPillColor = useColorModeValue("#FF3269", "#FB7185");
-  const addPillBorder = useColorModeValue("#FF3269", "#FB7185");
-  const miniCardBg = useColorModeValue("#F8FAFC", "rgba(255, 255, 255, 0.04)");
+  // Single ColorMode subscription + CSS vars (replaces 17 useColorModeValue hooks per card)
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === "dark";
+  const cardBg = isDark ? "var(--color-surface)" : "white";
+  const borderColor = "var(--color-border)";
+  const titleColor = "var(--color-text)";
+  const mutedText = "var(--color-text-muted)";
+  const dockBg = "var(--color-surface-hover)";
+  const chipBg = "var(--color-surface-hover)";
+  const chipColor = "var(--color-text)";
+  const hoverTitleColor = isDark ? "brand.300" : "brand.600";
+  const thumbBg = isDark ? "gray.800" : "gray.100";
+  const callBtnBg = isDark ? "rgba(34, 197, 94, 0.16)" : "green.50";
+  const callBtnColor = isDark ? "green.300" : "green.600";
+  const desktopActionBg = isDark ? "rgba(255, 255, 255, 0.08)" : "white";
+  const desktopActionBorder = isDark ? "whiteAlpha.200" : "gray.200";
+  const addPillBg = isDark ? "rgba(255, 50, 105, 0.14)" : "white";
+  const addPillColor = isDark ? "#FB7185" : "#FF3269";
+  const addPillBorder = isDark ? "#FB7185" : "#FF3269";
+  const miniCardBg = isDark ? "rgba(255, 255, 255, 0.04)" : "#F8FAFC";
 
   const shopSlug = shop?.name?.replace(/\s+/g, "-").toLowerCase() || "shop";
 
@@ -162,27 +159,26 @@ const ShopCard: React.FC<ShopCardProps> = ({
       .filter(Boolean)
       .join(", ") || "Nearby Local Store";
 
-  const todayKey = new Date()
-    .toLocaleDateString("en-US", { weekday: "long" })
-    .toLowerCase() as keyof ShopCardProps["shop"]["operatingHours"];
-  const todayHours = shop?.operatingHours?.[todayKey] || "9:00 AM – 9:00 PM";
+  const todayHours =
+    shop?.operatingHours?.[TODAY_WEEKDAY_KEY as keyof NonNullable<ShopCardProps["shop"]["operatingHours"]>] ||
+    "9:00 AM – 9:00 PM";
 
-  const handleNavigate = () => {
+  const handleNavigate = useCallback(() => {
     if (shop?._id) {
       router.push(`/shop?id=${shop._id}&slug=${shopSlug}`);
       return;
     }
     router.push(`/shop-details?title=${shopSlug}`);
-  };
+  }, [router, shop?._id, shopSlug]);
 
-  const handleCallShop = (e: React.MouseEvent) => {
+  const handleCallShop = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     if (shop?.contactInfo?.phone) {
       window.location.href = `tel:${shop.contactInfo.phone}`;
     }
-  };
+  }, [shop?.contactInfo?.phone]);
 
-  const handleOpenDirections = (e: React.MouseEvent) => {
+  const handleOpenDirections = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     const query = encodeURIComponent(
       `${shop?.name || ""} ${shop?.location?.address || ""} ${
@@ -193,9 +189,9 @@ const ShopCard: React.FC<ShopCardProps> = ({
       `https://www.google.com/maps/search/?api=1&query=${query}`,
       "_blank"
     );
-  };
+  }, [shop?.name, shop?.location?.address, shop?.location?.city]);
 
-  const handleCardClick = () => {
+  const handleCardClick = useCallback(() => {
     if (onClick) {
       onClick(shop);
       return;
@@ -205,7 +201,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
       return;
     }
     handleNavigate();
-  };
+  }, [handleNavigate, onClick, onView, shop, showAdminActions]);
 
   const getAdminReviewBadge = () => {
     switch (shop?.reviewStatus) {
@@ -229,7 +225,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
           1. NATIVE MOBILE APP CARD (Horizontal, Compact, Fast-Scanning)
           Visible on Mobile (`base`), Hidden on Tablet/Desktop (`md`)
          =================================================================== */}
-      <MotionBox
+      <Box
         display={{ base: "block", md: "none" }}
         w="full"
         bg={cardBg}
@@ -240,8 +236,8 @@ const ShopCard: React.FC<ShopCardProps> = ({
         boxShadow="0 2px 10px rgba(0, 0, 0, 0.03)"
         cursor="pointer"
         onClick={handleCardClick}
-        whileTap={{ scale: 0.98 }}
-        transition={{ duration: 0.15 }}
+        _active={{ transform: "scale(0.98)" }}
+        transition="transform 0.15s ease"
         position="relative"
         overflow="hidden"
       >
@@ -263,6 +259,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
               h="full"
               objectFit="cover"
               loading="lazy"
+              decoding="async"
             />
             <Box
               position="absolute"
@@ -287,7 +284,6 @@ const ShopCard: React.FC<ShopCardProps> = ({
                 h="5px"
                 rounded="full"
                 bg={isOpen ? "green.500" : "red.500"}
-                animation={isOpen ? `${pulseRing} 2s infinite` : undefined}
               />
               <Text
                 fontSize="8px"
@@ -314,6 +310,8 @@ const ShopCard: React.FC<ShopCardProps> = ({
                 boxSize="26px"
                 rounded="lg"
                 objectFit="cover"
+                loading="lazy"
+                decoding="async"
                 border="1.5px solid white"
                 bg="white"
                 boxShadow="sm"
@@ -616,6 +614,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
                             h="full"
                             objectFit="contain"
                             loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <Flex w="full" h="full" align="center" justify="center" color="gray.400">
@@ -655,7 +654,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
                     <Box mt="auto">
                       <HStack spacing={1} align="baseline" mb={1.5}>
                         <Text fontSize="11px" fontWeight="800" color={titleColor}>
-                          ₹{Math.round(price).toLocaleString("en-IN")}
+                          ₹{INR_FORMATTER.format(Math.round(price))}
                         </Text>
                         {mrp > price && (
                           <Text
@@ -663,7 +662,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
                             color={mutedText}
                             textDecoration="line-through"
                           >
-                            ₹{Math.round(mrp).toLocaleString("en-IN")}
+                            ₹{INR_FORMATTER.format(Math.round(mrp))}
                           </Text>
                         )}
                       </HStack>
@@ -705,13 +704,13 @@ const ShopCard: React.FC<ShopCardProps> = ({
             </Flex>
           </Box>
         )}
-      </MotionBox>
+      </Box>
 
       {/* ===================================================================
           2. DESKTOP VERTICAL STOREFRONT CARD
           Hidden on Mobile (`base`), Visible on Tablet/Desktop (`md`)
          =================================================================== */}
-      <MotionBox
+      <Box
         display={{ base: "none", md: "flex" }}
         w="full"
         h="full"
@@ -725,12 +724,11 @@ const ShopCard: React.FC<ShopCardProps> = ({
         cursor="pointer"
         role="group"
         onClick={handleNavigate}
-        whileHover={{ y: -5 }}
-        whileTap={{ scale: 0.985 }}
-        transition={{ duration: 0.2 }}
+        _active={{ transform: "scale(0.985)" }}
+        transition="transform 0.2s ease, box-shadow 0.2s ease"
         boxShadow="0 4px 16px rgba(0, 0, 0, 0.04)"
         _hover={{
-          // borderColor: "blue.300",
+          transform: "translateY(-5px)",
           boxShadow: "0 16px 32px -10px rgba(37, 99, 235, 0.16)",
         }}
       >
@@ -751,6 +749,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
               h="full"
               objectFit="cover"
               loading="lazy"
+              decoding="async"
               transition="transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)"
               _groupHover={{ transform: "scale(1.07)" }}
             />
@@ -761,7 +760,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
               bgGradient="linear(to-b, blackAlpha.400 0%, transparent 45%, blackAlpha.700 100%)"
             />
 
-            {/* Top-Left: Live Pulsing Status Pill */}
+            {/* Top-Left: Live Status Pill */}
             <HStack
               position="absolute"
               top={2.5}
@@ -779,7 +778,6 @@ const ShopCard: React.FC<ShopCardProps> = ({
                 h="7px"
                 borderRadius="full"
                 bg={isOpen ? "green.500" : "red.500"}
-                animation={isOpen ? `${pulseRing} 2s infinite` : undefined}
               />
               <Text
                 fontSize="10px"
@@ -855,6 +853,8 @@ const ShopCard: React.FC<ShopCardProps> = ({
                 w="full"
                 h="full"
                 objectFit="cover"
+                loading="lazy"
+                decoding="async"
                 borderRadius="xl"
               />
             </Box>
@@ -1038,7 +1038,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
             Visit Store
           </Button>
         </Flex>
-      </MotionBox>
+      </Box>
     </>
   );
 };

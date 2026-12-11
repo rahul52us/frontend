@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Circle,
-  Container,
   Flex,
   Heading,
   HStack,
@@ -31,7 +30,7 @@ import {
   useLoadScript,
 } from '@react-google-maps/api';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AiFillCloseCircle } from 'react-icons/ai';
 import {
   FaCheckCircle,
@@ -114,6 +113,13 @@ const mapOptions: google.maps.MapOptions = {
 };
 
 const radiusOptions = [2, 5, 10, 20, 50];
+const USER_CIRCLE_OPTIONS: google.maps.CircleOptions = {
+  fillColor: '#3B82F6',
+  fillOpacity: 0.08,
+  strokeColor: '#2563EB',
+  strokeOpacity: 0.35,
+  strokeWeight: 1.5,
+};
 
 const safeNumber = (value: any) => {
   const parsed = Number(value);
@@ -160,8 +166,13 @@ const MapComponent = () => {
   const router = useRouter();
   const mapRef = useRef<google.maps.Map | null>(null);
   const mobileCardsRef = useRef<HTMLDivElement | null>(null);
+  const fetchAbortRef = useRef<AbortController | null>(null);
 
   const [radiusKm, setRadiusKm] = useState<number>(5);
+  const radiusRef = useRef<number>(5);
+  useEffect(() => {
+    radiusRef.current = radiusKm;
+  }, [radiusKm]);
   const [geoLoading, setGeoLoading] = useState<boolean>(false);
   const [shopLoading, setShopLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -172,6 +183,7 @@ const MapComponent = () => {
 
   // New interactive controls for smoother UX
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [filterVerified, setFilterVerified] = useState<boolean>(false);
   const [filterDelivery, setFilterDelivery] = useState<boolean>(false);
   const [filterTopRated, setFilterTopRated] = useState<boolean>(false);
@@ -209,7 +221,7 @@ const MapComponent = () => {
     }
   }, []);
 
-  const toggleLikeShop = (shopId: string, e: React.MouseEvent) => {
+  const toggleLikeShop = useCallback((shopId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setLikedShops((prev) => {
       const next = new Set(prev);
@@ -217,9 +229,9 @@ const MapComponent = () => {
       else next.add(shopId);
       return next;
     });
-  };
+  }, []);
 
-  const handleVisitStore = (shop: NearbyShop, e?: React.MouseEvent) => {
+  const handleVisitStore = useCallback((shop: NearbyShop, e?: React.MouseEvent) => {
     e?.stopPropagation();
     const slug = shop.name?.replace(/\s+/g, '-').toLowerCase() || 'shop';
     if (shop._id) {
@@ -227,19 +239,23 @@ const MapComponent = () => {
       return;
     }
     router.push(`/shop-details?title=${slug}`);
-  };
+  }, [router]);
 
-  const handleGetDirections = (shop: NearbyShop, e?: React.MouseEvent) => {
+  const handleGetDirections = useCallback((shop: NearbyShop, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!shop.mapPoint) return;
     window.open(
       `https://www.google.com/maps/dir/?api=1&destination=${shop.mapPoint.lat},${shop.mapPoint.lng}`,
       '_blank'
     );
-  };
+  }, []);
 
   const fetchShops = useCallback(
     async (location: LatLng | null, radius: number) => {
+      fetchAbortRef.current?.abort();
+      const controller = new AbortController();
+      fetchAbortRef.current = controller;
+
       setShopLoading(true);
       setErrorMessage('');
       try {
@@ -257,8 +273,11 @@ const MapComponent = () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
+          signal: controller.signal,
         });
         const data = await response.json();
+        if (controller.signal.aborted) return;
+
         const apiShops: NearbyShop[] = data?.data?.data || [];
 
         const normalized = apiShops
@@ -291,18 +310,22 @@ const MapComponent = () => {
         setShops(normalized);
         setSelectedShop(normalized[0] || null);
       } catch (error: any) {
+        if (error?.name === 'AbortError') return;
         setErrorMessage(error?.message || 'Unable to load nearby sellers.');
       } finally {
-        setShopLoading(false);
+        if (fetchAbortRef.current === controller) {
+          setShopLoading(false);
+        }
       }
     },
     []
   );
 
   const requestCurrentLocation = useCallback(() => {
+    const activeRadius = radiusRef.current;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setErrorMessage('Geolocation is not supported on this browser.');
-      fetchShops(null, radiusKm);
+      fetchShops(null, activeRadius);
       return;
     }
     setGeoLoading(true);
@@ -319,25 +342,36 @@ const MapComponent = () => {
           mapRef.current.panTo(location);
           mapRef.current.setZoom(13);
         }
-        fetchShops(location, radiusKm);
+        fetchShops(location, radiusRef.current);
       },
       () => {
         setGeoLoading(false);
         setErrorMessage('Location permission off — showing popular local stores.');
-        fetchShops(null, radiusKm);
+        fetchShops(null, radiusRef.current);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      { enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 }
     );
-  }, [fetchShops, radiusKm]);
+  }, [fetchShops]);
+
+  const handleRadiusChange = useCallback(
+    (nextRadius: number) => {
+      setRadiusKm(nextRadius);
+      fetchShops(userLocation, nextRadius);
+    },
+    [fetchShops, userLocation]
+  );
 
   useEffect(() => {
     requestCurrentLocation();
+    return () => {
+      fetchAbortRef.current?.abort();
+    };
   }, [requestCurrentLocation]);
 
-  // Client-side instant search & quick filters
+  // Client-side instant search & quick filters (deferred so typing stays 60fps)
   const filteredShops = useMemo(() => {
+    const q = deferredSearchQuery.trim().toLowerCase();
     return shops.filter((shop) => {
-      const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !q ||
         shop.name?.toLowerCase().includes(q) ||
@@ -350,7 +384,7 @@ const MapComponent = () => {
 
       return matchesSearch && matchesVerified && matchesDelivery && matchesRating;
     });
-  }, [shops, searchQuery, filterVerified, filterDelivery, filterTopRated]);
+  }, [shops, deferredSearchQuery, filterVerified, filterDelivery, filterTopRated]);
 
   const center = useMemo(() => {
     if (userLocation) return userLocation;
@@ -384,6 +418,43 @@ const MapComponent = () => {
       mapRef.current.setZoom(14);
     }
   }, [filteredShops, userLocation]);
+
+  // Stable Google Maps marker symbols and InfoWindow options (prevents per-render object churn)
+  const mapIcons = useMemo(() => {
+    if (!isLoaded || typeof window === 'undefined' || !window.google?.maps) return null;
+    const circle = window.google.maps.SymbolPath.CIRCLE;
+    return {
+      user: {
+        path: circle,
+        scale: 8,
+        fillColor: '#2563EB',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 3,
+      },
+      shopDefault: {
+        path: circle,
+        scale: 9,
+        fillColor: '#2563EB',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 2.5,
+      },
+      shopSelected: {
+        path: circle,
+        scale: 12,
+        fillColor: '#EA580C',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 2.5,
+      },
+      infoWindow: {
+        headerDisabled: true,
+        pixelOffset: new window.google.maps.Size(0, -10),
+        disableAutoPan: false,
+      },
+    };
+  }, [isLoaded]);
 
   if (!GOOGLE_MAPS_API_KEY) {
     return (
@@ -514,7 +585,7 @@ const MapComponent = () => {
                     bg={isActive ? 'var(--color-primary)' : 'transparent'}
                     color={isActive ? 'white' : mutedText}
                     _hover={{ bg: isActive ? 'var(--color-primary)' : subtleBg }}
-                    onClick={() => setRadiusKm(r)}
+                    onClick={() => handleRadiusChange(r)}
                   >
                     {r} km
                   </Button>
@@ -979,14 +1050,36 @@ const MapComponent = () => {
               </Tooltip>
             </VStack>
 
-            {!isLoaded || shopLoading ? (
+            {!isLoaded ? (
               <Flex h="100%" align="center" justify="center" direction="column" gap={3}>
                 <Spinner size="lg" color="var(--color-primary)" thickness="3px" />
                 <Text fontSize="xs" color={mutedText} fontWeight="600">
-                  Finding stores near you...
+                  Loading interactive map...
                 </Text>
               </Flex>
             ) : (
+              <>
+              {shopLoading && (
+                <HStack
+                  position="absolute"
+                  top={3}
+                  left="50%"
+                  transform="translateX(-50%)"
+                  zIndex={4}
+                  bg="whiteAlpha.950"
+                  backdropFilter="blur(8px)"
+                  px={3}
+                  py={1}
+                  rounded="full"
+                  boxShadow="md"
+                  spacing={2}
+                >
+                  <Spinner size="xs" color="var(--color-primary)" />
+                  <Text fontSize="11px" fontWeight="700" color="gray.700">
+                    Updating stores...
+                  </Text>
+                </HStack>
+              )}
               <GoogleMap
                 mapContainerStyle={mapContainerStyle}
                 center={center}
@@ -1002,25 +1095,12 @@ const MapComponent = () => {
                     <MarkerF
                       position={userLocation}
                       title="Your Location"
-                      icon={{
-                        path: window.google.maps.SymbolPath.CIRCLE,
-                        scale: 8,
-                        fillColor: '#2563EB',
-                        fillOpacity: 1,
-                        strokeColor: '#ffffff',
-                        strokeWeight: 3,
-                      }}
+                      icon={mapIcons?.user}
                     />
                     <CircleF
                       center={userLocation}
                       radius={radiusKm * 1000}
-                      options={{
-                        fillColor: '#3B82F6',
-                        fillOpacity: 0.08,
-                        strokeColor: '#2563EB',
-                        strokeOpacity: 0.35,
-                        strokeWeight: 1.5,
-                      }}
+                      options={USER_CIRCLE_OPTIONS}
                     />
                   </>
                 )}
@@ -1035,14 +1115,7 @@ const MapComponent = () => {
                       position={shop.mapPoint}
                       title={shop.name || 'Store'}
                       onClick={() => handleShopSelect(shop, idx)}
-                      icon={{
-                        path: window.google.maps.SymbolPath.CIRCLE,
-                        scale: isSelected ? 12 : 9,
-                        fillColor: isSelected ? '#EA580C' : '#2563EB',
-                        fillOpacity: 1,
-                        strokeColor: '#ffffff',
-                        strokeWeight: 2.5,
-                      }}
+                      icon={isSelected ? mapIcons?.shopSelected : mapIcons?.shopDefault}
                     />
                   );
                 })}
@@ -1052,11 +1125,7 @@ const MapComponent = () => {
   <InfoWindowF
     position={selectedShop.mapPoint}
     onCloseClick={() => setSelectedShop(null)}
-    options={{
-      headerDisabled: true,
-      pixelOffset: new window.google.maps.Size(0, -10),
-      disableAutoPan: false,
-    }}
+    options={mapIcons?.infoWindow}
   >
     <Box
       w="220px"
@@ -1200,6 +1269,7 @@ const MapComponent = () => {
   </InfoWindowF>
 )}
               </GoogleMap>
+              </>
             )}
 
             {/* FLOATING MOBILE BOTTOM STORE RAIL (Swiggy / Google Maps style) */}
@@ -1304,4 +1374,4 @@ const MapComponent = () => {
   );
 };
 
-export default MapComponent;
+export default memo(MapComponent);

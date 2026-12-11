@@ -3,6 +3,7 @@ import { Box, Skeleton, useColorModeValue, VStack } from "@chakra-ui/react";
 import dynamic from "next/dynamic";
 import { memo, useEffect, useRef, useState, ReactNode } from "react";
 import CategoryFilter from "../../component/common/CategoryFilter/CategoryFilter";
+import ProductBanner from "../../component/common/ProductBanner/ProductBanner";
 import HeroSection from "../../component/HeroSection/HeroSection";
 import ProductsListSection from "../products/components/ProductCard/ProductsListSection";
 import ProductCarousel from "../products/components/ProductCarousel/ProductCarousel";
@@ -53,22 +54,6 @@ const MapComponent = dynamic(() => import("../../component/maps/MapMarker"), {
   loading: () => <Skeleton height="350px" borderRadius="24px" />,
 });
 
-const IndianStateFilter = dynamic(
-  () => import("../../component/common/StateFilter/StateFilter"),
-  {
-    ssr: false,
-    loading: () => <Skeleton height="280px" borderRadius="24px" />,
-  }
-);
-
-const ProductBanner = dynamic(
-  () => import("../../component/common/ProductBanner/ProductBanner"),
-  {
-    ssr: false,
-    loading: () => <Skeleton height="300px" borderRadius="24px" />,
-  }
-);
-
 const BentoGridSection = dynamic(
   () => import("../products/components/BentoGridSection/BentoGridSection"),
   {
@@ -104,26 +89,30 @@ const Page = memo(() => {
           <HeroSection />
         </Box>
 
-        {/* 4. Top Rated Products Carousel */}
+        {/* 4. Top Rated Products Carousel (Deferred until near viewport) */}
         <Box borderTop="1px solid" borderColor={dividerColor}>
-          <ProductCarousel />
+          <LazySection rootMargin="450px" fallback={<Skeleton height="320px" borderRadius="24px" my={5} />}>
+            <ProductCarousel />
+          </LazySection>
         </Box>
 
-        {/* 5. Verified Local Shops Grid */}
+        {/* 5. Verified Local Shops Grid (Deferred until near viewport) */}
         <Box w="full" borderTop="1px solid" borderColor={dividerColor}>
-          <ProductsListSection />
+          <LazySection rootMargin="450px" fallback={<Skeleton height="360px" borderRadius="24px" my={5} />}>
+            <ProductsListSection />
+          </LazySection>
         </Box>
 
         {/* 6. Local Store Discovery (Nearby Map) */}
         <Box borderTop="1px solid" borderColor={dividerColor}>
-          <LazySection fallback={<Skeleton height="350px" borderRadius="24px" my={6} />}>
+          <LazySection rootMargin="400px" fallback={<Skeleton height="350px" borderRadius="24px" my={6} />}>
             <MapComponent />
           </LazySection>
         </Box>
 
         {/* 7. Bento Grid Showcase */}
         <Box borderTop="1px solid" borderColor={dividerColor}>
-          <LazySection fallback={<Skeleton height="400px" borderRadius="24px" my={6} />}>
+          <LazySection rootMargin="400px" fallback={<Skeleton height="400px" borderRadius="24px" my={6} />}>
             <BentoGridSection />
           </LazySection>
         </Box>

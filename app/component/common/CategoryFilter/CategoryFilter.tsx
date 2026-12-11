@@ -10,12 +10,12 @@ import {
   Skeleton,
   Text,
   VStack,
+  useColorMode,
   useColorModeValue,
 } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
 import { observer } from 'mobx-react-lite';
 import { useRouter } from 'next/navigation';
-import React, { useCallback, useEffect, useState, memo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, memo } from 'react';
 import {
   FiActivity,
   FiAward,
@@ -34,8 +34,6 @@ import { useHorizontalScroll } from '../../../hooks/useHorizontalScroll';
 import categoryStore from '../../../store/categoryStore/categoryStore';
 import SectionHeader from '../SectionHeader/SectionHeader';
 
-const MotionBox = motion(Box);
-
 // ─── Sub-component: Memoized Category Card ───
 interface CategoryCardItemProps {
   category: {
@@ -45,13 +43,11 @@ interface CategoryCardItemProps {
     image?: { url?: string };
     productCount?: number;
   };
-  index: number;
-  onClick: (category: any) => void;
+  onClick: (_category: any) => void;
   titleColor: string;
-  borderColor: string;
-  cardHoverBg: string;
-  hoverBorderColor: string;
+  boxBorderColor: string;
   imageBg: string;
+  isDark: boolean;
 }
 
 const getCategoryVisual = (name: string) => {
@@ -107,21 +103,23 @@ const CategoryCardItem = memo(
     category,
     onClick,
     titleColor,
+    boxBorderColor,
     imageBg,
+    isDark,
   }: CategoryCardItemProps) => {
     const [imgError, setImgError] = useState(false);
     const imageUrl = category.image?.url || '';
     const hasImage = Boolean(imageUrl) && !imgError;
     const productCount = category.productCount;
-    const visual = getCategoryVisual(category.name);
     const shortLabel = getShortCategoryLabel(category.name);
-    const fallbackBg = useColorModeValue(visual.bg, visual.darkBg);
-    const fallbackColor = useColorModeValue(visual.color, visual.darkColor);
-    const boxBorderColor = useColorModeValue('blackAlpha.100', 'whiteAlpha.150');
+    const visual = hasImage ? null : getCategoryVisual(category.name);
+    const fallbackBg = visual ? (isDark ? visual.darkBg : visual.bg) : undefined;
+    const fallbackColor = visual ? (isDark ? visual.darkColor : visual.color) : undefined;
 
     return (
-      <MotionBox
+      <Box
         as="button"
+        type="button"
         onClick={() => onClick(category)}
         title={category.name}
         w={{ base: '72px', sm: '84px', md: '94px' }}
@@ -135,9 +133,9 @@ const CategoryCardItem = memo(
         textAlign="center"
         position="relative"
         role="group"
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.96 }}
-        transition={{ duration: 0.18 }}
+        transition="transform 0.18s ease"
+        _hover={{ transform: 'translateY(-2px)' }}
+        _active={{ transform: 'scale(0.96)' }}
       >
         {/* Clean Minimalist Category Squircle (No Triple Box) */}
         <Flex
@@ -175,7 +173,7 @@ const CategoryCardItem = memo(
               onError={() => setImgError(true)}
             />
           ) : (
-            <Icon as={visual.icon} boxSize={{ base: 6, md: 7 }} color={fallbackColor} />
+            visual && <Icon as={visual.icon} boxSize={{ base: 6, md: 7 }} color={fallbackColor} />
           )}
 
           {typeof productCount === 'number' && productCount > 0 && (
@@ -213,7 +211,7 @@ const CategoryCardItem = memo(
         >
           {shortLabel}
         </Text>
-      </MotionBox>
+      </Box>
     );
   }
 );
@@ -227,11 +225,11 @@ const CategorySection = observer(() => {
   const loading = topLoading;
   const { scrollRef, canScrollLeft, canScrollRight, scroll } = useHorizontalScroll(340, categories.length);
 
-  // Hoisted theme tokens
+  // Hoisted theme tokens (single subscription per section instead of per category card)
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === 'dark';
   const sectionBg = 'transparent';
-  const cardHoverBg = useColorModeValue('white', 'gray.750');
-  const borderColor = useColorModeValue('gray.200', 'rgba(148, 163, 184, 0.12)');
-  const hoverBorderColor = useColorModeValue('blue.200', 'blue.500');
+  const boxBorderColor = useColorModeValue('blackAlpha.100', 'whiteAlpha.150');
   const titleColor = useColorModeValue('gray.900', 'white');
   const imageBg = useColorModeValue('white', 'gray.700');
   const skeletonStart = useColorModeValue('gray.100', 'gray.800');
@@ -252,6 +250,21 @@ const CategorySection = observer(() => {
   const handleViewAll = useCallback(() => {
     router.push('/categories');
   }, [router]);
+
+  const handleScrollLeft = useCallback(() => scroll('left'), [scroll]);
+  const handleScrollRight = useCallback(() => scroll('right'), [scroll]);
+
+  const scrollControls = useMemo(
+    () => ({
+      canScrollLeft,
+      canScrollRight,
+      onScrollLeft: handleScrollLeft,
+      onScrollRight: handleScrollRight,
+      leftAriaLabel: 'Scroll categories left',
+      rightAriaLabel: 'Scroll categories right',
+    }),
+    [canScrollLeft, canScrollRight, handleScrollLeft, handleScrollRight]
+  );
 
   const isLoading = loading && categories.length === 0;
 
@@ -348,14 +361,7 @@ const CategorySection = observer(() => {
         title="Shop by Category"
         subtitle="Browse products across popular neighborhood categories"
         onViewAll={handleViewAll}
-        scrollControls={{
-          canScrollLeft,
-          canScrollRight,
-          onScrollLeft: () => scroll('left'),
-          onScrollRight: () => scroll('right'),
-          leftAriaLabel: 'Scroll categories left',
-          rightAriaLabel: 'Scroll categories right',
-        }}
+        scrollControls={scrollControls}
       />
 
       {/* Horizontal Category Rail */}
@@ -377,15 +383,13 @@ const CategorySection = observer(() => {
         >
           {categories.map((category: any, index: number) => (
             <CategoryCardItem
-              key={category._id || index}
+              key={category._id || category.slug || index}
               category={category}
-              index={index}
               onClick={handleCategoryClick}
               titleColor={titleColor}
-              borderColor={borderColor}
-              cardHoverBg={cardHoverBg}
-              hoverBorderColor={hoverBorderColor}
+              boxBorderColor={boxBorderColor}
               imageBg={imageBg}
+              isDark={isDark}
             />
           ))}
         </Flex>
@@ -394,4 +398,4 @@ const CategorySection = observer(() => {
   );
 });
 
-export default memo(CategorySection);
+export default CategorySection;

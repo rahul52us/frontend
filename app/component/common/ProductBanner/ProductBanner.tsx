@@ -34,6 +34,8 @@ import ProductCard from '../../../(main)/products/components/ProductCard/Product
 import { shopStore } from '../../../store/shopStore/shopStore';
 import { AiFillCloseCircle } from 'react-icons/ai';
 
+const INR_FORMATTER = new Intl.NumberFormat('en-IN');
+
 const getEffectiveItemPrice = (item: any) => {
   const basePrice = Number(item?.price ?? item?.sellingPrice ?? 0);
   const discountPrice = Number(item?.discountPrice ?? 0);
@@ -67,6 +69,8 @@ const ProductBanner = observer(() => {
   const [sortBy, setSortBy] = useState('popularity');
   const [showFilters, setShowFilters] = useState(false);
   const priceBoundsInitializedRef = useRef(false);
+  const hasFetchedInitiallyRef = useRef(false);
+  const fetchIdRef = useRef(0);
 
   const isPriceFiltered = Boolean(
     appliedPriceFilter &&
@@ -75,6 +79,7 @@ const ProductBanner = observer(() => {
 
   // Fetch Products dynamically from Backend on sort or committed price filter changes
   const fetchProducts = useCallback(async () => {
+    const currentFetchId = ++fetchIdRef.current;
     setLoading(true);
     try {
       const payload: any = {
@@ -89,6 +94,8 @@ const ProductBanner = observer(() => {
       };
 
       const response = await shopStore.getAllProducts(payload, true);
+      if (currentFetchId !== fetchIdRef.current) return;
+
       let productList: any[] = [];
 
       if (response?.status === 'success') {
@@ -122,6 +129,7 @@ const ProductBanner = observer(() => {
 
       setProducts(productList);
     } catch (error: any) {
+      if (currentFetchId !== fetchIdRef.current) return;
       console.error('Error fetching products:', error);
       toast({
         title: 'Unable to load products',
@@ -131,12 +139,20 @@ const ProductBanner = observer(() => {
       });
       setProducts([]);
     } finally {
-      setLoading(false);
+      if (currentFetchId === fetchIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [sortBy, appliedPriceFilter, toast]);
 
-  // Debounced Real-Time Backend Fetch
+  // Fetch immediately on first mount (0ms); debounce subsequent filter/sort interactions
   useEffect(() => {
+    if (!hasFetchedInitiallyRef.current) {
+      hasFetchedInitiallyRef.current = true;
+      fetchProducts();
+      return;
+    }
+
     const timer = setTimeout(() => {
       fetchProducts();
     }, 200);
@@ -202,7 +218,7 @@ const ProductBanner = observer(() => {
   }, [minProductPrice, maxProductPrice]);
 
   const formatPrice = useCallback(
-    (price: number) => `₹${Math.round(price).toLocaleString('en-IN')}`,
+    (price: number) => `₹${INR_FORMATTER.format(Math.round(price))}`,
     []
   );
 
@@ -326,7 +342,7 @@ const ProductBanner = observer(() => {
       </Flex>
 
       {/* Collapsible Price Range & Quick Budget Chips */}
-      <Collapse in={showFilters} animateOpacity>
+      <Collapse in={showFilters} animateOpacity unmountOnExit>
         <Box
           bg={cardBg}
           p={{ base: 3, md: 3.5 }}
@@ -479,7 +495,7 @@ const ProductBanner = observer(() => {
         >
           {filteredProducts.map((product, index) => (
             <ProductCard
-              key={product._id || product.id || index}
+              key={product.productId || product._id || product.id || index}
               product={product}
             />
           ))}

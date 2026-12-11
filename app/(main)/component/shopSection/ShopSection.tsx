@@ -11,7 +11,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiShoppingBag } from "react-icons/fi";
 import useDebounce from "../../../component/config/component/customHooks/useDebounce";
 import stores from "../../../store/stores";
@@ -19,6 +19,8 @@ import ShopCardSkeleton from "./ShopSkeletonCard/ShowSkeletonCard";
 import ShopCard from "./element/ShopCard";
 
 const tablePageLimit = 10;
+const EMPTY_BESTSELLERS: any[] = [];
+const SKELETON_ITEMS = Array.from({ length: tablePageLimit }, (_, i) => i);
 
 interface GeoFilter {
   lat: number | null;
@@ -36,7 +38,7 @@ interface ShopSectionProps {
 
 const DEFAULT_GEO_FILTER: GeoFilter = { lat: null, lng: null, radiusKm: 5 };
 
-const ShopSection = memo(observer(
+const ShopSection = observer(
   ({
     searchQuery = "",
     activeCategory = null,
@@ -222,7 +224,7 @@ const ShopSection = memo(observer(
               <Box key={shopItem._id || index} h="full">
                 <ShopCard
                   shop={shopItem}
-                  bestsellers={productsByShop.get(String(shopItem._id || "")) || []}
+                  bestsellers={productsByShop.get(String(shopItem._id || "")) || EMPTY_BESTSELLERS}
                 />
               </Box>
             ))}
@@ -234,7 +236,7 @@ const ShopSection = memo(observer(
             columns={{ base: 1, sm: 2, md: 3, lg: 4, xl: 5 }}
             spacing={{ base: 2.5, md: 4 }}
           >
-            {Array.from({ length: tablePageLimit }).map((_, index) => (
+            {SKELETON_ITEMS.map((index) => (
               <Box key={index} borderRadius="2xl" overflow="hidden">
                 <ShopCardSkeleton />
               </Box>
@@ -288,7 +290,7 @@ const ShopSection = memo(observer(
       </Box>
     );
   }
-));
+);
 
 ShopSection.displayName = "ShopSection";
 

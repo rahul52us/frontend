@@ -35,7 +35,6 @@ import {
 
 const MotionBox = motion(Box);
 const MotionVStack = motion(VStack);
-const MotionFlex = motion(Flex);
 
 const SLIDE_DURATION = 5500; // ms
 
@@ -127,18 +126,22 @@ const fillProgress = keyframes`
 
 // Indicator pill with GPU-composited CSS progress fill (0 React re-renders per frame)
 const ProgressPill = memo(({
+  index,
   active,
   paused,
-  onSelect,
+  onSelectIndex,
   onComplete,
 }: {
+  index: number;
   active: boolean;
   paused: boolean;
-  onSelect: () => void;
+  onSelectIndex: (_idx: number) => void;
   onComplete: () => void;
 }) => {
   const completeRef = useRef(onComplete);
-  completeRef.current = onComplete;
+  useEffect(() => {
+    completeRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     if (!active || paused) return;
@@ -152,8 +155,8 @@ const ProgressPill = memo(({
     <Box
       as="button"
       type="button"
-      aria-label="Go to slide"
-      onClick={onSelect}
+      aria-label={`Go to slide ${index + 1}`}
+      onClick={() => onSelectIndex(index)}
       position="relative"
       overflow="hidden"
       h="6px"
@@ -179,7 +182,7 @@ const ProgressPill = memo(({
 ProgressPill.displayName = "ProgressPill";
 
 // Glass chip
-const GlassChip = memo(({ children, delay: _delay = 0, ...props }: any) => (
+const GlassChip = memo(({ children, ...props }: any) => (
   <Box
     position="absolute"
     zIndex={3}
@@ -198,7 +201,7 @@ const GlassChip = memo(({ children, delay: _delay = 0, ...props }: any) => (
 GlassChip.displayName = "GlassChip";
 
 // One slide: gradient + orbs + text + layout-specific visual
-const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNavigate: (link: string) => void }) => {
+const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNavigate: (_link: string) => void }) => {
   const kenBurns = {
     initial: { scale: 1.18 },
     animate: { scale: 1 },
@@ -364,29 +367,25 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
         backgroundSize="18px 18px"
       />
 
-      {/* Ambient glow orbs (static for zero continuous GPU repaint) */}
+      {/* Ambient glow orbs via radial gradient (zero GPU Gaussian blur pass) */}
       <Box
         position="absolute"
-        top="-60px"
-        left="-40px"
-        w={{ base: "160px", md: "260px" }}
-        h={{ base: "160px", md: "260px" }}
+        top="-70px"
+        left="-50px"
+        w={{ base: "220px", md: "340px" }}
+        h={{ base: "220px", md: "340px" }}
         rounded="full"
-        bg={slide.orbA}
-        opacity={0.35}
-        filter="blur(50px)"
+        backgroundImage={`radial-gradient(circle, ${slide.orbA}59 0%, transparent 70%)`}
         pointerEvents="none"
       />
       <Box
         position="absolute"
-        bottom="-70px"
-        right="30%"
-        w={{ base: "150px", md: "240px" }}
-        h={{ base: "150px", md: "240px" }}
+        bottom="-80px"
+        right="25%"
+        w={{ base: "200px", md: "310px" }}
+        h={{ base: "200px", md: "310px" }}
         rounded="full"
-        bg={slide.orbB}
-        opacity={0.3}
-        filter="blur(55px)"
+        backgroundImage={`radial-gradient(circle, ${slide.orbB}4D 0%, transparent 70%)`}
         pointerEvents="none"
       />
 
@@ -527,7 +526,7 @@ const Slide = memo(({ slide, onNavigate }: { slide: (typeof heroSlides)[0]; onNa
           </HStack>
         </GlassChip>
 
-        <GlassChip display={{ base: "none", lg: "block" }} bottom={10} right={10} delay={0.8}>
+        <GlassChip display={{ base: "none", lg: "block" }} bottom={10} right={10}>
           <HStack spacing={1.5}>
             <Icon as={FiStar} color="yellow.300" boxSize={3.5} />
             <Text fontSize="xs" fontWeight="700" color="white">
@@ -545,6 +544,14 @@ const HeroSection = () => {
   const router = useRouter();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(false);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const handleVisibility = () => setIsTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
 
   const ribbonBg = useColorModeValue("orange.50", "rgba(249, 115, 22, 0.12)");
   const ribbonBorder = useColorModeValue("orange.200", "rgba(249, 115, 22, 0.3)");
@@ -662,9 +669,10 @@ const HeroSection = () => {
           {heroSlides.map((s, idx) => (
             <ProgressPill
               key={s.id}
+              index={idx}
               active={currentSlide === idx}
-              paused={isPaused}
-              onSelect={() => setCurrentSlide(idx)}
+              paused={isPaused || isTabHidden}
+              onSelectIndex={setCurrentSlide}
               onComplete={nextSlide}
             />
           ))}
@@ -672,12 +680,8 @@ const HeroSection = () => {
       </MotionBox>
 
       {/* SELLER RIBBON (Desktop only to keep mobile shopping uncluttered) */}
-      <MotionFlex
+      <Flex
         display={{ base: "none", md: "flex" }}
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
         mt={{ base: 2.5, md: 3.5 }}
         bg={ribbonBg}
         border="1px solid"
@@ -716,7 +720,7 @@ const HeroSection = () => {
         >
           Start Selling Free
         </Button>
-      </MotionFlex>
+      </Flex>
 
       {/* TRUST STRIP */}
       <Box
@@ -729,14 +733,11 @@ const HeroSection = () => {
         boxShadow="xs"
       >
         <SimpleGrid columns={{ base: 2, md: 4 }} spacing={{ base: 2.5, md: 4 }}>
-          {trustFeatures.map((item, i) => (
-            <MotionBox
+          {trustFeatures.map((item) => (
+            <Box
               key={item.title}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: i * 0.08, ease: "easeOut" }}
-              whileHover={{ y: -2 }}
+              transition="transform 0.2s ease"
+              _hover={{ transform: "translateY(-2px)" }}
             >
               <HStack
                 spacing={3}
@@ -774,7 +775,7 @@ const HeroSection = () => {
                   </Text>
                 </Box>
               </HStack>
-            </MotionBox>
+            </Box>
           ))}
         </SimpleGrid>
       </Box>
