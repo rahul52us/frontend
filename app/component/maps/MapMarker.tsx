@@ -187,7 +187,7 @@ const MapComponent = () => {
   const [filterVerified, setFilterVerified] = useState<boolean>(false);
   const [filterDelivery, setFilterDelivery] = useState<boolean>(false);
   const [filterTopRated, setFilterTopRated] = useState<boolean>(false);
-  const [mobileViewMode, setMobileViewMode] = useState<'map' | 'list'>('map');
+  const [mobileViewMode, setMobileViewMode] = useState<'map' | 'list'>('list');
 
   // Theme tokens hoisted to top
   const sectionBg = useColorModeValue('#F8FAFC', 'gray.950');

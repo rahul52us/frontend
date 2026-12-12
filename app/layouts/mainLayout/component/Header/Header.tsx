@@ -8,7 +8,7 @@ import {
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useRegisterOverlay from "../../../../hooks/useRegisterOverlay";
 import stores from "../../../../store/stores";
@@ -39,6 +39,12 @@ const WishlistDrawer = dynamic(
 
 export const Header = observer(() => {
   const router = useRouter();
+  const pathname = usePathname();
+  const isSingleShopPage =
+    pathname === "/shop" ||
+    pathname === "/shop-details" ||
+    pathname?.startsWith("/shop/") ||
+    pathname?.startsWith("/shop-details/");
   const {
     auth: { user, logout, guestLocation, setGuestLocation },
     cartStore,
@@ -260,11 +266,13 @@ export const Header = observer(() => {
           </HStack>
 
           {/* Desktop Search Bar */}
-          <Box display={{ base: "none", md: "block" }} flex="1" maxW="680px">
-            <Suspense fallback={null}>
-              <SearchInput />
-            </Suspense>
-          </Box>
+          {!isSingleShopPage && (
+            <Box display={{ base: "none", md: "block" }} flex="1" maxW="680px">
+              <Suspense fallback={null}>
+                <SearchInput />
+              </Suspense>
+            </Box>
+          )}
 
           {/* User Actions */}
           <HeaderActions
@@ -280,11 +288,13 @@ export const Header = observer(() => {
         </Flex>
 
         {/* Mobile Search Bar */}
-        <Box display={{ base: "block", md: "none" }} mt={2}>
-          <Suspense fallback={null}>
-            <SearchInput />
-          </Suspense>
-        </Box>
+        {!isSingleShopPage && (
+          <Box display={{ base: "block", md: "none" }} mt={2}>
+            <Suspense fallback={null}>
+              <SearchInput />
+            </Suspense>
+          </Box>
+        )}
       </Box>
 
       {/* Desktop Sub Navigation Bar */}

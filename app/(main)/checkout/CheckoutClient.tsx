@@ -152,6 +152,7 @@ const CheckoutClient = memo(
     const [selectedAddress, setSelectedAddress] = useState<string>("");
     const [paymentMethod, setPaymentMethod] = useState<string>("cod");
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
     const [isScriptLoaded, setIsScriptLoaded] = useState(false);
 
     // Initialized Order State
@@ -573,6 +574,8 @@ const CheckoutClient = memo(
             description: "Order Payment",
             order_id: rzpOrder.id,
             handler: async (response: any) => {
+              setIsVerifyingPayment(true);
+              setIsProcessing(true);
               try {
                 const verifyRes = await stores.orderStore.verifyPayment({
                   razorpay_order_id: response.razorpay_order_id,
@@ -593,6 +596,8 @@ const CheckoutClient = memo(
                   }
                   router.push("/account?tab=orders");
                 } else {
+                  setIsVerifyingPayment(false);
+                  setIsProcessing(false);
                   toast({
                     title: "Payment Verification Failed",
                     description: verifyRes.message || "Please contact support.",
@@ -600,6 +605,8 @@ const CheckoutClient = memo(
                   });
                 }
               } catch (err: any) {
+                setIsVerifyingPayment(false);
+                setIsProcessing(false);
                 toast({
                   title: "Payment Verification Failed",
                   description: err.message || "An unexpected error occurred.",
@@ -1722,6 +1729,56 @@ const CheckoutClient = memo(
             onDeleteAddress={handleDeleteAddress}
           />
         </Container>
+
+        {isVerifyingPayment && (
+          <Flex
+            position="fixed"
+            top={0}
+            left={0}
+            w="100vw"
+            h="100dvh"
+            zIndex={9999}
+            bg="blackAlpha.700"
+            backdropFilter="blur(8px)"
+            align="center"
+            justify="center"
+            px={4}
+          >
+            <VStack
+              spacing={5}
+              p={8}
+              borderRadius="3xl"
+              bg="white"
+              _dark={{ bg: "gray.800", borderColor: "whiteAlpha.200" }}
+              border="1px solid"
+              borderColor="gray.100"
+              boxShadow="0 25px 50px -12px rgba(0, 0, 0, 0.35)"
+              maxW="340px"
+              w="full"
+              textAlign="center"
+            >
+              <Flex
+                w={16}
+                h={16}
+                borderRadius="full"
+                bg="purple.50"
+                _dark={{ bg: "purple.900" }}
+                align="center"
+                justify="center"
+              >
+                <Spinner size="lg" thickness="4px" speed="0.7s" color="purple.500" />
+              </Flex>
+              <VStack spacing={1.5}>
+                <Text fontSize="lg" fontWeight="800" letterSpacing="-0.01em">
+                  Confirming Your Order
+                </Text>
+                <Text fontSize="sm" color="gray.500" _dark={{ color: "gray.400" }} lineHeight="1.5">
+                  Verifying your payment securely. Please do not close or refresh this page.
+                </Text>
+              </VStack>
+            </VStack>
+          </Flex>
+        )}
       </Box>
     );
   })
