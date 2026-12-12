@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "750465486288",
+    "project_id": "business-sahayata",
+    "storage_bucket": "business-sahayata.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:750465486288:android:2b9c0f996e0a5c1812fdd5",
+        "android_client_info": {
+          "package_name": "com.businesssahayata.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCoUihHCRXNAo1Nb7J2U2APUGvXkLvtkzY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

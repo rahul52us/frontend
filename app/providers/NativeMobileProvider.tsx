@@ -7,8 +7,10 @@ import { Capacitor } from '@capacitor/core';
 import { overlayManager } from '../services/overlayManager';
 import { navigationHistory } from './RouteTracker';
 import stores from '../store/stores';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 
 export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  usePushNotifications();
   const router = useRouter();
   const pathname = usePathname();
   const { colorMode } = useColorMode();
