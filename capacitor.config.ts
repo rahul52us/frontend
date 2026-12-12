@@ -16,6 +16,12 @@ const config: CapacitorConfig = {
       style: 'LIGHT',
       backgroundColor: '#FFFFFF',
     },
+    SplashScreen: {
+      launchShowDuration: 2000,
+      launchAutoHide: true,
+      backgroundColor: '#FFFFFF',
+      showSpinner: false,
+    },
     SafeArea: {
       detectViewportFitCoverChanges: true,
       initialViewportFitCover: true,
