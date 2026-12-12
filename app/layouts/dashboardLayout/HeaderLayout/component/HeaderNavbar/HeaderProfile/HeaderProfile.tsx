@@ -220,7 +220,7 @@ const HeaderProfile = observer(() => {
 
   return (
     <>
-      <Menu placement="bottom-end" gutter={8} isLazy>
+      <Menu placement="bottom-end" gutter={8}>
         <MenuButton
           as={IconButton}
           aria-label="User Menu"

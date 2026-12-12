@@ -205,7 +205,7 @@ const BottomSheetDrawer = ({
           borderTopRadius={isFull ? "0" : "24px"}
           bg="var(--color-shell, #FFFFFF)"
           boxShadow={isFull ? "none" : "0 -10px 40px rgba(0, 0, 0, 0.25)"}
-          pt={isFull ? "var(--safe-area-top, env(safe-area-inset-top, 0px))" : 0}
+          pt={0}
           pb={
             footer
               ? "env(safe-area-inset-bottom, 0px)"

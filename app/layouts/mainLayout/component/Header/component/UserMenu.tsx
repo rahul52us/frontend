@@ -229,7 +229,7 @@ const UserMenu = observer(() => {
 
   return (
     <>
-      <Menu placement="bottom-end" gutter={8} isLazy>
+      <Menu placement="bottom-end" gutter={8}>
         <MenuButton
           as={Button}
           variant="unstyled"

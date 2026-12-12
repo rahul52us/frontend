@@ -102,7 +102,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
   const isDesktop = useBreakpointValue({ base: false, md: true }, { ssr: false, fallback: "md" });
 
   const isDrawerOpen = Boolean(isOpen !== undefined ? isOpen : open);
-  const resolvedPlacement = placement || (isDesktop ? "right" : "bottom");
+  const resolvedPlacement = placement || "right";
 
   const overlayBg = useColorModeValue("rgba(15, 23, 42, 0.45)", "rgba(2, 6, 23, 0.75)");
   const shell = dashboardPalette.shell;
@@ -213,8 +213,9 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
         overflow="hidden"
         maxW={{ base: "100%", md: resolvedWidth }}
         w={{ base: "100%", md: resolvedWidth }}
-        h={{ base: "100dvh", md: "100dvh" }}
-        maxH={{ base: "100dvh", md: "100dvh" }}
+        h="100dvh"
+        maxH="100dvh"
+        mt={0}
         pt={0}
         pb={0}
         ml="auto"
@@ -227,7 +228,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
           {hasHeaderContent ? (
             <Box
               px={{ base: 4, md: 6 }}
-              pt={{ base: "calc(12px + env(safe-area-inset-top, 0px))", md: 4 }}
+              pt={{ base: 2, md: 4 }}
               pb={{ base: 3, md: 4 }}
               borderBottomWidth={showDivider ? "1px" : "0px"}
               borderBottomColor={border}
@@ -236,18 +237,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
               flexShrink={0}
               {...headerProps}
             >
-              {/* Drag Handle on mobile */}
-              {(!isDesktop || resolvedPlacement === "bottom") && showDragHandle && (
-                <Box
-                  mx="auto"
-                  mb={2.5}
-                  h="4px"
-                  w="36px"
-                  borderRadius="full"
-                  bg={borderStrong}
-                  opacity={0.6}
-                />
-              )}
+              {/* Drag Handle disabled for clean full-height mobile header */}
 
               <Flex justify="space-between" align="center" gap={3}>
                 <HStack spacing={{ base: 2.5, md: 3 }} align="center" flex="1" minW={0}>

@@ -1,19 +1,15 @@
 "use client";
 
+import CustomDrawer from "../../../component/common/Drawer/CustomDrawer";
+
 import {
   Avatar,
   Badge,
   Box,
   Divider,
-  Drawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerHeader,
-  DrawerOverlay,
   Flex,
   HStack,
   Icon,
-  IconButton,
   Skeleton,
   Text,
   useColorModeValue,
@@ -81,56 +77,17 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
   );
 
   return (
-    <Drawer
+    <CustomDrawer
       isOpen={isOpen}
-      placement="right"
-      size="md"
       onClose={onClose}
+      size="md"
+      width={{ base: "100%", md: "520px" }}
+      title="Order Details"
+      subtitle={`#${order?.orderId || ""}`}
+      icon={<Icon as={FiShoppingBag} boxSize={4} />}
+      showDivider={true}
+      bodyProps={{ p: { base: 4, md: 5 } }}
     >
-      <DrawerOverlay />
-      <DrawerContent bg={cardBg} style={{ maxWidth: "520px" }}>
-        <DrawerHeader
-          borderBottom="1px solid"
-          borderColor={borderColor}
-          py={3.5}
-          px={{ base: 4, md: 5 }}
-        >
-          <Flex align="center" justify="space-between" w="100%">
-            <HStack spacing={3} align="center" minW={0} flex="1">
-              <Circle size="38px" bg={softBg} border="1px solid" borderColor={borderColor} flexShrink={0}>
-                <Icon as={FiShoppingBag} color="brand.500" boxSize={4} />
-              </Circle>
-              <Box minW={0}>
-                <Text fontSize="15px" fontWeight="800" color={textPrimary} noOfLines={1}>
-                  Order Details
-                </Text>
-                <Text fontSize="11px" color={textMuted} noOfLines={1}>
-                  #{order?.orderId || ""}
-                </Text>
-              </Box>
-            </HStack>
-
-            <IconButton
-              aria-label="Close details"
-              icon={<Icon as={FiX} boxSize={4} />}
-              size="sm"
-              w="34px"
-              h="34px"
-              borderRadius="10px"
-              variant="ghost"
-              color={textMuted}
-              bg={softBg}
-              border="1px solid"
-              borderColor={borderColor}
-              _hover={{ color: textPrimary, bg: closeHoverBg }}
-              _focus={{ boxShadow: "none" }}
-              onClick={onClose}
-              flexShrink={0}
-            />
-          </Flex>
-        </DrawerHeader>
-
-        <DrawerBody px={{ base: 4, md: 5 }} py={4} className="customScrollBar">
           {loading ? (
             <VStack spacing={4} align="stretch" py={8}>
               <Skeleton h="24px" borderRadius="md" />
@@ -457,9 +414,7 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
               )}
             </VStack>
           ) : null}
-        </DrawerBody>
-      </DrawerContent>
-    </Drawer>
+    </CustomDrawer>
   );
 };
 

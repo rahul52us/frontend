@@ -1192,20 +1192,11 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
 
   const headerContent = (
     <Box w="full">
-      <Flex align="center" gap={2} flexWrap="wrap">
-        <Text fontSize="10.5px" fontWeight="600" color={sub} letterSpacing="0.02em">
-          {order.orderId}
-        </Text>
-        <Badge px={2} py={0.5} borderRadius="md" fontSize="10px" fontWeight="700"
-          colorScheme={meta.colorScheme} textTransform="capitalize">
-          {meta.label}
-        </Badge>
-      </Flex>
       <Text mt={0.5} fontSize="17px" fontWeight="800" color={text} letterSpacing="-0.02em">
         Order Details
       </Text>
       <Text fontSize="11px" color={muted} mt={0.5}>
-        {order.createdAt ? format(new Date(order.createdAt), "d MMM yyyy · h:mm a") : "—"}
+        {order.orderId}
       </Text>
 
       <Flex mt={2} gap={1.5} flexWrap="wrap">
@@ -1276,9 +1267,9 @@ const footerButtons = (
         isOpen={isOpen}
         onClose={onClose}
         size="full"
-        title={headerContent}
+        title="Order Details"
         bodyProps={{ p: 0 }}
-        footer={footerButtons}
+        // footer={footerButtons}
       >
         {renderOrderContent()}
       </BottomSheetDrawer>
@@ -1292,7 +1283,6 @@ const footerButtons = (
       size="lg"
       width={{ base: "100%", md: "560px", lg: "620px" }}
       title={headerContent}
-      showDivider={true}
       bodyProps={{ p: 0 }}
       footer={footerButtons}
     >
