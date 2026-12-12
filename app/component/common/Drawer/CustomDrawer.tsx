@@ -227,7 +227,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
           {hasHeaderContent ? (
             <Box
               px={{ base: 4, md: 6 }}
-              pt={{ base: "calc(12px + var(--safe-area-top, env(safe-area-inset-top, 0px)))", md: 4 }}
+              pt={{ base: "calc(12px + env(safe-area-inset-top, 0px))", md: 4 }}
               pb={{ base: 3, md: 4 }}
               borderBottomWidth={showDivider ? "1px" : "0px"}
               borderBottomColor={border}

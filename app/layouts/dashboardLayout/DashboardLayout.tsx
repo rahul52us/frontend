@@ -47,8 +47,8 @@ const HeaderContainer = styled.div<{
   $sidebarOffset: string;
 }>`
   z-index: 99;
-  height: calc(${({ $isMobile }) => ($isMobile ? '52px' : headerHeight)} + var(--safe-area-top, env(safe-area-inset-top, 0px)));
-  padding-top: var(--safe-area-top, env(safe-area-inset-top, 0px));
+  height: calc(${({ $isMobile }) => ($isMobile ? '52px' : headerHeight)} + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
   box-sizing: border-box;
   position: fixed;
   top: 0;
@@ -78,9 +78,9 @@ const ContentContainer = styled.div<{
   width: 100%;
   overflow-x: clip;
   overflow-y: visible;
-  min-height: calc(100vh - ${({ $isMobile }) => ($isMobile ? '52px' : headerHeight)} - var(--safe-area-top, env(safe-area-inset-top, 0px)));
+  min-height: calc(100vh - ${({ $isMobile }) => ($isMobile ? '52px' : headerHeight)} - env(safe-area-inset-top, 0px));
   transition: all 0.3s ease-in-out;
-  margin-top: calc(${({ $isMobile }) => ($isMobile ? '52px' : headerHeight)} + var(--safe-area-top, env(safe-area-inset-top, 0px)));
+  margin-top: calc(${({ $isMobile }) => ($isMobile ? '52px' : headerHeight)} + env(safe-area-inset-top, 0px));
   color: ${(props) => props.$textColor};
   background: transparent;
 
