@@ -85,8 +85,13 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const hasValidImage = Boolean(primaryImage) && !imgError;
 
   // Price & Discount Calculation matching Lovable reference
-  const finalPrice = Number(price ?? sellingPrice ?? 0);
-  const rawOriginalPrice = Number(originalPrice ?? mrp ?? 0);
+  const basePrice = Number(price ?? sellingPrice ?? 0);
+  const rawDiscountPrice = Number((product as any)?.discountPrice ?? 0);
+  const hasValidDiscountPrice = rawDiscountPrice > 0 && rawDiscountPrice < basePrice;
+  const finalPrice = hasValidDiscountPrice ? rawDiscountPrice : basePrice;
+  const rawOriginalPrice = hasValidDiscountPrice
+    ? Math.max(basePrice, Number(originalPrice ?? mrp ?? 0))
+    : Number(originalPrice ?? mrp ?? 0);
   const hasDiscount = rawOriginalPrice > finalPrice && finalPrice > 0;
   const discountPercent = hasDiscount
     ? Math.round(((rawOriginalPrice - finalPrice) / rawOriginalPrice) * 100)

@@ -81,9 +81,16 @@ const ProductDetailsSection = memo(
     const mutedText = useColorModeValue("gray.500", "gray.400");
 
     const productName = name || title || "Product Title";
-    const currentPrice = Number(price ?? sellingPrice ?? 0);
+    const basePrice = Number(price ?? sellingPrice ?? 0);
+    const rawDiscountPrice = Number((product as any)?.discountPrice ?? 0);
+    const hasValidDiscountPrice = rawDiscountPrice > 0 && rawDiscountPrice < basePrice;
+    const currentPrice = hasValidDiscountPrice ? rawDiscountPrice : basePrice;
     const explicitMrp = Number(originalPrice ?? rawMrp ?? compareAtPrice ?? 0);
-    const mrp = explicitMrp > currentPrice ? explicitMrp : currentPrice;
+    const mrp = hasValidDiscountPrice
+      ? Math.max(basePrice, explicitMrp)
+      : explicitMrp > currentPrice
+        ? explicitMrp
+        : currentPrice;
     const discount =
       mrp > currentPrice
         ? Math.round(((mrp - currentPrice) / mrp) * 100)

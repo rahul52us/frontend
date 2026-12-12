@@ -37,6 +37,7 @@ import {
     FiCalendar,
     FiDownload,
     FiX,
+    FiSearch,
 } from "react-icons/fi";
 import axios from "axios";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
@@ -131,8 +132,10 @@ const ShopsPage = observer(() => {
         reviewStatus,
         startDate,
         endDate,
+        searchQuery,
         setStartDate,
         setEndDate,
+        setSearchQuery,
         setReviewStatus,
         setCurrentPage,
         fetchShops,
@@ -148,6 +151,7 @@ const ShopsPage = observer(() => {
             if (reviewStatus !== "all") params.reviewStatus = reviewStatus;
             if (startDate) params.startDate = startDate;
             if (endDate) params.endDate = endDate;
+            if (searchQuery.trim()) params.name = searchQuery.trim();
 
             const response = await axios.get("/company/export", {
                 params,
@@ -497,6 +501,49 @@ const ShopsPage = observer(() => {
                 </Tabs>
 
                 <HStack spacing={2.5} flexWrap="wrap" align="center">
+                    {/* Shop Search Input */}
+                    <HStack
+                        spacing={1.5}
+                        bg="var(--merchant-surface-alt)"
+                        px={2.5}
+                        py={1}
+                        borderRadius="12px"
+                        border="1px solid"
+                        borderColor="var(--merchant-border)"
+                        align="center"
+                        h="36px"
+                    >
+                        <Icon as={FiSearch} color="var(--merchant-text-muted)" boxSize={3.5} />
+                        <Box
+                            as="input"
+                            type="text"
+                            placeholder="Search shop..."
+                            h="24px"
+                            w={{ base: "120px", sm: "160px" }}
+                            border="none"
+                            bg="transparent"
+                            outline="none"
+                            fontSize="12px"
+                            color="var(--merchant-text)"
+                            _placeholder={{ color: "var(--merchant-text-muted)" }}
+                            value={searchQuery}
+                            onChange={(e: any) => setSearchQuery(e.target.value)}
+                        />
+                        {searchQuery && (
+                            <IconButton
+                                aria-label="Clear shop search"
+                                icon={<Icon as={FiX} />}
+                                size="xs"
+                                h="18px"
+                                w="18px"
+                                minW="18px"
+                                variant="ghost"
+                                colorScheme="red"
+                                onClick={() => setSearchQuery("")}
+                            />
+                        )}
+                    </HStack>
+
                     {/* Compact Date Range Filter */}
                     <HStack
                         spacing={1.5}

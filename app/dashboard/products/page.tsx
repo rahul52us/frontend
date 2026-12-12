@@ -201,7 +201,9 @@ const ProductsPage = observer(() => {
 
   const shopCompany = auth.company || auth.user?.company;
   const reviewStatus = typeof shopCompany === "object" ? shopCompany?.reviewStatus : null;
-  const isShopApproved = isAdmin || reviewStatus === "approved";
+  const shopStatus = typeof shopCompany === "object" ? shopCompany?.shopStatus : null;
+  const isShopSuspended = !isAdmin && shopStatus === "suspended";
+  const isShopApproved = isAdmin || (reviewStatus === "approved" && !isShopSuspended);
 
   // Shop categories allowed for seller
   const shopCategoryTokens = useMemo(() => {
@@ -551,7 +553,8 @@ const ProductsPage = observer(() => {
               h="38px"
               px={4}
               opacity={!isShopApproved ? 0.65 : 1}
-              title={!isShopApproved ? "Shop approval required to add products" : undefined}
+              isDisabled={!isShopApproved}
+              title={isShopSuspended ? "Your shop is suspended. You cannot add products." : !isShopApproved ? "Shop approval required to add products" : undefined}
             >
               Add Product
             </Button>
@@ -574,7 +577,8 @@ const ProductsPage = observer(() => {
               {...merchantPrimaryButtonProps}
               onClick={handleOpenCreate}
               opacity={!isShopApproved ? 0.65 : 1}
-              title={!isShopApproved ? "Shop approval required to add products" : undefined}
+              isDisabled={!isShopApproved}
+              title={isShopSuspended ? "Your shop is suspended. You cannot add products." : !isShopApproved ? "Shop approval required to add products" : undefined}
             />
           </HStack>
         }

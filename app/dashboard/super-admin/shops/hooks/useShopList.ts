@@ -11,13 +11,23 @@ export const useShopList = () => {
     const [reviewStatus, setReviewStatus] = useState("pending");
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchQuery.trim());
+        }, 350);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     const fetchShops = useCallback(
         (
             page: number,
             nextReviewStatus: string = reviewStatus,
             overrideStart: string = startDate,
-            overrideEnd: string = endDate
+            overrideEnd: string = endDate,
+            overrideSearch: string = debouncedSearch
         ) => {
             setLoading(true);
             const payload: any = {
@@ -29,6 +39,7 @@ export const useShopList = () => {
             };
             if (overrideStart) payload.startDate = overrideStart;
             if (overrideEnd) payload.endDate = overrideEnd;
+            if (overrideSearch) payload.name = overrideSearch;
 
             companyStore
                 .getAllShops(payload, true)
@@ -46,16 +57,16 @@ export const useShopList = () => {
                     setLoading(false);
                 });
         },
-        [companyStore, reviewStatus, startDate, endDate]
+        [companyStore, reviewStatus, startDate, endDate, debouncedSearch]
     );
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [reviewStatus, startDate, endDate]);
+    }, [reviewStatus, startDate, endDate, debouncedSearch]);
 
     useEffect(() => {
-        fetchShops(currentPage, reviewStatus, startDate, endDate);
-    }, [fetchShops, currentPage, reviewStatus, startDate, endDate]);
+        fetchShops(currentPage, reviewStatus, startDate, endDate, debouncedSearch);
+    }, [fetchShops, currentPage, reviewStatus, startDate, endDate, debouncedSearch]);
 
     return {
         shops,
@@ -66,8 +77,10 @@ export const useShopList = () => {
         reviewStatus,
         startDate,
         endDate,
+        searchQuery,
         setStartDate,
         setEndDate,
+        setSearchQuery,
         setReviewStatus,
         setCurrentPage,
         fetchShops,

@@ -14,14 +14,14 @@ const ProductPrice: React.FC<ProductPriceProps> = memo(
     return (
       <Stat mt={4}>
         <StatNumber fontSize="28px" fontWeight="800">
-          ₹{price}{" "}
-          {discount && (
-            <Text as="span" color="green.600" fontSize="sm" fontWeight="700">
+          ₹{price}
+          {Number(discount) > 0 && (
+            <Text as="span" color="green.600" fontSize="sm" fontWeight="700" ml={2}>
               {discount}% off
             </Text>
           )}
         </StatNumber>
-        {mrp && (
+        {Number(mrp) > Number(price) && (
           <StatHelpText fontSize="sm" color="gray.600" mb={0}>
             MRP{" "}
             <Text as="span" textDecoration="line-through" color="gray.500">

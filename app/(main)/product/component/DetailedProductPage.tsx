@@ -212,8 +212,13 @@ const DetailedProductPage = memo(
     }, [product]);
 
     const productTitle = product?.name || product?.title || "Product";
-    const finalPrice = Number(product?.price ?? product?.sellingPrice ?? 0);
-    const originalPrice = Number(product?.originalPrice ?? product?.mrp ?? 0);
+    const basePrice = Number(product?.price ?? product?.sellingPrice ?? 0);
+    const rawDiscountPrice = Number((product as any)?.discountPrice ?? 0);
+    const hasValidDiscountPrice = rawDiscountPrice > 0 && rawDiscountPrice < basePrice;
+    const finalPrice = hasValidDiscountPrice ? rawDiscountPrice : basePrice;
+    const originalPrice = hasValidDiscountPrice
+      ? Math.max(basePrice, Number(product?.originalPrice ?? product?.mrp ?? 0))
+      : Number(product?.originalPrice ?? product?.mrp ?? 0);
     const hasDiscount = originalPrice > finalPrice && finalPrice > 0;
     const discountPercent = hasDiscount
       ? Math.round(((originalPrice - finalPrice) / originalPrice) * 100)
