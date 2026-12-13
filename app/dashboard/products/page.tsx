@@ -274,6 +274,15 @@ const ProductsPage = observer(() => {
         };
         if (search.trim()) payload.search = search.trim();
         if (cat !== "all") payload.category = cat;
+        if (stock && stock !== "all") {
+          payload.availability = [
+            stock === "in_stock"
+              ? "inStock"
+              : stock === "out_of_stock"
+              ? "outOfStock"
+              : "lowStock",
+          ];
+        }
 
         const response = await shopStore.getShopProducts(payload);
         const nextProducts = response.data?.products || [];
@@ -831,17 +840,42 @@ const ProductsPage = observer(() => {
           </SimpleGrid>
         ) : filteredProducts.length > 0 ? (
           viewMode === "grid" ? (
-            <SimpleGrid columns={{ base: 1, sm: 2, md: 3, xl: 4 }} spacing={{ base: 3.5, md: 4.5 }}>
-              {filteredProducts.map((product: any) => (
-                <ProductCard
-                  key={product._id}
-                  product={product}
-                  onView={handleView}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </SimpleGrid>
+            <VStack spacing={4} align="stretch">
+              <SimpleGrid columns={{ base: 1, sm: 2, md: 3, xl: 4 }} spacing={{ base: 3.5, md: 4.5 }}>
+                {filteredProducts.map((product: any) => (
+                  <ProductCard
+                    key={product._id}
+                    product={product}
+                    onView={handleView}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                  />
+                ))}
+              </SimpleGrid>
+              {totalPages > 1 && (
+                <HStack justify="center" spacing={3} pt={2}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isDisabled={currentPage <= 1}
+                    onClick={() => setCurrentPage((p: number) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </Button>
+                  <Text fontSize="sm" fontWeight="600">
+                    Page {currentPage} of {totalPages}
+                  </Text>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isDisabled={currentPage >= totalPages}
+                    onClick={() => setCurrentPage((p: number) => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                  </Button>
+                </HStack>
+              )}
+            </VStack>
           ) : (
             <Box
               dir="ltr"

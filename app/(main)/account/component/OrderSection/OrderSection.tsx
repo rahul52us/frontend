@@ -19,18 +19,23 @@ const OrdersSection = observer(() => {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async (silent = false) => {
     if (silent) {
       setRefreshing(true);
     }
+    setError(null);
     try {
       const res = await stores.orderStore.fetchMyOrders();
       if (res?.success) {
         setOrders(res.data || []);
+      } else if (res?.message) {
+        setError(res.message);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to fetch orders", err);
+      setError(err?.message || "Failed to load orders. Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);

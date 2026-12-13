@@ -433,8 +433,22 @@ export default function BuyerDashboard() {
               <Text fontSize="14px" fontWeight="900" color={textPrimary}>
                 {formatCurrency(heroOrder.totalAmount)}
               </Text>
-              <Text fontSize="10px" color="green.600" fontWeight="700" textTransform="uppercase">
-                {String(heroOrder.paymentMethod || "cod").toLowerCase() === "online" ? "Paid Online" : "Cash on Delivery"}
+              <Text
+                fontSize="10px"
+                color={
+                  String(heroOrder.paymentMethod || "cod").toLowerCase() === "online" &&
+                  String(heroOrder.paymentStatus || "").toLowerCase() !== "paid"
+                    ? "orange.500"
+                    : "green.600"
+                }
+                fontWeight="700"
+                textTransform="uppercase"
+              >
+                {String(heroOrder.paymentMethod || "cod").toLowerCase() === "online"
+                  ? String(heroOrder.paymentStatus || "").toLowerCase() === "paid"
+                    ? "Paid Online"
+                    : `Online (${String(heroOrder.paymentStatus || "pending")})`
+                  : "Cash on Delivery"}
               </Text>
             </Box>
           </Flex>

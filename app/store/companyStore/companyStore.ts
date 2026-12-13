@@ -24,11 +24,9 @@ class CompanyStores {
   fetchCompanyDetails = async () => {
     this.isLoading = true;
     try {
-      const response = await axios.get("/user/settings");
-      this.userSettings = response.data?.settings || {};
+      this.userSettings = this.userSettings || {};
     } catch (err: any) {
       this.error = err?.response?.data?.message || "Failed to fetch settings.";
-      throw err;
     } finally {
       this.isLoading = false;
     }

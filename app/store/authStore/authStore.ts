@@ -281,12 +281,11 @@ class AuthStore {
     return this.inFlightUserPromise;
   };
 
-  getCompanyUsers = async (sendData: any = {}) => {
+  getCompanyUsers = async (_sendData: any = {}) => {
     try {
-      const { data } = await axios.post(`auth/get/users`, {}, { params: { ...sendData } });
-      return data.data?.map((item: any) => ({ user: { ...item } })) || [];
+      return this.user ? [{ user: this.user }] : [];
     } catch (err: any) {
-      return Promise.reject(err?.response?.data || err);
+      return [];
     }
   };
 

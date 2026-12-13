@@ -568,10 +568,13 @@ const CheckoutClient = memo(
 
           const { data: rzpOrder } = paymentOrder;
 
+          const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+          if (!razorpayKey) {
+            throw new Error("Payment gateway key is not configured.");
+          }
+
           const options: any = {
-            key:
-              process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-              "rzp_test_U2NFA72AhT9dGg",
+            key: razorpayKey,
             amount: rzpOrder.amount,
             currency: rzpOrder.currency || "INR",
             name: "Business Sahayata",

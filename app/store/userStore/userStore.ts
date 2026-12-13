@@ -21,9 +21,8 @@ class UserStore {
       this.isLoading = true;
     });
     try {
-      const response = await axios.get("/user/settings");
       runInAction(() => {
-        this.userSettings = response.data?.settings || {};
+        this.userSettings = this.userSettings || {};
       });
     } catch (err: any) {
       runInAction(() => {

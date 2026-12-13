@@ -132,6 +132,8 @@ const CategoryPage = observer(() => {
     }
     if (hierarchy === "root") {
       params.parent = "null";
+    } else if (hierarchy === "sub") {
+      params.parent = "not_null";
     }
     if (start) params.startDate = start;
     if (end) params.endDate = end;

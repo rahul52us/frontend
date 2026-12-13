@@ -60,8 +60,8 @@ export const useProductList = () => {
                         setTotalPages(res.data.totalPages || 1);
                     }
                 })
-                .catch(() => {
-                    // Handled gracefully
+                .catch((err: any) => {
+                    console.error("Failed to fetch products:", err);
                 })
                 .finally(() => {
                     setLoading(false);

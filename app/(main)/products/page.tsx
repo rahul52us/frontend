@@ -180,6 +180,8 @@ const ProductsListingContent = observer(() => {
     };
   };
 
+  const fetchSeqRef = React.useRef(0);
+
   const fetchProductsFromBackend = async (opts: {
     categories: string[];
     brands: string[];
@@ -188,18 +190,24 @@ const ProductsListingContent = observer(() => {
     stockOnly: boolean;
     sort: SortOption;
   }) => {
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     try {
       const params = buildQueryParams(opts);
       const productsRes = await shopStore.getAllShopProducts(true, params);
+      if (seq !== fetchSeqRef.current) return;
       const list = Array.isArray(productsRes)
         ? productsRes
         : productsRes?.products || productsRes?.data || [];
       setProducts(list);
-    } catch {
+    } catch (err) {
+      if (seq !== fetchSeqRef.current) return;
+      console.error("Failed to fetch products:", err);
       setProducts([]);
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 

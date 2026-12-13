@@ -1081,8 +1081,9 @@ const BentoGridSection = observer(() => {
   const handleCloseQV = useCallback(() => setQvOpen(false), []);
   const handleCloseCart = useCallback(() => setCartOpen(false), []);
   const handleCheckout = useCallback(() => {
-    toast({ title: 'Checkout is not connected yet', status: 'info', duration: 2500 });
-  }, [toast]);
+    setCartOpen(false);
+    window.location.href = '/checkout';
+  }, []);
 
   const visible = useMemo(() => PRODUCTS.filter((p) => filter === 'All' || p.category === filter), [filter]);
   const variants = useMemo(() => assignVariants(visible.length), [visible.length]);

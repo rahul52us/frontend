@@ -151,7 +151,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                   color="orange.500"
                   onClick={() => {
                     onClose();
-                    router.push("/trending");
+                    router.push("/products?sort=trending");
                   }}
                 />
               </VStack>
@@ -223,9 +223,20 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                       color="var(--color-primary)"
                       onClick={() => {
                         onClose();
-                        router.push("/dashboard/payments");
+                        router.push("/account?tab=orders");
                       }}
                     />
+                    {(user?.type === "superAdmin" || user?.type === "admin") && (
+                      <QuickAction
+                        icon={FiGrid}
+                        label="Admin Dashboard"
+                        color="purple.500"
+                        onClick={() => {
+                          onClose();
+                          router.push("/dashboard");
+                        }}
+                      />
+                    )}
                     {user?.type === "user" && (
                       <QuickAction
                         icon={FiGrid}

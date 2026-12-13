@@ -50,8 +50,8 @@ export const useShopList = () => {
                         setTotalShops(res.data.total || 0);
                     }
                 })
-                .catch(() => {
-                    // Error handling
+                .catch((err: any) => {
+                    console.error("Failed to fetch shops:", err);
                 })
                 .finally(() => {
                     setLoading(false);
@@ -61,12 +61,16 @@ export const useShopList = () => {
     );
 
     useEffect(() => {
-        setCurrentPage(1);
+        if (currentPage !== 1) {
+            setCurrentPage(1);
+            return;
+        }
+        fetchShops(1, reviewStatus, startDate, endDate, debouncedSearch);
     }, [reviewStatus, startDate, endDate, debouncedSearch]);
 
     useEffect(() => {
         fetchShops(currentPage, reviewStatus, startDate, endDate, debouncedSearch);
-    }, [fetchShops, currentPage, reviewStatus, startDate, endDate, debouncedSearch]);
+    }, [fetchShops, currentPage]);
 
     return {
         shops,

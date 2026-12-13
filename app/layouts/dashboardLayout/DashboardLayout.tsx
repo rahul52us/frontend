@@ -104,7 +104,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   const sidebarRef = useRef<any>(null);
   const { isSuperAdmin, isBuyerOnly: isBuyerOnlyUser } = getDashboardCapabilities(user);
   const isOnBuyerRoute = isRouteInList(pathname, BUYER_ONLY_ROUTES);
-  const showMobileBottomNav = isMobile && !isBuyerOnlyUser;
+  const showMobileBottomNav = isMobile;
 
   // Navy (#070B14) base with Electric Blue radial glows — elevation replaces near-black
   const bgPagePatternDark = `radial-gradient(circle at top right, rgba(59, 130, 246, 0.10), transparent 28%), radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.08), transparent 32%), ${dashboardPalette.page}`;

@@ -206,7 +206,7 @@ class OrderStore {
         if (orderIndex > -1) {
           const order = this.companyOrders[orderIndex];
           const updatedOrder = data.data || {};
-          const updatedFulfillments = order.fulfillments.map((f: any) => {
+          const updatedFulfillments = (order.fulfillments || []).map((f: any) => {
             if (f.id === itemId || f.item_id === itemId) {
               const matchingFulfillment = updatedOrder.fulfillments?.find(
                 (next: any) => next.id === f.id || next.item_id === f.item_id,
@@ -245,9 +245,9 @@ class OrderStore {
         // type : stores.auth.user?.role
       });
       const transformedData: any = {};
-      data.data.forEach((book: any) => {
-        const user = book.user[0];
-        const userEmail = user.username;
+      (data?.data || []).forEach((book: any) => {
+        const user = book?.user?.[0];
+        const userEmail = user?.username || "unknown";
 
         if (!transformedData[userEmail]) {
           transformedData[userEmail] = {};

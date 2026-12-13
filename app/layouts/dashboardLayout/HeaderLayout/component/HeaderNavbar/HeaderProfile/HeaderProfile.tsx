@@ -289,7 +289,13 @@ const HeaderProfile = observer(() => {
                         textTransform="uppercase"
                         letterSpacing="wider"
                       >
-                        {isBuyerOnlyUser ? "Buyer" : "Seller"}
+                        {user?.type === "superAdmin"
+                          ? "Super Admin"
+                          : user?.type === "admin"
+                          ? "Admin"
+                          : isBuyerOnlyUser
+                          ? "Buyer"
+                          : "Seller"}
                       </Badge>
                       {company?.name && (
                         <Text fontSize="11px" color={cTextMuted} noOfLines={1}>

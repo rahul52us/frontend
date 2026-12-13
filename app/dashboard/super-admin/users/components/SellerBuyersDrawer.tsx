@@ -434,7 +434,10 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
                       setSearch(val);
                       setPage(1);
                       if (sellerShopId) {
-                        fetchSellerBuyers(sellerShopId, 1, val, startDate, endDate);
+                        clearTimeout((window as any).__sellerBuyerSearchTimer);
+                        (window as any).__sellerBuyerSearchTimer = setTimeout(() => {
+                          fetchSellerBuyers(sellerShopId, 1, val, startDate, endDate);
+                        }, 350);
                       }
                     }}
                     placeholder="Search buyer name, phone..."

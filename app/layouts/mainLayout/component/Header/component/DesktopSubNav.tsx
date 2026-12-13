@@ -14,10 +14,10 @@ import { FiGrid, FiTrendingUp } from "react-icons/fi";
 import NavItemsLayout from "./NavItemsLayout";
 
 const QuickLinks = [
-  { label: "Today's Deals", path: "/deals" },
-  { label: "New Arrivals", path: "/new-arrivals" },
-  { label: "Top Rated", path: "/top-rated" },
-  { label: "Local Sellers", path: "/sellers" },
+  { label: "Today's Deals", path: "/products?sort=deals" },
+  { label: "New Arrivals", path: "/products?sort=newest" },
+  { label: "Top Rated", path: "/products?sort=top-rated" },
+  { label: "Local Sellers", path: "/shops" },
 ];
 
 export const DesktopSubNav: React.FC = memo(() => {
@@ -37,7 +37,7 @@ export const DesktopSubNav: React.FC = memo(() => {
   const allCatHoverBg = isDark ? "#6D28D9" : "#4C1D95";
 
   const handleCategories = useCallback(() => router.push("/categories"), [router]);
-  const handleTrending = useCallback(() => router.push("/trending"), [router]);
+  const handleTrending = useCallback(() => router.push("/products?sort=trending"), [router]);
 
   if (pathname === "/shop" || pathname?.startsWith("/shop/")) {
     return null;
