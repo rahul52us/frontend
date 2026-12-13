@@ -5,10 +5,9 @@ const config: CapacitorConfig = {
   appName: 'bussinesssahayata',
   webDir: 'out',
   server: {
-    url: 'http://10.114.103.126:3000',
-    androidScheme: 'http',
-    allowNavigation: ['bussinesssahayata-backend.vercel.app', '10.0.2.2', '10.114.103.126'],
-    cleartext: true,
+    url: 'https://www.businesssahayata.com',
+    androidScheme: 'https',
+    allowNavigation: ['bussinesssahayata-backend.vercel.app', 'www.businesssahayata.com'],
   },
   plugins: {
     StatusBar: {
