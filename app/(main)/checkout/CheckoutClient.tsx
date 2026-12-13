@@ -1,5 +1,9 @@
 "use client";
 
+import { Portal } from "@chakra-ui/react";
+
+import { Capacitor } from "@capacitor/core";
+
 import {
   Badge,
   Box,
@@ -564,7 +568,7 @@ const CheckoutClient = memo(
 
           const { data: rzpOrder } = paymentOrder;
 
-          const options = {
+          const options: any = {
             key:
               process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
               "rzp_test_U2NFA72AhT9dGg",
@@ -572,6 +576,7 @@ const CheckoutClient = memo(
             currency: rzpOrder.currency || "INR",
             name: "Business Sahayata",
             description: "Order Payment",
+            image: "https://www.businesssahayata.com/images/business-sahayata-logo.svg",
             order_id: rzpOrder.id,
             handler: async (response: any) => {
               setIsVerifyingPayment(true);
@@ -634,6 +639,28 @@ const CheckoutClient = memo(
               },
             },
           };
+
+          if (Capacitor.isNativePlatform()) {
+            try {
+              const { Checkout } = await import("capacitor-razorpay");
+              const nativeRes: any = await Checkout.open(options);
+              const paymentData = nativeRes?.response || nativeRes;
+              if (paymentData?.razorpay_payment_id) {
+                await new Promise((r) => setTimeout(r, 300));
+                await options.handler(paymentData);
+              }
+            } catch (nativeErr: any) {
+              setIsProcessing(false);
+              setIsVerifyingPayment(false);
+              const msg = nativeErr?.message || nativeErr?.description || "Payment cancelled or failed.";
+              toast({
+                title: "Payment Failed",
+                description: msg,
+                status: "error",
+              });
+            }
+            return;
+          }
 
           const rzp = new (window as any).Razorpay(options);
           rzp.on("payment.failed", function (response: any) {
@@ -1731,6 +1758,7 @@ const CheckoutClient = memo(
         </Container>
 
         {isVerifyingPayment && (
+          <Portal>
           <Flex
             position="fixed"
             top={0}
@@ -1778,6 +1806,7 @@ const CheckoutClient = memo(
               </VStack>
             </VStack>
           </Flex>
+          </Portal>
         )}
       </Box>
     );

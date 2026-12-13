@@ -35,7 +35,7 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
         const { StatusBar, Style } = await import('@capacitor/status-bar');
 
         // Overlay webview so header backgrounds flow into status bar
-        await StatusBar.setOverlaysWebView({ overlay: true });
+        await StatusBar.setOverlaysWebView({ overlay: false });
 
         // Style.Dark: light text/icons for dark background
         // Style.Light: dark text/icons for light background

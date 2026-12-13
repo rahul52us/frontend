@@ -16,15 +16,17 @@ const AuthenticationLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <Box
       position="relative"
-      minHeight="100vh"
-      bg={bgPage}
-      pt="var(--safe-area-top, env(safe-area-inset-top, 0px))"
-      pb={0}
+      minHeight="100dvh"
+      display="flex"
+      flexDirection="column"
+      bg={isImmersiveAuthPage ? bgCard : bgPage}
+      pt={0}
+      pb="var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))"
       transition="background-color 0.2s ease"
     >
 
       <Flex
-        minHeight="100vh"
+        flex="1"
         direction={{ base: 'column', xl: 'row' }}
         justifyContent="center"
         alignItems="stretch"
