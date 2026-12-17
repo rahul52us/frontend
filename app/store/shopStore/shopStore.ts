@@ -251,6 +251,25 @@ class ShopStore {
     return requestPromise;
   };
 
+  trackActivity = (payload: {
+    action: "view" | "search" | "cart" | "wishlist" | "purchase";
+    productId?: string;
+    categoryId?: string;
+    searchQuery?: string;
+  }) => {
+    axios.post("/product/track-activity", payload).catch(() => {});
+  };
+
+  getRecommendedProducts = async (limit = 20) => {
+    try {
+      const response = await axios.get(`/product/recommended`, {
+        params: { limit },
+      });
+      return response.data?.data || [];
+    } catch {
+      return [];
+    }
+  };
 }
 
 export const shopStore = new ShopStore();

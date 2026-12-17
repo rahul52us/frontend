@@ -286,6 +286,20 @@ const DetailedProductPage = memo(
       }
     }, [productTitle, toast]);
 
+    useEffect(() => {
+      const pid = product?._id || product?.id;
+      if (!pid) return;
+      const catId =
+        typeof product?.category === "string"
+          ? product.category
+          : product?.category?._id;
+      shopStore.trackActivity({
+        action: "view",
+        productId: String(pid),
+        ...(catId ? { categoryId: String(catId) } : {}),
+      });
+    }, [product?._id, product?.id]);
+
     const handleBack = useCallback(() => {
       router.back();
     }, [router]);
