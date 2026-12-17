@@ -411,12 +411,15 @@ const DetailedProductPage = memo(
                 display={{ base: "none", sm: "inline" }}
               />
               <Text
-                display={{ base: "none", sm: "inline" }}
+                display={{ base: "none", sm: "block" }}
+                maxW={{ sm: "240px", md: "380px", lg: "480px" }}
                 color={textColor}
                 fontWeight="600"
                 noOfLines={1}
               >
-                {productTitle}
+                {productTitle && productTitle.length > 42
+                  ? `${productTitle.slice(0, 42)}...`
+                  : productTitle}
               </Text>
             </HStack>
           </HStack>

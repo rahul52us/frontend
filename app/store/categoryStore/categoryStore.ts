@@ -266,6 +266,22 @@ class CategoryStore {
             });
         }
     };
+
+    getSellerAllowedCategories = async () => {
+        try {
+            const response = await axios.get("/category/seller/allowed");
+            if (response.data?.status === "success" && Array.isArray(response.data.data)) {
+                runInAction(() => {
+                    this.categories = response.data.data;
+                });
+            }
+            return response.data;
+        } catch (error: any) {
+            // eslint-disable-next-line no-console
+            console.error("Error fetching seller allowed categories:", error);
+            return null;
+        }
+    };
 }
 
 const categoryStore = new CategoryStore();

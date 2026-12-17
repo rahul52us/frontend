@@ -138,6 +138,8 @@ const defaultProductValues = {
   isFeatured: false,
   isActive: true,
   images: [],
+  latitude: "",
+  longitude: "",
 };
 
 const getParentCategoryId = (category: any) => {
@@ -315,7 +317,7 @@ const ProductsPage = observer(() => {
 
   useEffect(() => {
     if (auth.company || auth.user?.company || isSuperAdmin) {
-      categoryStore.getAllCategories();
+      categoryStore.getSellerAllowedCategories();
       offerStore.getAllOffers({ isActive: true });
     }
   }, [auth.company, auth.user?.company, categoryStore, isSuperAdmin, offerStore]);

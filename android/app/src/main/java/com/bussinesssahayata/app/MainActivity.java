@@ -13,16 +13,15 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         try {
             Window window = getWindow();
-            // Enable edge-to-edge layout so WebView fills the full screen without native gray bars
-            WindowCompat.setDecorFitsSystemWindows(window, false);
-            window.setStatusBarColor(Color.TRANSPARENT);
-            window.setNavigationBarColor(Color.TRANSPARENT);
+            WindowCompat.setDecorFitsSystemWindows(window, true);
+            window.setStatusBarColor(Color.WHITE);
+            window.setNavigationBarColor(Color.WHITE);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.setNavigationBarContrastEnforced(false);
             }
 
-            window.getDecorView().setBackgroundColor(Color.parseColor("#070B14"));
+            window.getDecorView().setBackgroundColor(Color.WHITE);
 
             if (getBridge() != null && getBridge().getWebView() != null) {
                 // Ensure WebView background matches dark theme palette by default to avoid light/gray flash

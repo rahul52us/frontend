@@ -636,6 +636,41 @@ const ProductForm: React.FC<ProductFormProps> = ({
                             </FormControl>
                           )}
                         </Field>
+                        <FormControl>
+                          <HStack justify="space-between" mb={1}>
+                            <FormLabel mb={0}>Location (Optional)</FormLabel>
+                            <Field name="latitude">
+                              {({ form }: any) => (
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() => {
+                                    if (typeof navigator !== "undefined" && navigator.geolocation) {
+                                      navigator.geolocation.getCurrentPosition((pos) => {
+                                        form.setFieldValue("latitude", String(pos.coords.latitude.toFixed(6)));
+                                        form.setFieldValue("longitude", String(pos.coords.longitude.toFixed(6)));
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Detect GPS
+                                </Button>
+                              )}
+                            </Field>
+                          </HStack>
+                          <SimpleGrid columns={2} spacing={2}>
+                            <Field name="latitude">
+                              {({ field }: any) => (
+                                <Input {...field} placeholder="Latitude" {...sharedInputStyles} />
+                              )}
+                            </Field>
+                            <Field name="longitude">
+                              {({ field }: any) => (
+                                <Input {...field} placeholder="Longitude" {...sharedInputStyles} />
+                              )}
+                            </Field>
+                          </SimpleGrid>
+                        </FormControl>
 
                         <Field name="sku">
                           {({ field, form }: any) => (

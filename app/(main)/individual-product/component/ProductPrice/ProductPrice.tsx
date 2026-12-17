@@ -14,7 +14,7 @@ const ProductPrice: React.FC<ProductPriceProps> = memo(
     return (
       <Stat mt={4}>
         <StatNumber fontSize="28px" fontWeight="800">
-          ₹{price}
+          ₹{Number(price || 0).toLocaleString("en-IN")}
           {Number(discount) > 0 && (
             <Text as="span" color="green.600" fontSize="sm" fontWeight="700" ml={2}>
               {discount}% off
@@ -25,7 +25,7 @@ const ProductPrice: React.FC<ProductPriceProps> = memo(
           <StatHelpText fontSize="sm" color="gray.600" mb={0}>
             MRP{" "}
             <Text as="span" textDecoration="line-through" color="gray.500">
-              ₹{mrp}
+              ₹{Number(mrp || 0).toLocaleString("en-IN")}
             </Text>{" "}
             (incl. of all taxes)
           </StatHelpText>
