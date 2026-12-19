@@ -155,6 +155,21 @@ const ShopsPage = () => {
     setGeoFilter((prev) => ({ ...prev, radiusKm }))
   }, [radiusKm])
 
+  useEffect(() => {
+    const coords = stores.auth.user?.location?.coordinates || stores.auth.user?.coordinates;
+    if (
+      geoFilter.lat === null &&
+      geoFilter.lng === null &&
+      Array.isArray(coords) &&
+      coords.length === 2
+    ) {
+      const [lng, lat] = coords.map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+        setGeoFilter((prev) => ({ ...prev, lat, lng }));
+      }
+    }
+  }, [stores.auth.user?.location?.coordinates, stores.auth.user?.coordinates, geoFilter.lat, geoFilter.lng])
+
   // keep the active category chip centered in the scroll strip
   useEffect(() => {
     const el = document.getElementById(`cat-${activeCategory ?? 'All Shops'}`)

@@ -217,10 +217,10 @@ const OrdersTab = observer(() => {
 
   const metrics = useMemo(() => {
     const total = orderStore.statusCounts.all || 0;
-    const pending = Number(orderStore.statusCounts.created || 0);
-    const inTransit =
-      Number(orderStore.statusCounts.processing || 0) +
-      Number(orderStore.statusCounts.shipped || 0);
+    const pending =
+      Number(orderStore.statusCounts.created || 0) +
+      Number(orderStore.statusCounts.processing || 0);
+    const inTransit = Number(orderStore.statusCounts.shipped || 0);
     const delivered = Number(orderStore.statusCounts.delivered || 0);
     const revenue = Number(orderStore.summary?.revenueTotal || 0);
 

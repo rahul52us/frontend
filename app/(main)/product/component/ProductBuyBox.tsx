@@ -62,7 +62,7 @@ const ProductBuyBox = memo(
       router.push(`/checkout?buyNow=true&productId=${_id || id}`);
     }, [id, isOutOfStock, product, router, _id]);
 
-    const sellerName = brand || product?.seller?.name || "Local Seller";
+    const sellerName = product?.company?.name || product?.seller?.name || brand || "Local Seller";
     const rawOffers = product?.offers;
     const offers = useMemo(() => {
       return Array.isArray(rawOffers) && rawOffers.length > 0

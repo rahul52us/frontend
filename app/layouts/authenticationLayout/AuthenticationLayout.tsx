@@ -35,15 +35,13 @@ const AuthenticationLayout = ({ children }: { children: React.ReactNode }) => {
         py={isImmersiveAuthPage ? 0 : { base: 0, md: 4, xl: 6 }}
         gap={{ base: 0, xl: 8, '2xl': 10 }}
       >
-        {/* Left Section - Background Image */}
+        {/* Left Section - Brand Panel */}
         <Box
           position="relative"
-          bgImage="/images/auth/bgImage.png"
+          bgGradient="linear(to-br, purple.700, blue.600)"
           minH="calc(100vh - 48px)"
           flex="1"
           maxW="820px"
-          bgSize="cover"
-          bgPosition="center"
           rounded="xl"
           display={isImmersiveAuthPage ? 'none' : { base: 'none', xl: 'flex' }}
           flexDirection="column"
@@ -53,18 +51,9 @@ const AuthenticationLayout = ({ children }: { children: React.ReactNode }) => {
           overflow="hidden"
         >
           <Image
-            src="/images/whiteLogo.png"
+            src="/images/business-sahayata-logo.svg"
             alt="Business Sahayata"
-            position="absolute"
-            top={4}
-            left={8}
-            width={{ base: '60px', md: '160px' }}
-          />
-          <Image
-            src="/images/auth/gridImages.png"
-            alt="Business Sahayata Platform"
-            width={{ base: '50%', md: '70%' }}
-            maxW="400px"
+            width={{ base: '80px', md: '140px' }}
           />
         </Box>
 

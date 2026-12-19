@@ -5,7 +5,7 @@ export const footerData = {
   companyInfo: {
     name: "BusinessSahayata",
     tagline: "Empowering Local Businesses",
-    supportNumber: "+91 9090 404949",
+    supportNumber: "+91 98991 29943",
     socialLinks: [
       {
         name: "LinkedIn",

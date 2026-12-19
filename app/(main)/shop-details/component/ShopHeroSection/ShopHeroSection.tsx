@@ -444,7 +444,7 @@ const ShopHeroSection: React.FC<ShopHeroSectionProps> = memo(
                     </Flex>
                   )}
                 </Box>
-                {shopData?.isVerified && (
+                {shopData?.isVerified && Boolean(shopData?.gstNumber || shopData?.gst?.number) && shopData?.reviewStatus === "approved" && (
                   <Tooltip label="Verified merchant" placement="top">
                     <Box
                       position="absolute"

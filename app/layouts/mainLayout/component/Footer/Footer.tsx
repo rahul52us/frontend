@@ -50,10 +50,10 @@ export interface FooterProps {
 }
 
 const socialLinks = [
-  { icon: FaFacebookF, name: "Facebook", url: "#" },
-  { icon: FaInstagram, name: "Instagram", url: "#" },
-  { icon: FaTwitter, name: "Twitter", url: "#" },
-  { icon: FaLinkedinIn, name: "LinkedIn", url: "#" },
+  { icon: FaFacebookF, name: "Facebook", url: "https://www.facebook.com/businesssahayata" },
+  { icon: FaInstagram, name: "Instagram", url: "https://www.instagram.com/businesssahayata/" },
+  { icon: FaTwitter, name: "Twitter", url: "https://x.com/businesssahayata" },
+  { icon: FaLinkedinIn, name: "LinkedIn", url: "https://www.linkedin.com/company/businesssahayata/" },
 ];
 
 export const Footer: React.FC<FooterProps> = ({ hideBottomNav = false }) => {
