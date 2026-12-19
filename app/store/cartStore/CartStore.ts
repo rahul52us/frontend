@@ -125,6 +125,12 @@ class CartStore {
                     product: product._id || product.id,
                     quantity
                 });
+                const catId = typeof product?.category === "string" ? product.category : product?.category?._id;
+                axios.post("/product/track-activity", {
+                    action: "cart",
+                    productId: product._id || product.id,
+                    ...(catId ? { categoryId: catId } : {}),
+                }).catch(() => {});
             } else {
                 this.optimisticAdd(product, quantity);
                 this.saveToLocalStorage();

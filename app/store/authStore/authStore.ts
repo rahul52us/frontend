@@ -292,6 +292,10 @@ class AuthStore {
   toggleLikeProduct = async (productId: string) => {
     try {
       const { data } = await axios.post("/user/like", { productId });
+      axios.post("/product/track-activity", {
+        action: "wishlist",
+        productId,
+      }).catch(() => {});
       await this.fetchWishlist();
 
       return data;

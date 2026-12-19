@@ -28,6 +28,7 @@ import {
 } from '@chakra-ui/react';
 import { keyframes } from '@emotion/react';
 import { observer } from 'mobx-react-lite';
+import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import type { IconType } from 'react-icons';
 import {
@@ -56,6 +57,7 @@ import {
   FiZap,
 } from 'react-icons/fi';
 import categoryStore from '../../../../store/categoryStore/categoryStore';
+import { shopStore } from '../../../../store/shopStore/shopStore';
 
 /* ============================================================
    Types + dummy data
@@ -67,6 +69,7 @@ interface Tint { l: string; d: string }
 
 interface Product {
   id: string;
+  productId?: string;
   name: string;
   category: ShopCategory;
   price: number;
@@ -353,7 +356,9 @@ const SafeImage = memo(({
           ignoreFallback
           w="100%"
           h="100%"
-          objectFit="cover"
+          objectFit="contain"
+          bg="white"
+          p={2}
           opacity={state === 'ok' ? 1 : 0}
           transition="opacity .45s ease, transform .7s cubic-bezier(.2,.7,.2,1)"
           _groupHover={{ transform: 'scale(1.06)' }}
@@ -467,13 +472,14 @@ const AddButton = memo(({ added, onAdd, size = 36, label }: { added: boolean; on
 });
 AddButton.displayName = 'AddButton';
 
-const Rating = ({ p }: { p: Product }) => (
-  <HStack spacing="3px">
-    <Icon as={FaStar} color="#F5B301" boxSize="11px" />
-    <Text fontSize="11px" fontWeight={700}>{p.rating.toFixed(1)}</Text>
-    <Text fontSize="11px" {...mutedText}>({compact.format(p.reviews)})</Text>
-  </HStack>
-);
+const Rating = ({ p }: { p: Product }) =>
+  p.reviews > 0 && p.rating > 0 ? (
+    <HStack spacing="3px">
+      <Icon as={FaStar} color="#F5B301" boxSize="11px" />
+      <Text fontSize="11px" fontWeight={700}>{p.rating.toFixed(1)}</Text>
+      <Text fontSize="11px" {...mutedText}>({compact.format(p.reviews)})</Text>
+    </HStack>
+  ) : null;
 
 const Qty = ({ value, onChange }: { value: number; onChange: (_n: number) => void }) => (
   <HStack spacing={1} borderWidth="1px" borderColor="blackAlpha.200" _dark={{ borderColor: 'whiteAlpha.300' }} borderRadius="full" p="3px">
@@ -522,14 +528,14 @@ const HeroCard = memo(({ p, liked, added, onLike, onAdd, onOpen }: { p: Product;
         userSelect="none"
         pointerEvents="none"
       >
-        sonic
+        featured
       </Text>
 
       <Box
         position="absolute"
-        right={{ base: '-26px', md: '-20px' }}
-        top={{ base: '86px', md: '70px' }}
-        w={{ base: '74%', md: '58%' }}
+        right={{ base: '-14px', md: '18px' }}
+        top={{ base: '116px', md: '112px' }}
+        w={{ base: '56%', md: '44%' }}
         sx={{ aspectRatio: '1' }}
         borderRadius="46% 54% 42% 58% / 52% 44% 56% 48%"
         overflow="hidden"
@@ -543,36 +549,38 @@ const HeroCard = memo(({ p, liked, added, onLike, onAdd, onOpen }: { p: Product;
 
       <Hit label={`Quick view ${p.name}`} onClick={handleOpen} />
 
-      <Box position="absolute" top={{ base: '16px', md: '24px' }} left={{ base: '16px', md: '24px' }} zIndex={2} pointerEvents="none" maxW="62%">
+      <Box position="absolute" top={{ base: '16px', md: '22px' }} left={{ base: '16px', md: '24px' }} zIndex={2} pointerEvents="none" maxW={{ base: '58%', md: '50%' }}>
         <Badge bg={C.citron} color={C.ink} borderRadius="full" px={3} py="3px" textTransform="none" fontSize="11px" fontWeight={700}>
           {p.tag}
         </Badge>
-        <Heading as="h2" mt={2} fontSize={{ base: '36px', md: '56px' }} lineHeight={0.95} fontWeight={700} letterSpacing="-0.04em">
+        <Heading as="h2" mt={2} fontSize={{ base: '15px', md: '20px' }} lineHeight={1.25} fontWeight={700} letterSpacing="-0.01em">
           {p.name}
         </Heading>
-        <Text mt={2} fontSize={{ base: '13px', md: '15px' }} opacity={0.82} lineHeight={1.35} noOfLines={3}>
+        <Text mt={2} fontSize={{ base: '12px', md: '14px' }} opacity={0.82} lineHeight={1.35} noOfLines={2}>
           {p.blurb}
         </Text>
       </Box>
 
-      <HStack
-        position="absolute"
-        right="14px"
-        top={{ base: '76px', md: '24px' }}
-        zIndex={2}
-        bg="white"
-        color={C.ink}
-        borderRadius="full"
-        px="10px"
-        py="4px"
-        spacing="4px"
-        boxShadow="0 6px 18px rgba(8,6,80,.3)"
-        pointerEvents="none"
-      >
-        <Icon as={FaStar} color="#F5B301" boxSize="12px" />
-        <Text fontSize="12px" fontWeight={700}>{p.rating.toFixed(1)}</Text>
-        <Text fontSize="11px" color="#5B6078">{compact.format(p.reviews)} reviews</Text>
-      </HStack>
+      {p.reviews > 0 && p.rating > 0 && (
+        <HStack
+          position="absolute"
+          right="14px"
+          top={{ base: '76px', md: '24px' }}
+          zIndex={2}
+          bg="white"
+          color={C.ink}
+          borderRadius="full"
+          px="10px"
+          py="4px"
+          spacing="4px"
+          boxShadow="0 6px 18px rgba(8,6,80,.3)"
+          pointerEvents="none"
+        >
+          <Icon as={FaStar} color="#F5B301" boxSize="12px" />
+          <Text fontSize="12px" fontWeight={700}>{p.rating.toFixed(1)}</Text>
+          <Text fontSize="11px" color="#5B6078">{compact.format(p.reviews)} reviews</Text>
+        </HStack>
+      )}
 
       <Box
         position="absolute"
@@ -590,15 +598,20 @@ const HeroCard = memo(({ p, liked, added, onLike, onAdd, onOpen }: { p: Product;
         pointerEvents="none"
       >
         <Text fontSize={{ base: '22px', md: '28px' }} fontWeight={900} lineHeight={1} letterSpacing="-0.03em">{fmt(p.price)}</Text>
-        <Text fontSize="11px" textDecoration="line-through" opacity={0.65}>{fmt(p.compareAt)}</Text>
-        <Box position="absolute" top="-10px" right="-12px" bg={C.coral} color="white" borderRadius="full" px="8px" py="2px" fontSize="11px" fontWeight={700}>
-          -{pct(p)}%
-        </Box>
+        {pct(p) > 0 && (
+          <>
+            <Text fontSize="11px" textDecoration="line-through" opacity={0.65}>{fmt(p.compareAt)}</Text>
+            <Box position="absolute" top="-10px" right="-12px" bg={C.coral} color="white" borderRadius="full" px="8px" py="2px" fontSize="11px" fontWeight={700}>
+              -{pct(p)}%
+            </Box>
+          </>
+        )}
       </Box>
 
       <HStack position="absolute" left="14px" right="14px" bottom="14px" spacing={2} zIndex={2}>
         <Button
           flex={1}
+          minW={0}
           h="48px"
           borderRadius="full"
           bg={added ? '#1F9D63' : 'white'}
@@ -614,6 +627,7 @@ const HeroCard = memo(({ p, liked, added, onLike, onAdd, onOpen }: { p: Product;
         <IconButton
           aria-label={`Quick view ${p.name}`}
           onClick={handleOpen}
+          flexShrink={0}
           h="48px"
           w="48px"
           isRound
@@ -717,7 +731,8 @@ JustInCard.displayName = 'JustInCard';
 
 const ProductTile = memo(({ p, variant, i, order, liked, added, onLike, onAdd, onOpen }: { p: Product; variant: Variant; i: number; order: number; liked: boolean; added: boolean } & TileHandlers) => {
   const tint = TINTS[i % TINTS.length];
-  const chip = p.tag || `${pct(p)}% off`;
+  const disc = pct(p);
+  const chip = p.tag || (disc > 0 ? `${disc}% off` : '');
   const isWide = variant === 'wide';
   const isMini = variant === 'mini';
 
@@ -725,11 +740,11 @@ const ProductTile = memo(({ p, variant, i, order, liked, added, onLike, onAdd, o
   const handleAdd = useCallback(() => onAdd(p.id), [onAdd, p.id]);
   const handleOpen = useCallback(() => onOpen(p), [onOpen, p]);
 
-  const chipEl = (
+  const chipEl = chip ? (
     <Badge bg={p.tag ? C.citron : C.coral} color={p.tag ? C.ink : 'white'} borderRadius="full" px="8px" py="2px" fontSize="10px" fontWeight={700} textTransform="none" boxShadow="0 2px 8px rgba(19,21,43,.2)">
       {chip}
     </Badge>
-  );
+  ) : null;
 
   if (isWide) {
     return (
@@ -748,7 +763,9 @@ const ProductTile = memo(({ p, variant, i, order, liked, added, onLike, onAdd, o
             <Flex justify="space-between" align="flex-end" gap={2}>
               <Box>
                 <Text fontWeight={700} fontSize="16px" lineHeight={1.1}>{fmt(p.price)}</Text>
-                <Text fontSize="11px" textDecoration="line-through" {...mutedText}>{fmt(p.compareAt)}</Text>
+                {p.compareAt > p.price && (
+                  <Text fontSize="11px" textDecoration="line-through" {...mutedText}>{fmt(p.compareAt)}</Text>
+                )}
               </Box>
               <Box position="relative" zIndex={3}><AddButton added={added} onAdd={handleAdd} label={`Add ${p.name} to cart`} /></Box>
             </Flex>
@@ -970,6 +987,7 @@ const CartDrawer = ({
    Main component
    ============================================================ */
 const BentoGridSection = observer(() => {
+  const router = useRouter();
   const toast = useToast();
   const { anim, reduced } = useMotion();
 
@@ -980,6 +998,7 @@ const BentoGridSection = observer(() => {
   const [categoryImages, setCategoryImages] = useState<Map<string, string[]>>(new Map());
 
   // new storefront state
+  const [liveProducts, setLiveProducts] = useState<Product[]>([]);
   const [filter, setFilter] = useState<Filter>('All');
   const [cart, setCart] = useState<Record<string, number>>({});
   const [justAdded, setJustAdded] = useState<string | null>(null);
@@ -1010,12 +1029,12 @@ const BentoGridSection = observer(() => {
           setLoading(false);
           return;
         }
-        const res = await categoryStore.getAllCategories({});
+        const res = await categoryStore.getTopCategories(7);
         if (!isMounted) return;
         if (res?.status === 'success' && Array.isArray(res.data)) {
           setCategories(res.data);
         } else if (Array.isArray(categoryStore.categories)) {
-          setCategories(categoryStore.categories);
+          setCategories(categoryStore.categories.filter((c: any) => !c.parent));
         } else {
           throw new Error('Invalid categories response');
         }
@@ -1070,7 +1089,15 @@ const BentoGridSection = observer(() => {
     });
   }, []);
 
-  const openQV = useCallback((p: Product) => { setQv(p); setQvOpen(true); }, []);
+  const openQV = useCallback((p: Product) => {
+    const targetId = p?.productId || p?.id;
+    if (targetId && !targetId.startsWith('p-') && !targetId.startsWith('hero-')) {
+      router.push(`/product?productId=${encodeURIComponent(targetId)}`);
+      return;
+    }
+    setQv(p);
+    setQvOpen(true);
+  }, []);
 
   const shopDeals = useCallback(() => {
     setFilter('Gadgets');
@@ -1082,12 +1109,48 @@ const BentoGridSection = observer(() => {
   const handleCloseCart = useCallback(() => setCartOpen(false), []);
   const handleCheckout = useCallback(() => {
     setCartOpen(false);
-    window.location.href = '/checkout';
+    router.push('/checkout');
   }, []);
 
-  const visible = useMemo(() => PRODUCTS.filter((p) => filter === 'All' || p.category === filter), [filter]);
+  useEffect(() => {
+    let active = true;
+    shopStore
+      .getRecommendedProducts(14)
+      .then((list: any[]) => {
+        if (!active || !Array.isArray(list) || list.length === 0) return;
+        const mapped: Product[] = list.map((p: any, idx: number) => {
+          const basePrice = Number(p.price || 0);
+          const discPrice = Number(p.discountPrice || 0);
+          const effectivePrice = discPrice > 0 && discPrice < basePrice ? discPrice : basePrice;
+          const compareAt = discPrice > 0 && discPrice < basePrice ? basePrice : effectivePrice;
+          return {
+            id: String(p._id || p.id || idx),
+            productId: p.productId ? String(p.productId) : undefined,
+            name: String(p.name || 'Product'),
+            category: (p.category?.name || 'Electronics') as ShopCategory,
+            price: effectivePrice,
+            compareAt,
+            rating: Number(p.ratings?.average || 0),
+            reviews: Number(p.ratings?.count || 0),
+            image: p.images?.[0] || HERO.image,
+            blurb: String(p.description || p.category?.name || 'Featured local product'),
+            tag: idx === 0 ? 'Recommended' : undefined,
+            isNew: idx < 4,
+          };
+        });
+        setLiveProducts(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const sourceProducts = liveProducts.length > 0 ? liveProducts : PRODUCTS;
+  const heroProduct = liveProducts[0] || HERO;
+  const visible = useMemo(() => sourceProducts.filter((p) => filter === 'All' || p.category === filter), [sourceProducts, filter]);
   const variants = useMemo(() => assignVariants(visible.length), [visible.length]);
-  const justIn = useMemo(() => PRODUCTS.filter((p) => p.isNew).slice(0, 3), []);
+  const justIn = useMemo(() => sourceProducts.filter((p) => p.isNew).slice(0, 3), [sourceProducts]);
   const justInOrder = 10 + Math.min(3, visible.length) * 2 - 1;
 
   const catCount = Math.min(categories.length, 7);
@@ -1193,9 +1256,9 @@ const BentoGridSection = observer(() => {
           scrollMarginTop="12px"
         >
           <HeroCard
-            p={HERO}
-            liked={likedItems.has(HERO.id)}
-            added={justAdded === HERO.id}
+            p={heroProduct}
+            liked={likedItems.has(heroProduct.id)}
+            added={justAdded === heroProduct.id}
             onLike={toggleLike}
             onAdd={addToCart}
             onOpen={openQV}
@@ -1217,41 +1280,6 @@ const BentoGridSection = observer(() => {
             />
           ))}
         </Box>
-
-        {/* Categories from the store API */}
-        {(loading || catCount > 0) && (
-          <Box mt={{ base: 6, md: 10 }}>
-            <Flex justify="space-between" align="baseline" mb="10px">
-              <Heading as="h2" fontSize={{ base: '20px', md: '28px' }} fontWeight={700} letterSpacing="-0.03em">Shop by category</Heading>
-              {!loading && <Text fontSize="12px" {...mutedText}>{catCount} collections</Text>}
-            </Flex>
-            {loading ? (
-              <Box display="grid" gridTemplateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }} gap={{ base: '10px', md: '12px' }}>
-                {[...Array(4)].map((_, i) => (
-                  <Skeleton key={i} h={{ base: '190px', md: '240px' }} borderRadius="26px" startColor={skStart} endColor={skEnd} gridColumn={i === 0 ? 'span 2' : 'span 1'} />
-                ))}
-              </Box>
-            ) : (
-              <Box display="grid" gridTemplateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }} gap={{ base: '10px', md: '12px' }}>
-                {categories.slice(0, 7).map((cat, idx) => {
-                  const images = categoryImages.get(cat._id) || [''];
-                  return (
-                    <CategoryTile
-                      key={cat._id}
-                      cat={cat}
-                      images={images}
-                      index={idx}
-                      span={catSpan(idx)}
-                      liked={likedItems.has(cat._id)}
-                      onToggleLike={toggleLike}
-                      reduced={reduced}
-                    />
-                  );
-                })}
-              </Box>
-            )}
-          </Box>
-        )}
 
       {qvOpen && (
         <QuickView
