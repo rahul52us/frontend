@@ -20,8 +20,9 @@ class CartStore {
 
     constructor() {
         makeAutoObservable(this);
-        // Cart will be fetched explicitly when needed (Header, Cart page, Checkout)
-        // Removed auto-fetch to prevent unnecessary API calls on every page load
+        if (typeof window !== "undefined" && !this.isLoggedIn) {
+            this.fetchLocalCart();
+        }
     }
 
     openCart = () => {
@@ -185,7 +186,11 @@ class CartStore {
         this.cartItems = this.cartItems.filter(item => (item.product._id || item.product.id) !== productId);
     }
 
+    updateSeqMap = new Map<string, number>();
+
     updateQuantity = async (productId: string, quantity: number) => {
+        const seq = (this.updateSeqMap.get(productId) || 0) + 1;
+        this.updateSeqMap.set(productId, seq);
         this.loading = true;
         const previousItems = this.cartItems.map((item) => ({ ...item }));
         try {
@@ -203,15 +208,19 @@ class CartStore {
             }
 
         } catch (err: any) {
-            runInAction(() => {
-                this.cartItems = previousItems;
-                this.error = err?.response?.data?.message || err.message;
-            });
+            if (this.updateSeqMap.get(productId) === seq) {
+                runInAction(() => {
+                    this.cartItems = previousItems;
+                    this.error = err?.response?.data?.message || err.message;
+                });
+            }
             throw err;
         } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
+            if (this.updateSeqMap.get(productId) === seq) {
+                runInAction(() => {
+                    this.loading = false;
+                });
+            }
         }
     }
 

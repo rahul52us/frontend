@@ -61,7 +61,7 @@ const ProductDetailsSection = memo(
       originalPrice,
       mrp: rawMrp,
       compareAtPrice,
-      rating = 4.5,
+      rating = 0,
       reviews,
       numReviews,
       brand,
@@ -96,7 +96,7 @@ const ProductDetailsSection = memo(
         ? Math.round(((mrp - currentPrice) / mrp) * 100)
         : 0;
 
-    const totalReviewsCount = Number(reviews ?? numReviews ?? 128);
+    const totalReviewsCount = Number(reviews ?? numReviews ?? 0);
 
     // Category resolution
     const categoryName = useMemo(() => {

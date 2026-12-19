@@ -232,7 +232,13 @@ const LoginFormContent = observer(() => {
   }, [step]);
 
   const handlePhoneChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const nextPhone = event.target.value.replace(/\D/g, "").slice(0, 10);
+    let digits = event.target.value.replace(/\D/g, "");
+    if (digits.length > 10 && digits.startsWith("91")) {
+      digits = digits.slice(2);
+    } else if (digits.length > 10 && digits.startsWith("0")) {
+      digits = digits.slice(1);
+    }
+    const nextPhone = digits.slice(0, 10);
     setPhone(nextPhone);
 
     if (errors.phone) {
@@ -287,7 +293,7 @@ const LoginFormContent = observer(() => {
   const handleLoginSubmit = async (phoneOverride?: string) => {
     const nextPhone = (phoneOverride ?? phone).trim();
 
-    if (!phoneRegex.test(nextPhone)) {
+    if (!phoneRegex.test(nextPhone) || /^(\d)\1{9}$/.test(nextPhone)) {
       setErrors({ phone: "Enter a valid 10-digit phone number." });
       return;
     }
@@ -460,7 +466,7 @@ const LoginFormContent = observer(() => {
               objectFit="contain"
             />
             <Text fontWeight="800" fontSize="lg" color="gray.800" letterSpacing="-0.02em">
-              Business Sahayta
+              Business Sahayata
             </Text>
           </HStack>
 
@@ -939,7 +945,7 @@ const LoginFormFallback = () => (
       >
         <Icon as={FiShoppingBag} color="white" boxSize={5} />
       </Box>
-      <Text fontWeight="700" color="gray.600">Loading Business Sahayta...</Text>
+      <Text fontWeight="700" color="gray.600">Loading Business Sahayata...</Text>
     </VStack>
   </Box>
 );

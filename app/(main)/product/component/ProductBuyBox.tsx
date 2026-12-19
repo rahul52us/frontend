@@ -19,10 +19,7 @@ import ProductLikeButton from "../../products/components/ProductCard/ProductLike
 import stores from "../../../store/stores";
 import { useCartToast } from "../../../hooks/useCartToast";
 
-const DEFAULT_OFFERS = [
-  "Instant 5% Cashback on Partner UPI & Credit Cards",
-  "Extra ₹100 off on local express delivery",
-];
+const DEFAULT_OFFERS: string[] = [];
 
 const ProductBuyBox = memo(
   observer(({ product }: { product: any }) => {

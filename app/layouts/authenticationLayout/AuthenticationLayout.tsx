@@ -54,7 +54,7 @@ const AuthenticationLayout = ({ children }: { children: React.ReactNode }) => {
         >
           <Image
             src="/images/whiteLogo.png"
-            alt="top psychologist in noida"
+            alt="Business Sahayata"
             position="absolute"
             top={4}
             left={8}
@@ -62,7 +62,7 @@ const AuthenticationLayout = ({ children }: { children: React.ReactNode }) => {
           />
           <Image
             src="/images/auth/gridImages.png"
-            alt="Top Clinical Psychologist Doctors in Noida"
+            alt="Business Sahayata Platform"
             width={{ base: '50%', md: '70%' }}
             maxW="400px"
           />

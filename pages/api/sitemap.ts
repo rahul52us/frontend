@@ -1,15 +1,15 @@
 import { NextApiRequest, NextApiResponse } from "next";
 
-const baseUrl = "https://www.metamindhealth.com"; // Tumhari website ka base URL
+const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.businesssahayata.com";
 
-// ⚡ 1. STATIC PAGES (Sirf ye rahenge sitemap me)
 const staticPages = [
   "/",
-  "/home",
-  "/therapist",
-  "/contact-us",
-  "/about-us",
-  "/blogs"
+  "/products",
+  "/categories",
+  "/shops",
+  "/about",
+  "/privacy",
+  "/terms",
 ];
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {

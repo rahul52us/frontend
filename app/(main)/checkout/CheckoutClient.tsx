@@ -888,7 +888,7 @@ const CheckoutClient = memo(
       const total =
         quoteTotal && quoteTotal > 0
           ? quoteTotal
-          : subtotal + tax + deliveryFee;
+          : subtotal + deliveryFee;
 
       return {
         subtotal,
@@ -1631,7 +1631,7 @@ const CheckoutClient = memo(
                         Estimated Tax
                       </Text>
                       <Text fontSize="14px" fontWeight="700" color={cText}>
-                        ₹{pricing.tax.toFixed(0)}
+                        ₹{pricing.tax.toFixed(0)} (Included)
                       </Text>
                     </Flex>
                   )}

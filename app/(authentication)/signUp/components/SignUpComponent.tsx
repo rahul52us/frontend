@@ -410,6 +410,16 @@ const SignUpForm = observer(() => {
   });
 
   const [intent, setIntent] = useState<Intent>("user");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const role = params.get("role");
+      if (role === "seller" || role === "vendor") {
+        setIntent("seller");
+      }
+    }
+  }, []);
   const [stepIndex, setStepIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [token, setToken] = useState("");
@@ -1958,7 +1968,7 @@ const roleOptions :any= [
             </Box>
             <Box>
               <Text fontWeight="800" fontSize="xl" color="white" letterSpacing="-0.02em" lineHeight="1.2">
-                Business Sahayta
+                Business Sahayata
               </Text>
               <Text fontSize="xs" color="var(--color-secondary)" fontWeight="600" mt={0.5}>
                 Your business companion
@@ -2141,6 +2151,18 @@ const roleOptions :any= [
                     {isOtpStep ? "Verify & Continue" : "Continue"}
                     {!isOtpStep && <Icon as={FiChevronRight} ml={2} />}
                   </Button>
+
+                  <Text textAlign="center" color="gray.500" fontSize="xs">
+                    By continuing, you agree to our{" "}
+                    <a href="/terms" style={{ textDecoration: "underline", fontWeight: 600 }}>
+                      Terms of Service
+                    </a>{" "}
+                    and{" "}
+                    <a href="/privacy" style={{ textDecoration: "underline", fontWeight: 600 }}>
+                      Privacy Policy
+                    </a>
+                    .
+                  </Text>
 
                   <Text textAlign="center" color="gray.500" fontSize="sm" fontWeight="500">
                     Already have an account?{" "}

@@ -21,7 +21,7 @@ const pulseRing = keyframes`
 const WhatsAppButton = memo(() => {
   const pathname = usePathname();
   const prefersReducedMotion = usePrefersReducedMotion();
-  const phoneNumber = "919899129943"; // Your WhatsApp number
+  const phoneNumber = "8120758780"; // Your WhatsApp number
   const message = "Hello, I need some information."; // Default message
 
   const handleWhatsAppClick = useCallback(() => {
@@ -31,7 +31,13 @@ const WhatsAppButton = memo(() => {
     }
   }, []);
 
-  if (pathname?.startsWith("/dashboard/customers")) {
+  if (
+    pathname?.startsWith("/dashboard/customers") ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/signUp" ||
+    pathname?.startsWith("/checkout")
+  ) {
     return null;
   }
 

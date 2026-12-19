@@ -44,7 +44,7 @@ import { WalletSection } from "./WalletSection/WalletSection";
 
 const MotionBox = motion(Box);
 
-const VALID_TABS = ["details", "cart", "orders", "addresses", "wallet"] as const;
+const VALID_TABS = ["details", "cart", "orders", "addresses"] as const;
 type TabType = (typeof VALID_TABS)[number];
 
 const SECTION_TITLES: Record<string, string> = {
@@ -227,15 +227,25 @@ const AccountPage = observer(() => {
       iconColor: "orange.600",
       iconBg: iconTileOrangeBg,
     },
-    {
-      tab: "wallet",
-      label: "Wallet",
-      subtitle: "Balance, payments & saved cards",
-      icon: FaWallet,
-      iconColor: "green.600",
-      iconBg: iconTileGreenBg,
-    },
   ], [addresses?.length, cartStore.totalItems, iconTileBg, iconTileBlueBg, iconTileGreenBg, iconTileOrangeBg, iconTileTealBg, isMounted]);
+
+  if (isMounted && !user) {
+    return (
+      <Box py={16} px={4} bg={pageBg} minH="60vh" display="flex" alignItems="center" justifyContent="center">
+        <Card maxW="420px" w="full" borderRadius="2xl" boxShadow="lg" bg={cardBg}>
+          <CardBody p={8} textAlign="center">
+            <Text fontSize="xl" fontWeight="800" mb={2}>Sign in required</Text>
+            <Text fontSize="sm" color="gray.500" mb={6}>
+              Please sign in to view your profile, orders, and saved addresses.
+            </Text>
+            <Button colorScheme="purple" w="full" onClick={() => router.push("/login")}>
+              Sign In
+            </Button>
+          </CardBody>
+        </Card>
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -334,7 +344,6 @@ const AccountPage = observer(() => {
                 {activeTab === "details" && <ProfileSection user={user} />}
                 {activeTab === "orders" && <OrdersSection />}
                 {activeTab === "addresses" && <AddressesSection />}
-                {activeTab === "wallet" && <WalletSection />}
               </CardBody>
             </Card>
           )}
@@ -429,7 +438,25 @@ const AccountPage = observer(() => {
               >
                 {menuItems.map((item) => {
                   const ItemIcon = item.icon;
-                  return (
+                  if (isMounted && !user) {
+    return (
+      <Box py={16} px={4} bg={pageBg} minH="60vh" display="flex" alignItems="center" justifyContent="center">
+        <Card maxW="420px" w="full" borderRadius="2xl" boxShadow="lg" bg={cardBg}>
+          <CardBody p={8} textAlign="center">
+            <Text fontSize="xl" fontWeight="800" mb={2}>Sign in required</Text>
+            <Text fontSize="sm" color="gray.500" mb={6}>
+              Please sign in to view your profile, orders, and saved addresses.
+            </Text>
+            <Button colorScheme="purple" w="full" onClick={() => router.push("/login")}>
+              Sign In
+            </Button>
+          </CardBody>
+        </Card>
+      </Box>
+    );
+  }
+
+  return (
                     <Flex
                       key={item.tab}
                       as="button"

@@ -72,7 +72,7 @@ export default function PrivacyPolicyPage() {
               <Box as="ul" pl={6}>
                 <li><strong>Identity Information:</strong> Full name, username, and contact phone number.</li>
                 <li><strong>Shipping & Delivery Details:</strong> Physical shipping address, pin code, and landmark.</li>
-                <li><strong>Account Credentials:</strong> Securely hashed passwords (we never see or store plain text passwords).</li>
+                <li><strong>Account Verification:</strong> Phone OTP verification (we do not use or store account passwords).</li>
                 <li><strong>Order & Transaction History:</strong> Item lists, order references, invoice values, and payment status.</li>
               </Box>
             </VStack>
