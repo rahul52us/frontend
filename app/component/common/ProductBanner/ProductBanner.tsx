@@ -82,31 +82,42 @@ const ProductBanner = observer(() => {
     const currentFetchId = ++fetchIdRef.current;
     setLoading(true);
     try {
-      const payload: any = {
-        page: 1,
-        limit: 18,
-        ...(sortBy !== 'popularity' && { sortBy }),
-        ...(appliedPriceFilter && {
-          filters: {
-            price: { min: appliedPriceFilter[0], max: appliedPriceFilter[1] },
-          },
-        }),
-      };
-
-      const response = await shopStore.getAllProducts(payload);
-      if (currentFetchId !== fetchIdRef.current) return;
-
       let productList: any[] = [];
+      const usePersonalizedDeals = sortBy === 'popularity' && !appliedPriceFilter;
 
-      if (response?.status === 'success') {
-        if (Array.isArray(response.data)) productList = response.data;
-        else if (response.data?.products) productList = response.data.products;
-      } else if (Array.isArray(response?.data?.products)) {
-        productList = response.data.products;
-      } else if (Array.isArray(response?.data)) {
-        productList = response.data;
-      } else if (Array.isArray(response)) {
-        productList = response;
+      if (usePersonalizedDeals) {
+        const recommended = await shopStore.getRecommendedProducts(18, "deals");
+        if (currentFetchId !== fetchIdRef.current) return;
+        if (Array.isArray(recommended) && recommended.length > 0) {
+          productList = recommended;
+        }
+      }
+
+      if (productList.length === 0) {
+        const payload: any = {
+          page: 1,
+          limit: 18,
+          ...(sortBy !== 'popularity' && { sortBy }),
+          ...(appliedPriceFilter && {
+            filters: {
+              price: { min: appliedPriceFilter[0], max: appliedPriceFilter[1] },
+            },
+          }),
+        };
+
+        const response = await shopStore.getAllProducts(payload);
+        if (currentFetchId !== fetchIdRef.current) return;
+
+        if (response?.status === 'success') {
+          if (Array.isArray(response.data)) productList = response.data;
+          else if (response.data?.products) productList = response.data.products;
+        } else if (Array.isArray(response?.data?.products)) {
+          productList = response.data.products;
+        } else if (Array.isArray(response?.data)) {
+          productList = response.data;
+        } else if (Array.isArray(response)) {
+          productList = response;
+        }
       }
 
       if (!Array.isArray(productList)) productList = [];

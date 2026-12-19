@@ -260,15 +260,31 @@ class ShopStore {
     axios.post("/product/track-activity", payload).catch(() => {});
   };
 
-  getRecommendedProducts = async (limit = 20) => {
-    try {
-      const response = await axios.get(`/product/recommended`, {
-        params: { limit },
-      });
-      return response.data?.data || [];
-    } catch {
-      return [];
-    }
+  private recommendedInFlightMap = new Map<string, Promise<any[]>>();
+
+  getRecommendedProducts = async (
+    limit = 20,
+    mode: "deals" | "top_rated" | "discovery" | "default" = "default"
+  ) => {
+    const cacheKey = `${mode}:${limit}`;
+    const pending = this.recommendedInFlightMap.get(cacheKey);
+    if (pending) return pending;
+
+    const reqPromise = (async () => {
+      try {
+        const response = await axios.get(`/product/recommended`, {
+          params: mode === "default" ? { limit } : { limit, mode },
+        });
+        return response.data?.data || [];
+      } catch {
+        return [];
+      } finally {
+        this.recommendedInFlightMap.delete(cacheKey);
+      }
+    })();
+
+    this.recommendedInFlightMap.set(cacheKey, reqPromise);
+    return reqPromise;
   };
 }
 

@@ -28,6 +28,14 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
+
+const INR_FORMATTER = new Intl.NumberFormat("en-IN", {
+  maximumFractionDigits: 2,
+});
+const formatINR = (amount: number | string) => {
+  const num = Number(amount);
+  return Number.isFinite(num) ? INR_FORMATTER.format(num) : "0";
+};
 import NextLink from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
@@ -1601,7 +1609,7 @@ const CheckoutClient = memo(
                       Items Subtotal
                     </Text>
                     <Text fontSize="15px" fontWeight="700" color={cText}>
-                      ₹{pricing.subtotal}
+                      ₹{formatINR(pricing.subtotal)}
                     </Text>
                   </Flex>
 
@@ -1621,7 +1629,7 @@ const CheckoutClient = memo(
                     >
                       {pricing.isFreeDelivery
                         ? "FREE"
-                        : `₹${pricing.deliveryFee}`}
+                        : `₹${formatINR(pricing.deliveryFee)}`}
                     </Text>
                   </Flex>
 
@@ -1631,7 +1639,7 @@ const CheckoutClient = memo(
                         Estimated Tax
                       </Text>
                       <Text fontSize="14px" fontWeight="700" color={cText}>
-                        ₹{pricing.tax.toFixed(0)} (Included)
+                        ₹{formatINR(Math.round(pricing.tax))} (Included)
                       </Text>
                     </Flex>
                   )}
@@ -1661,7 +1669,7 @@ const CheckoutClient = memo(
                       color={cPrimary}
                       letterSpacing="-0.02em"
                     >
-                      ₹{pricing.total}
+                      ₹{formatINR(pricing.total)}
                     </Text>
                   </Flex>
                 </Box>
@@ -1690,8 +1698,8 @@ const CheckoutClient = memo(
                   leftIcon={<Icon as={FaLock} boxSize={3.5} />}
                 >
                   {paymentMethod === "cod"
-                    ? `Confirm & Place Order (₹${pricing.total})`
-                    : `Pay ₹${pricing.total} Securely`}
+                    ? `Confirm & Place Order (₹${formatINR(pricing.total)})`
+                    : `Pay ₹${formatINR(pricing.total)} Securely`}
                 </Button>
 
                 <Text

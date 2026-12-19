@@ -474,7 +474,7 @@ const ProductCarousel = observer(() => {
     const fetchProducts = async () => {
       setIsLoading(true);
       try {
-        const recommended = await shopStore.getRecommendedProducts(12);
+        const recommended = await shopStore.getRecommendedProducts(12, "top_rated");
         const response =
           Array.isArray(recommended) && recommended.length > 0
             ? recommended

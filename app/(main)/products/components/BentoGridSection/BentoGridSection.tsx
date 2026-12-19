@@ -999,6 +999,7 @@ const BentoGridSection = observer(() => {
 
   // new storefront state
   const [liveProducts, setLiveProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>('All');
   const [cart, setCart] = useState<Record<string, number>>({});
   const [justAdded, setJustAdded] = useState<string | null>(null);
@@ -1114,9 +1115,15 @@ const BentoGridSection = observer(() => {
 
   useEffect(() => {
     let active = true;
-    shopStore
-      .getRecommendedProducts(14)
-      .then((list: any[]) => {
+    (async () => {
+      try {
+        let list = await shopStore.getRecommendedProducts(14, "discovery");
+        if (!Array.isArray(list) || list.length === 0) {
+          const res = await shopStore.getAllProducts({ page: 1, limit: 14 });
+          list = Array.isArray(res)
+            ? res
+            : res?.data?.products || res?.data || res?.products || [];
+        }
         if (!active || !Array.isArray(list) || list.length === 0) return;
         const mapped: Product[] = list.map((p: any, idx: number) => {
           const basePrice = Number(p.price || 0);
@@ -1139,15 +1146,19 @@ const BentoGridSection = observer(() => {
           };
         });
         setLiveProducts(mapped);
-      })
-      .catch(() => {});
+      } catch {
+        // ignore and keep empty state
+      } finally {
+        if (active) setProductsLoading(false);
+      }
+    })();
     return () => {
       active = false;
     };
   }, []);
 
-  const sourceProducts = liveProducts.length > 0 ? liveProducts : PRODUCTS;
-  const heroProduct = liveProducts[0] || HERO;
+  const sourceProducts = liveProducts;
+  const heroProduct = liveProducts[0];
   const visible = useMemo(() => sourceProducts.filter((p) => filter === 'All' || p.category === filter), [sourceProducts, filter]);
   const variants = useMemo(() => assignVariants(visible.length), [visible.length]);
   const justIn = useMemo(() => sourceProducts.filter((p) => p.isNew).slice(0, 3), [sourceProducts]);
@@ -1246,40 +1257,60 @@ const BentoGridSection = observer(() => {
         <VisuallyHidden aria-live="polite">{`Showing ${visible.length} products`}</VisuallyHidden>
 
         {/* Bento grid */}
-        <Box
-          ref={gridRef}
-          display="grid"
-          gridTemplateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }}
-          gridAutoRows={{ base: '10px', md: '12px' }}
-          gridAutoFlow="row dense"
-          gap={{ base: '10px', md: '12px' }}
-          scrollMarginTop="12px"
-        >
-          <HeroCard
-            p={heroProduct}
-            liked={likedItems.has(heroProduct.id)}
-            added={justAdded === heroProduct.id}
-            onLike={toggleLike}
-            onAdd={addToCart}
-            onOpen={openQV}
-          />
-          <PromoCard onShop={shopDeals} />
-          <JustInCard items={justIn} orderBase={justInOrder} onOpen={openQV} onAll={handleFilterAll} />
-          {visible.map((p, i) => (
-            <ProductTile
-              key={`${filter}-${p.id}`}
-              p={p}
-              variant={variants[i]}
-              i={i}
-              order={10 + i * 2}
-              liked={likedItems.has(p.id)}
-              added={justAdded === p.id}
+        {productsLoading && liveProducts.length === 0 ? (
+          <Box
+            display="grid"
+            gridTemplateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }}
+            gap={{ base: '10px', md: '12px' }}
+          >
+            <Skeleton
+              gridColumn={{ base: 'span 2', md: 'span 2' }}
+              h={{ base: '280px', md: '360px' }}
+              borderRadius="24px"
+              startColor={skStart}
+              endColor={skEnd}
+            />
+            <VStack gridColumn={{ base: 'span 2', md: 'span 2' }} spacing="12px" align="stretch">
+              <Skeleton h={{ base: '130px', md: '174px' }} borderRadius="24px" startColor={skStart} endColor={skEnd} />
+              <Skeleton h={{ base: '130px', md: '174px' }} borderRadius="24px" startColor={skStart} endColor={skEnd} />
+            </VStack>
+          </Box>
+        ) : !heroProduct ? null : (
+          <Box
+            ref={gridRef}
+            display="grid"
+            gridTemplateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }}
+            gridAutoRows={{ base: '10px', md: '12px' }}
+            gridAutoFlow="row dense"
+            gap={{ base: '10px', md: '12px' }}
+            scrollMarginTop="12px"
+          >
+            <HeroCard
+              p={heroProduct}
+              liked={likedItems.has(heroProduct.id)}
+              added={justAdded === heroProduct.id}
               onLike={toggleLike}
               onAdd={addToCart}
               onOpen={openQV}
             />
-          ))}
-        </Box>
+            <PromoCard onShop={shopDeals} />
+            <JustInCard items={justIn} orderBase={justInOrder} onOpen={openQV} onAll={handleFilterAll} />
+            {visible.map((p, i) => (
+              <ProductTile
+                key={`${filter}-${p.id}`}
+                p={p}
+                variant={variants[i]}
+                i={i}
+                order={10 + i * 2}
+                liked={likedItems.has(p.id)}
+                added={justAdded === p.id}
+                onLike={toggleLike}
+                onAdd={addToCart}
+                onOpen={openQV}
+              />
+            ))}
+          </Box>
+        )}
 
       {qvOpen && (
         <QuickView
