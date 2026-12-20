@@ -22,11 +22,20 @@ class ShopStore {
     makeAutoObservable(this);
   }
 
+  private allShopProductsQueryCacheMap = new Map<string, { data: any; expiresAt: number }>();
+  private inFlightAllShopProductsMap = new Map<string, Promise<any>>();
+  private filterFacetsCacheMap = new Map<string, { data: any; expiresAt: number }>();
+  private filterFacetsInFlightMap = new Map<string, Promise<any>>();
+  private recommendedCacheMap = new Map<string, { data: any[]; expiresAt: number }>();
+
   private clearProductCaches() {
     this.productsCache = null;
     this.lastProductsPayload = null;
     this.productsCacheMap.clear();
     this.allShopProductsCache = null;
+    this.allShopProductsQueryCacheMap.clear();
+    this.filterFacetsCacheMap.clear();
+    this.recommendedCacheMap.clear();
   }
 
   getAllShops = async (sendData: any, forceRefresh: boolean = false) => {
@@ -117,12 +126,36 @@ class ShopStore {
       queryParams && Object.values(queryParams).some((v) => v !== undefined && v !== "" && v !== false)
     );
     if (hasQueryParams) {
-      try {
-        const response = await axios.get(`/product/allproducts`, { params: queryParams });
-        return response.data;
-      } catch (err: any) {
-        return Promise.reject(err?.response?.data || err.message);
+      const cacheKey = JSON.stringify(queryParams);
+      const now = Date.now();
+      const cached = !forceRefresh ? this.allShopProductsQueryCacheMap.get(cacheKey) : undefined;
+      if (cached && cached.expiresAt > now) {
+        return cached.data;
       }
+      if (!forceRefresh) {
+        const pending = this.inFlightAllShopProductsMap.get(cacheKey);
+        if (pending) return pending;
+      }
+      const reqPromise = (async () => {
+        try {
+          const response = await axios.get(`/product/allproducts`, { params: queryParams });
+          if (this.allShopProductsQueryCacheMap.size >= 25) {
+            const oldest = this.allShopProductsQueryCacheMap.keys().next().value;
+            if (oldest !== undefined) this.allShopProductsQueryCacheMap.delete(oldest);
+          }
+          this.allShopProductsQueryCacheMap.set(cacheKey, {
+            data: response.data,
+            expiresAt: Date.now() + 2 * 60 * 1000,
+          });
+          return response.data;
+        } catch (err: any) {
+          return Promise.reject(err?.response?.data || err.message);
+        } finally {
+          this.inFlightAllShopProductsMap.delete(cacheKey);
+        }
+      })();
+      this.inFlightAllShopProductsMap.set(cacheKey, reqPromise);
+      return reqPromise;
     }
     if (!forceRefresh && this.allShopProductsCache) {
       return this.allShopProductsCache;
@@ -260,6 +293,48 @@ class ShopStore {
     axios.post("/product/track-activity", payload).catch(() => {});
   };
 
+  getProductFilterFacets = async (categories?: string[]) => {
+    const serialized =
+      categories && categories.length > 0
+        ? categories.some((c) => c.includes(","))
+          ? JSON.stringify(categories)
+          : categories.join(",")
+        : "";
+    const cacheKey = serialized || "__all__";
+    const now = Date.now();
+    const cached = this.filterFacetsCacheMap.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
+    }
+    const pending = this.filterFacetsInFlightMap.get(cacheKey);
+    if (pending) return pending;
+
+    const reqPromise = (async () => {
+      try {
+        const response = await axios.get(`/product/filters`, {
+          params: serialized ? { categories: serialized } : undefined,
+        });
+        const data = response.data?.data || { categories: [], brands: [] };
+        if (this.filterFacetsCacheMap.size >= 25) {
+          const oldest = this.filterFacetsCacheMap.keys().next().value;
+          if (oldest !== undefined) this.filterFacetsCacheMap.delete(oldest);
+        }
+        this.filterFacetsCacheMap.set(cacheKey, {
+          data,
+          expiresAt: Date.now() + 2 * 60 * 1000,
+        });
+        return data;
+      } catch {
+        return { categories: [], brands: [] };
+      } finally {
+        this.filterFacetsInFlightMap.delete(cacheKey);
+      }
+    })();
+
+    this.filterFacetsInFlightMap.set(cacheKey, reqPromise);
+    return reqPromise;
+  };
+
   private recommendedInFlightMap = new Map<string, Promise<any[]>>();
 
   getRecommendedProducts = async (
@@ -267,6 +342,11 @@ class ShopStore {
     mode: "deals" | "top_rated" | "discovery" | "default" = "default"
   ) => {
     const cacheKey = `${mode}:${limit}`;
+    const now = Date.now();
+    const cached = this.recommendedCacheMap.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
+    }
     const pending = this.recommendedInFlightMap.get(cacheKey);
     if (pending) return pending;
 
@@ -275,7 +355,16 @@ class ShopStore {
         const response = await axios.get(`/product/recommended`, {
           params: mode === "default" ? { limit } : { limit, mode },
         });
-        return response.data?.data || [];
+        const data = response.data?.data || [];
+        if (this.recommendedCacheMap.size >= 12) {
+          const oldest = this.recommendedCacheMap.keys().next().value;
+          if (oldest !== undefined) this.recommendedCacheMap.delete(oldest);
+        }
+        this.recommendedCacheMap.set(cacheKey, {
+          data,
+          expiresAt: Date.now() + 60 * 1000,
+        });
+        return data;
       } catch {
         return [];
       } finally {

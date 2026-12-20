@@ -30,6 +30,7 @@ interface GeoFilter {
 
 interface ShopSectionProps {
   searchQuery?: string;
+  cityFilter?: string;
   activeCategory?: string | null;
   geoFilter?: GeoFilter;
   sortBy?: "distance" | "latest";
@@ -41,6 +42,7 @@ const DEFAULT_GEO_FILTER: GeoFilter = { lat: null, lng: null, radiusKm: 5 };
 const ShopSection = observer(
   ({
     searchQuery = "",
+    cityFilter = "",
     activeCategory = null,
     geoFilter = DEFAULT_GEO_FILTER,
     sortBy = "distance",
@@ -54,6 +56,7 @@ const ShopSection = observer(
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [allProducts, setAllProducts] = useState<any[]>([]);
     const debouncedSearchQuery = useDebounce(searchQuery, 800);
+    const debouncedCityFilter = useDebounce(cityFilter, 600);
     const loadMoreRef = useRef<HTMLDivElement>(null);
     const geoLat = geoFilter.lat;
     const geoLng = geoFilter.lng;
@@ -69,6 +72,7 @@ const ShopSection = observer(
         page = 1,
         limit = tablePageLimit,
         name = "",
+        city = "",
         categories = null,
         lat = null,
         lng = null,
@@ -78,6 +82,7 @@ const ShopSection = observer(
         page?: number;
         limit?: number;
         name?: string;
+        city?: string;
         categories?: string | null;
         lat?: number | null;
         lng?: number | null;
@@ -85,15 +90,17 @@ const ShopSection = observer(
         sortBy?: "distance" | "latest";
       }) => {
         try {
+          const cleanCity = city?.trim() || "";
           const payload: any = {
             page,
             limit,
             name: name?.trim() || "",
+            ...(cleanCity ? { city: cleanCity } : {}),
             categories: categories === "All Shops" ? null : categories,
             sortBy,
           };
 
-          if (lat !== null && lng !== null) {
+          if (!cleanCity && lat !== null && lng !== null) {
             payload.lat = lat;
             payload.lng = lng;
             payload.radiusKm = radiusKm;
@@ -117,6 +124,7 @@ const ShopSection = observer(
         page: 1,
         limit: tablePageLimit,
         name: debouncedSearchQuery,
+        city: debouncedCityFilter,
         categories: activeCategory,
         lat: geoLat,
         lng: geoLng,
@@ -125,6 +133,7 @@ const ShopSection = observer(
       });
     }, [
       debouncedSearchQuery,
+      debouncedCityFilter,
       activeCategory,
       geoLat,
       geoLng,
@@ -141,6 +150,7 @@ const ShopSection = observer(
       applyGetAllShops({
         page: nextPage,
         name: debouncedSearchQuery,
+        city: debouncedCityFilter,
         categories: activeCategory,
         lat: geoLat,
         lng: geoLng,
@@ -152,6 +162,7 @@ const ShopSection = observer(
       shop.totalPages,
       applyGetAllShops,
       debouncedSearchQuery,
+      debouncedCityFilter,
       activeCategory,
       geoLat,
       geoLng,

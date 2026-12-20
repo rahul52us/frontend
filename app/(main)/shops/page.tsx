@@ -36,6 +36,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import { keyframes } from '@emotion/react'
+import { observer } from 'mobx-react-lite'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { IconType } from 'react-icons'
@@ -53,6 +54,7 @@ import {
   FiSmartphone,
 } from 'react-icons/fi'
 import { authentication } from '../../config/utils/routes'
+import useDebounce from '../../component/config/component/customHooks/useDebounce'
 import stores from '../../store/stores'
 import ShopSection from '../component/shopSection/ShopSection'
 
@@ -90,18 +92,22 @@ const radiusOptions = [2, 5, 10, 20, 50]
 type GeoFilter = { lat: number | null; lng: number | null; radiusKm: number }
 type ActiveTag = { key: string; label: string; onRemove: () => void }
 
-const ShopsPage = () => {
+const ShopsPage = observer(() => {
   const router = useRouter()
   const toast = useToast()
   const reduceMotion = usePrefersReducedMotion()
   const anim = (value: string) => (reduceMotion ? undefined : value)
   const isMobile = useBreakpointValue({ base: true, md: false }) ?? false
   const { isOpen, onOpen, onClose } = useDisclosure()
-
   const [showScrollBtn, setShowScrollBtn] = useState(false)
   const [toolbarHidden, setToolbarHidden] = useState(false)
   const [searchFocused, setSearchFocused] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [cityStateQuery, setCityStateQuery] = useState('')
+  const [placeInput, setPlaceInput] = useState('')
+  const debouncedPlaceInput = useDebounce(placeInput, 400)
+  const [placePredictions, setPlacePredictions] = useState<any[]>([])
+  const [showPredictions, setShowPredictions] = useState(false)
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
   const [geoLoading, setGeoLoading] = useState(false)
@@ -109,6 +115,8 @@ const ShopsPage = () => {
   const [sortBy, setSortBy] = useState<'distance' | 'latest'>('distance')
   const [geoFilter, setGeoFilter] = useState<GeoFilter>({ lat: null, lng: null, radiusKm: 5 })
   const lastY = useRef(0)
+  const autocompleteServiceRef = useRef<any>(null)
+  const geocoderRef = useRef<any>(null)
 
   /* ---------- theme tokens ---------- */
   const pageBg = useColorModeValue('gray.50', 'gray.900')
@@ -155,20 +163,106 @@ const ShopsPage = () => {
     setGeoFilter((prev) => ({ ...prev, radiusKm }))
   }, [radiusKm])
 
+  // Initialize Google Maps Places Autocomplete + Geocoder for City/State/Area search
   useEffect(() => {
-    const coords = stores.auth.user?.location?.coordinates || stores.auth.user?.coordinates;
-    if (
-      geoFilter.lat === null &&
-      geoFilter.lng === null &&
-      Array.isArray(coords) &&
-      coords.length === 2
-    ) {
-      const [lng, lat] = coords.map(Number);
+    if (typeof window === 'undefined') return
+    if ((window as any).google?.maps?.places) {
+      autocompleteServiceRef.current = new (window as any).google.maps.places.AutocompleteService()
+      geocoderRef.current = new (window as any).google.maps.Geocoder()
+      return
+    }
+    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+    if (!apiKey) return
+    const existingScript = document.getElementById('google-maps-script')
+    if (!existingScript) {
+      const script = document.createElement('script')
+      script.id = 'google-maps-script'
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`
+      script.async = true
+      script.onload = () => {
+        if ((window as any).google?.maps?.places) {
+          autocompleteServiceRef.current = new (window as any).google.maps.places.AutocompleteService()
+          geocoderRef.current = new (window as any).google.maps.Geocoder()
+        }
+      }
+      document.head.appendChild(script)
+    }
+  }, [])
+
+  // Fetch Google Maps place predictions using debounced input
+  useEffect(() => {
+    const q = debouncedPlaceInput.trim()
+    if (q.length < 2) {
+      setPlacePredictions([])
+      return
+    }
+    if (!autocompleteServiceRef.current && (window as any).google?.maps?.places) {
+      autocompleteServiceRef.current = new (window as any).google.maps.places.AutocompleteService()
+      geocoderRef.current = new (window as any).google.maps.Geocoder()
+    }
+    if (!autocompleteServiceRef.current) return
+    autocompleteServiceRef.current.getPlacePredictions(
+      { input: q, componentRestrictions: { country: 'in' } },
+      (predictions: any[], status: string) => {
+        if (status === 'OK' && Array.isArray(predictions)) {
+          setPlacePredictions(predictions.slice(0, 6))
+        } else {
+          setPlacePredictions([])
+        }
+      }
+    )
+  }, [debouncedPlaceInput])
+
+  const handleSelectPlace = (prediction: any) => {
+    const mainText = prediction?.structured_formatting?.main_text || prediction?.description?.split(',')[0] || ''
+    setPlaceInput(mainText)
+    setShowPredictions(false)
+    setPlacePredictions([])
+
+    if (!geocoderRef.current && (window as any).google?.maps?.Geocoder) {
+      geocoderRef.current = new (window as any).google.maps.Geocoder()
+    }
+    if (!geocoderRef.current) {
+      setCityStateQuery(mainText)
+      return
+    }
+
+    geocoderRef.current.geocode({ placeId: prediction.place_id }, (results: any[], status: string) => {
+      if (status === 'OK' && results?.[0]) {
+        const res = results[0]
+        let city = ''
+        let state = ''
+        for (const comp of res.address_components || []) {
+          if (comp.types.includes('locality')) city = comp.long_name
+          else if (!city && comp.types.includes('administrative_area_level_2')) city = comp.long_name
+          if (comp.types.includes('administrative_area_level_1')) state = comp.long_name
+        }
+        const resolved = city || state || mainText
+        setPlaceInput(resolved)
+        setCityStateQuery(resolved)
+      } else {
+        setCityStateQuery(mainText)
+      }
+    })
+  }
+
+  const activeCoords =
+    stores.auth.user?.location?.coordinates ||
+    stores.auth.user?.coordinates ||
+    stores.auth.guestLocation?.coordinates;
+  const activeCoordKey = Array.isArray(activeCoords) && activeCoords.length === 2 ? activeCoords.join(',') : '';
+
+  useEffect(() => {
+    if (Array.isArray(activeCoords) && activeCoords.length === 2) {
+      const [lng, lat] = activeCoords.map(Number);
       if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
-        setGeoFilter((prev) => ({ ...prev, lat, lng }));
+        setGeoFilter((prev) =>
+          prev.lat === lat && prev.lng === lng ? prev : { ...prev, lat, lng }
+        );
       }
     }
-  }, [stores.auth.user?.location?.coordinates, stores.auth.user?.coordinates, geoFilter.lat, geoFilter.lng])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCoordKey])
 
   // keep the active category chip centered in the scroll strip
   useEffect(() => {
@@ -186,6 +280,9 @@ const ShopsPage = () => {
   const clearAll = () => {
     clearGeoFilter()
     setSearchQuery('')
+    setCityStateQuery('')
+    setPlaceInput('')
+    setPlacePredictions([])
     setDebouncedQuery('')
     setActiveCategory(null)
     setSortBy('distance')
@@ -224,10 +321,23 @@ const ShopsPage = () => {
   }, [toast])
 
   /* ---------- derived ---------- */
-  const activeFilterCount = (geoActive ? 1 : 0) + (sortBy !== 'distance' ? 1 : 0) + (radiusKm !== 5 ? 1 : 0)
+  const hasCityFilter = Boolean(cityStateQuery.trim())
+  const activeFilterCount =
+    (hasCityFilter ? 1 : geoActive ? 1 : 0) +
+    (sortBy !== 'distance' ? 1 : 0) +
+    (!hasCityFilter && radiusKm !== 5 ? 1 : 0)
 
   const activeTags = [
-    geoActive && { key: 'geo', label: `Within ${radiusKm} km`, onRemove: clearGeoFilter },
+    hasCityFilter
+      ? {
+          key: 'city',
+          label: `Location: ${cityStateQuery.trim()}`,
+          onRemove: () => {
+            setCityStateQuery('')
+            setPlaceInput('')
+          },
+        }
+      : geoActive && { key: 'geo', label: `Within ${radiusKm} km`, onRemove: clearGeoFilter },
     sortBy === 'latest' && { key: 'sort', label: 'Latest first', onRemove: () => setSortBy('distance') },
     activeCategory && { key: 'cat', label: activeCategory, onRemove: () => setActiveCategory(null) },
     searchQuery.trim() && { key: 'q', label: `“${searchQuery.trim()}”`, onRemove: () => setSearchQuery('') },
@@ -237,40 +347,42 @@ const ShopsPage = () => {
   const renderFilters = (vertical: boolean) => (
     <Stack
       direction={vertical ? 'column' : 'row'}
-      spacing={vertical ? 6 : 3}
+      spacing={vertical ? 6 : 2.5}
       align={vertical ? 'stretch' : 'center'}
     >
-      <Box>
-        {vertical && (
-          <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={subTextColor} mb={2}>
-            Distance
-          </Text>
-        )}
-        <HStack spacing={2}>
-          {radiusOptions.map((r) => {
-            const active = radiusKm === r
-            return (
-              <Button
-                key={r}
-                flex={vertical ? 1 : undefined}
-                size="sm"
-                h="36px"
-                px={vertical ? 0 : 3.5}
-                borderRadius="full"
-                fontWeight="700"
-                fontSize="13px"
-                onClick={() => setRadiusKm(r)}
-                colorScheme={active ? 'brand' : 'gray'}
-                variant={active ? 'solid' : 'outline'}
-                transition="all 0.2s"
-                _active={{ transform: 'scale(0.95)' }}
-              >
-                {r} km
-              </Button>
-            )
-          })}
-        </HStack>
-      </Box>
+      {!hasCityFilter && (
+        <Box>
+          {vertical && (
+            <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={subTextColor} mb={2}>
+              Distance
+            </Text>
+          )}
+          <HStack spacing={1.5}>
+            {radiusOptions.map((r) => {
+              const active = radiusKm === r
+              return (
+                <Button
+                  key={r}
+                  flex={vertical ? 1 : undefined}
+                  size="sm"
+                  h="36px"
+                  px={vertical ? 0 : 3}
+                  borderRadius="full"
+                  fontWeight="700"
+                  fontSize="13px"
+                  onClick={() => setRadiusKm(r)}
+                  colorScheme={active ? 'brand' : 'gray'}
+                  variant={active ? 'solid' : 'outline'}
+                  transition="all 0.2s"
+                  _active={{ transform: 'scale(0.95)' }}
+                >
+                  {r} km
+                </Button>
+              )
+            })}
+          </HStack>
+        </Box>
+      )}
 
       <Box>
         {vertical && (
@@ -296,7 +408,11 @@ const ShopsPage = () => {
 
       <Box position="relative">
         <Button
-          onClick={detectLocation}
+          onClick={() => {
+            setCityStateQuery('')
+            setPlaceInput('')
+            detectLocation()
+          }}
           isLoading={geoLoading}
           loadingText="Detecting"
           leftIcon={<Icon as={FiNavigation} />}
@@ -306,15 +422,15 @@ const ShopsPage = () => {
           px={5}
           borderRadius="full"
           colorScheme="brand"
-          variant={geoActive ? 'solid' : 'outline'}
+          variant={geoActive && !cityStateQuery ? 'solid' : 'outline'}
           fontWeight="700"
           transition="all 0.2s"
           _hover={{ transform: 'translateY(-1px)' }}
           _active={{ transform: 'scale(0.97)' }}
         >
-          {geoActive ? 'Near you' : 'Use my location'}
+          {geoActive && !cityStateQuery ? 'Near you' : 'Use my location'}
         </Button>
-        {geoActive && (
+        {geoActive && !cityStateQuery && (
           <Box position="absolute" top="-2px" right="-2px" w="10px" h="10px">
             <Box position="absolute" inset={0} borderRadius="full" bg="green.400" animation={anim(`${pulseRing} 1.8s ease-out infinite`)} />
             <Box position="absolute" inset={0} borderRadius="full" bg="green.400" border="2px solid" borderColor={surface} />
@@ -343,66 +459,6 @@ const ShopsPage = () => {
         </Flex>
       </Container>
 
-      {/* ---------- desktop: slim hero ---------- */}
-      <Container maxW="100%" px={pagePx} pt={6} display={{ base: 'none', md: 'block' }}>
-        <Box
-          position="relative"
-          overflow="hidden"
-          bgGradient={heroGradient}
-          border="1px solid"
-          borderColor={borderColor}
-          borderRadius="3xl"
-          px={10}
-          py={8}
-          mb={5}
-          animation={anim(`${fadeSlideUp} 0.6s ease-out both`)}
-        >
-          <Box
-            position="absolute"
-            top="-60px"
-            right="8%"
-            w="220px"
-            h="220px"
-            borderRadius="full"
-            bg="purple.200"
-            opacity={0.4}
-            filter="blur(45px)"
-            pointerEvents="none"
-            animation={anim(`${float} 8s ease-in-out infinite`)}
-          />
-          <Box
-            position="absolute"
-            bottom="-70px"
-            right="28%"
-            w="180px"
-            h="180px"
-            borderRadius="full"
-            bg="blue.200"
-            opacity={0.4}
-            filter="blur(40px)"
-            pointerEvents="none"
-            animation={anim(`${float} 10s ease-in-out infinite reverse`)}
-          />
-          <VStack align="flex-start" spacing={2} position="relative" maxW="2xl">
-            <Heading fontSize={{ md: '3xl', lg: '4xl' }} fontWeight="800" color={textColor} letterSpacing="-0.03em" lineHeight="1.1">
-              Discover{' '}
-              <Box
-                as="span"
-                bgGradient="linear(to-r, var(--color-primary), var(--color-secondary), var(--color-primary))"
-                bgClip="text"
-                backgroundSize="200% auto"
-                animation={anim(`${shimmer} 6s linear infinite`)}
-              >
-                shops around you
-              </Box>
-            </Heading>
-            <Text color={subTextColor} fontSize="md" fontWeight="500">
-              Browse local stores across every category, filter by distance, and find what you need nearby.
-            </Text>
-          </VStack>
-        </Box>
-      </Container>
-
       {/* ---------- sticky toolbar: search + filters + categories ---------- */}
       {/* If your app has a fixed top navbar, change top={0} to its height */}
       <Box
@@ -420,7 +476,7 @@ const ShopsPage = () => {
         <Container maxW="100%" px={pagePx} py={{ base: 2, md: 3 }}>
           <Stack spacing={{ base: 2, md: 3 }}>
             <Flex gap={2} align="center">
-              <InputGroup size="md" flex={1} maxW={{ lg: '420px' }}>
+              <InputGroup size="md" flex={1} maxW={{ lg: '340px' }}>
                 <InputLeftElement pointerEvents="none" h="42px">
                   <SearchIcon color="gray.400" boxSize={3.5} />
                 </InputLeftElement>
@@ -441,7 +497,7 @@ const ShopsPage = () => {
                   bg={inputBg}
                   border="1px solid"
                   borderColor="transparent"
-                  fontSize="16px"
+                  fontSize="15px"
                   _placeholder={{ color: 'gray.400' }}
                   _hover={{ borderColor }}
                   _focus={{
@@ -466,6 +522,115 @@ const ShopsPage = () => {
                   </InputRightElement>
                 )}
               </InputGroup>
+
+              <Box position="relative" flex={1} maxW={{ base: '175px', sm: '230px', lg: '250px' }}>
+                <InputGroup size="md">
+                  <InputLeftElement pointerEvents="none" h="42px">
+                    <Icon as={FiMapPin} color="var(--color-primary)" boxSize={3.5} />
+                  </InputLeftElement>
+                  <Input
+                    value={placeInput}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setPlaceInput(val)
+                      setShowPredictions(true)
+                      if (!val.trim()) {
+                        setCityStateQuery('')
+                      }
+                    }}
+                    onFocus={() => {
+                      setSearchFocused(true)
+                      setShowPredictions(true)
+                    }}
+                    onBlur={() => {
+                      setSearchFocused(false)
+                      setTimeout(() => setShowPredictions(false), 180)
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        setCityStateQuery(placeInput.trim())
+                        setShowPredictions(false)
+                      }
+                    }}
+                    placeholder="City, state or area..."
+                    h="42px"
+                    borderRadius="full"
+                    bg={inputBg}
+                    border="1px solid"
+                    borderColor="transparent"
+                    fontSize="14px"
+                    _placeholder={{ color: 'gray.400' }}
+                    _hover={{ borderColor }}
+                    _focus={{
+                      bg: surface,
+                      borderColor: 'purple.400',
+                      boxShadow: '0 0 0 4px rgba(124, 58, 237, 0.12)',
+                    }}
+                    transition="all 0.2s"
+                  />
+                  {placeInput && (
+                    <InputRightElement h="42px">
+                      <IconButton
+                        aria-label="Clear city or state"
+                        icon={<CloseIcon boxSize={2} />}
+                        size="xs"
+                        variant="ghost"
+                        borderRadius="full"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setPlaceInput('')
+                          setCityStateQuery('')
+                          setPlacePredictions([])
+                        }}
+                      />
+                    </InputRightElement>
+                  )}
+                </InputGroup>
+
+                {showPredictions && placePredictions.length > 0 && (
+                  <Box
+                    position="absolute"
+                    top="46px"
+                    left={0}
+                    right={0}
+                    bg={surface}
+                    border="1px solid"
+                    borderColor={borderColor}
+                    borderRadius="xl"
+                    boxShadow="lg"
+                    zIndex={60}
+                    overflow="hidden"
+                  >
+                    {placePredictions.map((pred) => (
+                      <Flex
+                        key={pred.place_id}
+                        px={3}
+                        py={2.5}
+                        align="center"
+                        gap={2}
+                        cursor="pointer"
+                        _hover={{ bg: inputBg }}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          handleSelectPlace(pred)
+                        }}
+                      >
+                        <Icon as={FiMapPin} boxSize={3.5} color="var(--color-primary)" flexShrink={0} />
+                        <Box minW={0}>
+                          <Text fontSize="xs" fontWeight="700" color={textColor} noOfLines={1}>
+                            {pred.structured_formatting?.main_text || pred.description}
+                          </Text>
+                          {pred.structured_formatting?.secondary_text && (
+                            <Text fontSize="11px" color={subTextColor} noOfLines={1}>
+                              {pred.structured_formatting.secondary_text}
+                            </Text>
+                          )}
+                        </Box>
+                      </Flex>
+                    ))}
+                  </Box>
+                )}
+              </Box>
 
               {/* filter button: mobile / tablet */}
               <Box display={{ base: 'block', lg: 'none' }} position="relative" flexShrink={0}>
@@ -605,6 +770,7 @@ const ShopsPage = () => {
 
         <ShopSection
           searchQuery={debouncedQuery}
+          cityFilter={cityStateQuery}
           activeCategory={activeCategory}
           geoFilter={geoFilter}
           sortBy={sortBy}
@@ -723,6 +889,6 @@ const ShopsPage = () => {
       </Fade>
     </Box>
   )
-}
+})
 
 export default ShopsPage

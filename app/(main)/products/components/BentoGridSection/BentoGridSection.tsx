@@ -58,6 +58,7 @@ import {
 } from 'react-icons/fi';
 import categoryStore from '../../../../store/categoryStore/categoryStore';
 import { shopStore } from '../../../../store/shopStore/shopStore';
+import stores from '../../../../store/stores';
 
 /* ============================================================
    Types + dummy data
@@ -1064,22 +1065,83 @@ const BentoGridSection = observer(() => {
 
   useEffect(() => () => { if (addTimer.current) clearTimeout(addTimer.current); }, []);
 
-  const toggleLike = useCallback((id: string, e?: React.MouseEvent) => {
+  const { auth, cartStore } = stores;
+
+  useEffect(() => {
+    const likedSet = new Set<string>(
+      (auth?.wishlist || []).map((item: any) => String(item?._id || item?.product?._id || item))
+    );
+    setLikedItems(likedSet);
+  }, [auth?.wishlist]);
+
+  const toggleLike = useCallback(async (id: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
+    if (!auth?.token) {
+      toast({
+        title: 'Please login to save to wishlist',
+        status: 'info',
+        duration: 2500,
+        isClosable: true,
+      });
+      router.push('/login');
+      return;
+    }
+    const wasLiked = likedItems.has(id);
     setLikedItems((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
+      if (wasLiked) next.delete(id);
       else next.add(id);
       return next;
     });
-  }, []);
+    try {
+      await auth.toggleLikeProduct(id);
+      toast({
+        title: wasLiked ? 'Removed from wishlist' : 'Added to wishlist',
+        status: 'success',
+        duration: 1800,
+      });
+    } catch {
+      setLikedItems((prev) => {
+        const next = new Set(prev);
+        if (wasLiked) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    }
+  }, [auth, likedItems, router, toast]);
 
-  const addToCart = useCallback((id: string, qty = 1) => {
+  const addToCart = useCallback(async (id: string, qty = 1) => {
+    const target = liveProducts.find((p) => p.id === id);
+    if (!target) return;
     setCart((c) => ({ ...c, [id]: Math.min(10, (c[id] || 0) + qty) }));
     setJustAdded(id);
     if (addTimer.current) clearTimeout(addTimer.current);
     addTimer.current = setTimeout(() => setJustAdded(null), 1100);
-  }, []);
+    try {
+      await cartStore.addToCart(
+        {
+          _id: target.id,
+          productId: target.productId,
+          name: target.name,
+          price: target.compareAt || target.price,
+          discountPrice: target.price,
+          images: [target.image],
+        },
+        qty
+      );
+      toast({
+        title: `${target.name} added to cart`,
+        status: 'success',
+        duration: 1800,
+      });
+    } catch (err: any) {
+      toast({
+        title: typeof err === 'string' ? err : err?.message || 'Could not add to cart',
+        status: 'error',
+        duration: 2500,
+      });
+    }
+  }, [cartStore, liveProducts, toast]);
 
   const setQty = useCallback((id: string, qty: number) => {
     setCart((c) => {

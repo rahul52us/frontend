@@ -1557,11 +1557,11 @@ const CheckoutClient = memo(
                             color={cPrimary}
                             letterSpacing="-0.01em"
                           >
-                            ₹{item.total}
+                            ₹{formatINR(item.total)}
                           </Text>
                           {item.quantity > 1 && (
                             <Text fontSize="11px" color={cTextMuted}>
-                              (₹{item.unitPrice} each)
+                              (₹{formatINR(item.unitPrice)} each)
                             </Text>
                           )}
                         </Box>

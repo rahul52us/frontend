@@ -68,9 +68,19 @@ const SearchRedirectWatcher = memo(() => {
 });
 SearchRedirectWatcher.displayName = "SearchRedirectWatcher";
 
-const getProductPrice = (p: any) => Number(p?.price ?? p?.sellingPrice ?? 0);
-const getProductMrp = (p: any) => Number(p?.originalPrice ?? p?.mrp ?? 0);
+const getProductMrp = (p: any) =>
+  Number(p?.originalPrice ?? p?.mrp ?? p?.price ?? 0);
+const getProductPrice = (p: any) => {
+  const base = Number(p?.price ?? p?.sellingPrice ?? 0);
+  const disc = Number(p?.discountPrice ?? 0);
+  if (Number.isFinite(disc) && disc > 0 && (base <= 0 || disc < base)) {
+    return disc;
+  }
+  return Number.isFinite(base) ? base : 0;
+};
 const getProductDiscount = (p: any) => {
+  const pct = Number(p?.discountPercentage ?? 0);
+  if (Number.isFinite(pct) && pct > 0) return Math.round(pct);
   const price = getProductPrice(p);
   const mrp = getProductMrp(p);
   return mrp > price && price > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
@@ -106,8 +116,14 @@ const ProductsListingContent = observer(() => {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category") || "";
 
+  const PAGE_LIMIT = 24;
   const [products, setProducts] = useState<any[]>([]);
   const [facetProducts, setFacetProducts] = useState<any[]>([]);
+  const [backendCategoryFacets, setBackendCategoryFacets] = useState<Array<{ name: string; count: number }>>([]);
+  const [backendBrandFacets, setBackendBrandFacets] = useState<Array<{ name: string; count: number }>>([]);
+  const [page, setPage] = useState<number>(1);
+  const [totalItems, setTotalItems] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<SortOption>("recommended");
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
@@ -160,6 +176,7 @@ const ProductsListingContent = observer(() => {
     discount: number;
     stockOnly: boolean;
     sort: SortOption;
+    pageNum?: number;
   }) => {
     const priceTokens = opts.priceIds
       .map((id) => {
@@ -169,15 +186,38 @@ const ProductsListingContent = observer(() => {
       })
       .filter(Boolean);
 
+    const serializeFilterList = (items: string[]) => {
+      if (!items.length) return undefined;
+      return items.some((v) => v.includes(",")) ? JSON.stringify(items) : items.join(",");
+    };
+
     return {
-      categories: opts.categories.length ? opts.categories.join(",") : undefined,
-      brands: opts.brands.length ? opts.brands.join(",") : undefined,
+      categories: serializeFilterList(opts.categories),
+      brands: serializeFilterList(opts.brands),
       priceRanges: priceTokens.length ? priceTokens.join(",") : undefined,
       minDiscount: opts.discount > 0 ? opts.discount : undefined,
       inStockOnly: opts.stockOnly ? "true" : undefined,
       sortBy: opts.sort !== "recommended" ? opts.sort : undefined,
-      limit: 50,
+      page: opts.pageNum ?? 1,
+      limit: PAGE_LIMIT,
     };
+  };
+
+  const extractPaginatedProducts = (res: any) => {
+    const payload = res?.data ?? res;
+    if (Array.isArray(payload)) {
+      return {
+        list: payload,
+        total: payload.length,
+        pages: 1,
+        facets: null,
+      };
+    }
+    const list = Array.isArray(payload?.products) ? payload.products : [];
+    const total = Number(payload?.total ?? list.length);
+    const pages = Math.max(1, Number(payload?.totalPages ?? Math.ceil(total / PAGE_LIMIT)));
+    const facets = payload?.facets || null;
+    return { list, total, pages, facets };
   };
 
   const fetchSeqRef = React.useRef(0);
@@ -189,21 +229,25 @@ const ProductsListingContent = observer(() => {
     discount: number;
     stockOnly: boolean;
     sort: SortOption;
+    pageNum?: number;
   }) => {
     const seq = ++fetchSeqRef.current;
     setLoading(true);
     try {
       const params = buildQueryParams(opts);
-      const productsRes = await shopStore.getAllShopProducts(true, params);
+      const productsRes = await shopStore.getAllShopProducts(false, params);
       if (seq !== fetchSeqRef.current) return;
-      const list = Array.isArray(productsRes)
-        ? productsRes
-        : productsRes?.products || productsRes?.data || [];
+      const { list, total, pages } = extractPaginatedProducts(productsRes);
       setProducts(list);
+      setTotalItems(total);
+      setTotalPages(pages);
+      setFacetProducts((prev) => (prev.length > 0 ? prev : list));
     } catch (err) {
       if (seq !== fetchSeqRef.current) return;
       console.error("Failed to fetch products:", err);
       setProducts([]);
+      setTotalItems(0);
+      setTotalPages(1);
     } finally {
       if (seq === fetchSeqRef.current) {
         setLoading(false);
@@ -223,24 +267,26 @@ const ProductsListingContent = observer(() => {
           discount: minDiscount,
           stockOnly: inStockOnly,
           sort: sortBy,
+          pageNum: 1,
         });
-        const [productsRes, allFacetsRes] = await Promise.all([
-          shopStore.getAllShopProducts(true, initialParams),
-          shopStore.getAllShopProducts(false),
+        const [productsRes, facetsRes] = await Promise.all([
+          shopStore.getAllShopProducts(false, initialParams),
+          shopStore.getProductFilterFacets(selectedCategories),
           categoryStore.getTopCategories(20),
         ]);
         if (!isMounted) return;
-        const list = Array.isArray(productsRes)
-          ? productsRes
-          : productsRes?.products || productsRes?.data || [];
-        const facetList = Array.isArray(allFacetsRes)
-          ? allFacetsRes
-          : allFacetsRes?.products || allFacetsRes?.data || [];
+        const { list, total, pages } = extractPaginatedProducts(productsRes);
         setProducts(list);
-        setFacetProducts(facetList.length ? facetList : list);
+        setTotalItems(total);
+        setTotalPages(pages);
+        if (facetsRes?.categories?.length) setBackendCategoryFacets(facetsRes.categories);
+        if (Array.isArray(facetsRes?.brands)) setBackendBrandFacets(facetsRes.brands);
+        setFacetProducts(list);
       } catch {
         if (isMounted) {
           setProducts([]);
+          setTotalItems(0);
+          setTotalPages(1);
           setFacetProducts([]);
         }
       } finally {
@@ -254,6 +300,23 @@ const ProductsListingContent = observer(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const hasMountedFacetsRef = React.useRef(false);
+  useEffect(() => {
+    if (!hasMountedFacetsRef.current) {
+      hasMountedFacetsRef.current = true;
+      return;
+    }
+    let active = true;
+    shopStore.getProductFilterFacets(selectedCategories).then((facetsRes) => {
+      if (!active) return;
+      if (facetsRes?.categories?.length) setBackendCategoryFacets(facetsRes.categories);
+      if (Array.isArray(facetsRes?.brands)) setBackendBrandFacets(facetsRes.brands);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedCategories]);
+
   const categoryNameById = useMemo(() => {
     const map = new Map<string, string>();
     (categoryStore.topCategories || []).forEach((c: any) => {
@@ -266,6 +329,12 @@ const ProductsListingContent = observer(() => {
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
+    if (backendCategoryFacets.length > 0) {
+      backendCategoryFacets.forEach((c) => {
+        if (c?.name) counts.set(String(c.name).trim(), Number(c.count || 0));
+      });
+      return counts;
+    }
     facetProducts.forEach((p) => {
       const cat = getProductCategoryName(p, categoryNameById);
       if (cat && !isObjectIdString(cat)) {
@@ -273,10 +342,16 @@ const ProductsListingContent = observer(() => {
       }
     });
     return counts;
-  }, [facetProducts, categoryNameById]);
+  }, [backendCategoryFacets, facetProducts, categoryNameById]);
 
   const brandCounts = useMemo(() => {
     const counts = new Map<string, number>();
+    if (backendBrandFacets.length > 0) {
+      backendBrandFacets.forEach((b) => {
+        if (b?.name) counts.set(String(b.name).trim(), Number(b.count || 0));
+      });
+      return counts;
+    }
     facetProducts.forEach((p) => {
       const brand = getProductBrandName(p);
       if (brand) {
@@ -284,84 +359,48 @@ const ProductsListingContent = observer(() => {
       }
     });
     return counts;
-  }, [facetProducts]);
+  }, [backendBrandFacets, facetProducts]);
 
   const availableCategories = useMemo(() => {
     const set = new Set<string>();
+    backendCategoryFacets.forEach((c) => {
+      if (c?.name) set.add(String(c.name).trim());
+    });
     (categoryStore.topCategories || []).forEach((c: any) => {
       if (c?.name && !isObjectIdString(String(c.name))) set.add(String(c.name).trim());
     });
-    facetProducts.forEach((p) => {
-      const cat = getProductCategoryName(p, categoryNameById);
-      if (cat && !isObjectIdString(cat)) set.add(cat);
-    });
+    if (set.size === 0) {
+      facetProducts.forEach((p) => {
+        const cat = getProductCategoryName(p, categoryNameById);
+        if (cat && !isObjectIdString(cat)) set.add(cat);
+      });
+    }
     return Array.from(set).sort((a, b) => {
       const diff = (categoryCounts.get(b) || 0) - (categoryCounts.get(a) || 0);
       return diff !== 0 ? diff : a.localeCompare(b);
     });
-  }, [facetProducts, categoryNameById, categoryCounts]);
+  }, [backendCategoryFacets, facetProducts, categoryNameById, categoryCounts]);
 
   const availableBrands = useMemo(() => {
     const set = new Set<string>();
-    facetProducts.forEach((p) => {
-      const brand = getProductBrandName(p);
-      if (brand) set.add(brand);
-    });
+    if (backendBrandFacets.length > 0) {
+      backendBrandFacets.forEach((b) => {
+        if (b?.name) set.add(String(b.name).trim());
+      });
+    } else if (selectedCategories.length === 0) {
+      facetProducts.forEach((p) => {
+        const brand = getProductBrandName(p);
+        if (brand) set.add(brand);
+      });
+    }
     return Array.from(set).sort((a, b) => {
       const diff = (brandCounts.get(b) || 0) - (brandCounts.get(a) || 0);
       return diff !== 0 ? diff : a.localeCompare(b);
     });
-  }, [facetProducts, brandCounts]);
+  }, [backendBrandFacets, facetProducts, brandCounts, selectedCategories.length]);
 
-  const filteredProducts = useMemo(() => {
-    const list = products.filter((p) => {
-      if (selectedCategories.length > 0) {
-        const cat = getProductCategoryName(p, categoryNameById).toLowerCase();
-        const match = selectedCategories.some((c) => c.toLowerCase() === cat);
-        if (!match) return false;
-      }
-
-      if (selectedBrands.length > 0) {
-        const brand = getProductBrandName(p).toLowerCase();
-        const match = selectedBrands.some((b) => b.toLowerCase() === brand);
-        if (!match) return false;
-      }
-
-      if (selectedPriceIds.length > 0) {
-        const price = getProductPrice(p);
-        const matchesRange = selectedPriceIds.some((id) => {
-          const range = PRICE_RANGES.find((r) => r.id === id);
-          return range ? price >= range.min && price <= range.max : false;
-        });
-        if (!matchesRange) return false;
-      }
-
-      if (minDiscount > 0 && getProductDiscount(p) < minDiscount) {
-        return false;
-      }
-
-      if (inStockOnly && isProductOutOfStock(p)) {
-        return false;
-      }
-
-      return true;
-    });
-
-    const sorted = [...list];
-    if (sortBy === "price_asc") {
-      sorted.sort((a, b) => getProductPrice(a) - getProductPrice(b));
-    } else if (sortBy === "price_desc") {
-      sorted.sort((a, b) => getProductPrice(b) - getProductPrice(a));
-    } else if (sortBy === "discount_desc") {
-      sorted.sort((a, b) => getProductDiscount(b) - getProductDiscount(a));
-    } else if (sortBy === "newest") {
-      sorted.sort(
-        (a, b) =>
-          new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime()
-      );
-    }
-    return sorted;
-  }, [products, categoryNameById, selectedCategories, selectedBrands, selectedPriceIds, minDiscount, inStockOnly, sortBy]);
+  // Filtering, sorting, and pagination are handled dynamically on the backend
+  const filteredProducts = products;
 
   const activeFilterCount =
     selectedCategories.length +
@@ -377,6 +416,7 @@ const ProductsListingContent = observer(() => {
     discount?: number;
     stockOnly?: boolean;
     sort?: SortOption;
+    pageNum?: number;
   }) => {
     const nextCategories = next.categories ?? selectedCategories;
     const nextBrands = next.brands ?? selectedBrands;
@@ -384,6 +424,7 @@ const ProductsListingContent = observer(() => {
     const nextDiscount = next.discount ?? minDiscount;
     const nextStockOnly = next.stockOnly ?? inStockOnly;
     const nextSort = next.sort ?? sortBy;
+    const nextPage = next.pageNum ?? 1;
 
     setSelectedCategories(nextCategories);
     setSelectedBrands(nextBrands);
@@ -391,6 +432,7 @@ const ProductsListingContent = observer(() => {
     setMinDiscount(nextDiscount);
     setInStockOnly(nextStockOnly);
     setSortBy(nextSort);
+    setPage(nextPage);
 
     fetchProductsFromBackend({
       categories: nextCategories,
@@ -399,7 +441,16 @@ const ProductsListingContent = observer(() => {
       discount: nextDiscount,
       stockOnly: nextStockOnly,
       sort: nextSort,
+      pageNum: nextPage,
     });
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    applyAndFetchFilters({ pageNum: nextPage });
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const toggleCategory = (cat: string) => {
@@ -864,6 +915,43 @@ const ProductsListingContent = observer(() => {
                 <ProductCard key={product?._id || product?.productId || i} product={product} i={i} />
               ))}
             </SimpleGrid>
+          )}
+
+          {!loading && totalPages > 1 && (
+            <Flex
+              mt={8}
+              pt={5}
+              borderTop="1px solid"
+              borderColor={borderColor}
+              align="center"
+              justify="space-between"
+              wrap="wrap"
+              gap={3}
+            >
+              <Text fontSize="xs" color={textMuted}>
+                Page <strong>{page}</strong> of <strong>{totalPages}</strong> ({totalItems} items)
+              </Text>
+              <HStack spacing={2}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  borderColor={borderColor}
+                  isDisabled={page <= 1}
+                  onClick={() => handlePageChange(page - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  borderColor={borderColor}
+                  isDisabled={page >= totalPages}
+                  onClick={() => handlePageChange(page + 1)}
+                >
+                  Next
+                </Button>
+              </HStack>
+            </Flex>
           )}
         </Box>
       </Flex>
