@@ -43,7 +43,6 @@ const MotionBox = motion(Box);
 const TABS = [
   { id: "products", label: "Products", icon: FiShoppingBag },
   { id: "about", label: "About", icon: FiInfo },
-  { id: "info", label: "Visit", icon: FiMapPin },
 ] as const;
 
 type TabType = (typeof TABS)[number]["id"];
@@ -204,11 +203,11 @@ const ShopPage = memo(
             <Box
               role="tablist"
               display="grid"
-              gridTemplateColumns="repeat(3, 1fr)"
+              gridTemplateColumns="repeat(2, 1fr)"
               borderRadius="full"
               bg={trackBg}
               p="4px"
-              maxW={{ base: "full", md: "420px" }}
+              maxW={{ base: "full", md: "300px" }}
             >
               {TABS.map((t) => {
                 const isActive = tab === t.id;
@@ -473,22 +472,6 @@ const ShopPage = memo(
                   <ShopAbout shopData={shopData} />
                   <ShopImages shopData={shopData} />
                 </VStack>
-              </MotionBox>
-            )}
-
-            {tab === "info" && (
-              <MotionBox key="info-tab" {...tabMotion}>
-                <SimpleGrid
-                  columns={{ base: 1, lg: 2 }}
-                  spacing={{ base: 4, md: 6 }}
-                  alignItems="start"
-                >
-                  <LocationSection shopData={shopData} />
-                  <VStack spacing={{ base: 4, md: 6 }} align="stretch">
-                    <OperatingHours shopData={shopData} />
-                    <ContactSection shopData={shopData} />
-                  </VStack>
-                </SimpleGrid>
               </MotionBox>
             )}
           </AnimatePresence>

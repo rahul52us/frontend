@@ -6,6 +6,8 @@ class ShopStore {
     data: [],
     totalPages: 1
   }
+  followedShopIds: string[] = [];
+  followedShopsLoading: boolean = false;
   productsCache: any = null;
   lastProductsPayload: string | null = null;
   shopsCache: any = null;
@@ -374,6 +376,78 @@ class ShopStore {
 
     this.recommendedInFlightMap.set(cacheKey, reqPromise);
     return reqPromise;
+  };
+
+  isShopFollowed = (companyId?: string | null): boolean => {
+    if (!companyId) return false;
+    return this.followedShopIds.includes(String(companyId));
+  };
+
+  getShopFollowStatus = async (companyId: string) => {
+    if (!companyId) return { following: false, followerCount: 0 };
+    try {
+      const res = await axios.get(`/company/${companyId}/follow-status`);
+      const payload = res.data?.data || {};
+      const following = Boolean(payload.following);
+      const followerCount = Math.max(0, Number(payload.followerCount || 0));
+      if (following && !this.followedShopIds.includes(companyId)) {
+        this.followedShopIds = [...this.followedShopIds, companyId];
+      } else if (!following && this.followedShopIds.includes(companyId)) {
+        this.followedShopIds = this.followedShopIds.filter((id) => id !== companyId);
+      }
+      return { following, followerCount };
+    } catch {
+      return { following: false, followerCount: 0 };
+    }
+  };
+
+  toggleFollowShop = async (companyId: string) => {
+    const res = await axios.post(`/company/${companyId}/follow`);
+    const payload = res.data?.data || {};
+    const following = Boolean(payload.following);
+    const followerCount = Math.max(0, Number(payload.followerCount || 0));
+
+    if (following) {
+      if (!this.followedShopIds.includes(companyId)) {
+        this.followedShopIds = [companyId, ...this.followedShopIds];
+      }
+    } else {
+      this.followedShopIds = this.followedShopIds.filter((id) => id !== companyId);
+    }
+
+    if (Array.isArray(this.shop?.data)) {
+      this.shop.data = this.shop.data.map((s: any) =>
+        String(s?._id) === String(companyId)
+          ? { ...s, isFollowing: following, followerCount }
+          : s
+      );
+    }
+
+    // Clear recommendation & shop caches so feed reflects followed shop immediately
+    this.recommendedCacheMap.clear();
+    this.shopsCacheMap.clear();
+    this.shopsCache = null;
+
+    return { following, followerCount };
+  };
+
+  getFollowedShops = async (page = 1, limit = 20) => {
+    this.followedShopsLoading = true;
+    try {
+      const res = await axios.get(`/company/followed/list`, {
+        params: { page, limit },
+      });
+      const data = res.data?.data || {};
+      const ids = Array.isArray(data.followedIds) ? data.followedIds.map(String) : [];
+      if (page === 1 && ids.length >= 0) {
+        this.followedShopIds = ids;
+      }
+      return data;
+    } catch {
+      return { companies: [], followedIds: [] };
+    } finally {
+      this.followedShopsLoading = false;
+    }
   };
 }
 

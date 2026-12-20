@@ -49,8 +49,8 @@ interface TileProps {
 }
 
 const GalleryTile = memo(({ url, index, onOpen, remaining = 0 }: TileProps) => {
-  const border = useColorModeValue("gray.100", "whiteAlpha.200");
-  const bg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const border = useColorModeValue("gray.200", "whiteAlpha.200");
+  const bg = useColorModeValue("white", "gray.800");
 
   return (
     <Box
@@ -77,11 +77,12 @@ const GalleryTile = memo(({ url, index, onOpen, remaining = 0 }: TileProps) => {
         alt={`Shop photo ${index + 1}`}
         w="full"
         h="full"
-        objectFit="cover"
+        p={2}
+        objectFit="contain"
         loading="lazy"
         decoding="async"
         transition="transform 0.5s ease"
-        _groupHover={{ transform: "scale(1.05)" }}
+        _groupHover={{ transform: "scale(1.03)" }}
       />
       <Box
         position="absolute"
@@ -220,7 +221,7 @@ const ShopImages = memo(({ shopData }: { shopData: any }) => {
 
   if (n === 0) return null;
 
-  const uniformRatio = n === 1 ? 16 / 9 : n === 2 ? 4 / 3 : 4 / 5;
+  const uniformRatio = n === 1 ? 16 / 9 : 4 / 3;
 
   return (
     <VStack align="stretch" spacing={4} w="full">
@@ -349,9 +350,9 @@ const ShopImages = memo(({ shopData }: { shopData: any }) => {
             </Grid>
           </Box>
         ) : (
-          <SimpleGrid columns={Math.min(n, 5)} spacing={3}>
+          <SimpleGrid columns={{ md: 3, lg: 4 }} spacing={3}>
             {gallery.map((url, i) => (
-              <AspectRatio key={`${url}-${i}`} ratio={uniformRatio} w="full">
+              <AspectRatio key={`${url}-${i}`} ratio={uniformRatio} w="full" maxH="260px">
                 <GalleryTile url={url} index={i} onOpen={openAt} />
               </AspectRatio>
             ))}

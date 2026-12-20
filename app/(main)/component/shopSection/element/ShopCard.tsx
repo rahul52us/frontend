@@ -13,9 +13,10 @@ import {
   Tooltip,
   VStack,
   useColorMode,
+  useToast,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
-import React, { memo, useCallback, useState } from "react";
+import React, { memo, useCallback, useEffect, useState } from "react";
 import { FaStar } from "react-icons/fa";
 import {
   FiArrowUpRight,
@@ -27,6 +28,8 @@ import {
   FiMapPin,
   FiNavigation,
   FiPhoneCall,
+  FiUserCheck,
+  FiUserPlus,
 } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
@@ -103,9 +106,56 @@ const ShopCard: React.FC<ShopCardProps> = ({
   bestsellers = [],
 }) => {
   const router = useRouter();
-  const { cartStore } = stores;
+  const toast = useToast();
+  const { cartStore, shopStore } = stores;
   const { showAddToCartToast } = useCartToast();
   const [addingProductId, setAddingProductId] = useState<string | null>(null);
+  const [isFollowing, setIsFollowing] = useState(Boolean(shop?.isFollowing));
+  const [followerCount, setFollowerCount] = useState(
+    Math.max(0, Number(shop?.followerCount || 0))
+  );
+  const [followLoading, setFollowLoading] = useState(false);
+
+  useEffect(() => {
+    setIsFollowing(Boolean(shop?.isFollowing));
+    setFollowerCount(Math.max(0, Number(shop?.followerCount || 0)));
+  }, [shop?._id, shop?.isFollowing, shop?.followerCount]);
+
+  const handleToggleFollow = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!shop?._id || followLoading) return;
+      setFollowLoading(true);
+      try {
+        const res = await shopStore.toggleFollowShop(String(shop._id));
+        setIsFollowing(res.following);
+        setFollowerCount(res.followerCount);
+        toast({
+          title: res.following
+            ? `Following ${shop?.name || "shop"}`
+            : `Unfollowed ${shop?.name || "shop"}`,
+          status: res.following ? "success" : "info",
+          duration: 2000,
+          isClosable: true,
+          position: "top",
+        });
+      } catch (err: any) {
+        toast({
+          title:
+            err?.response?.status === 401
+              ? "Please login to follow shops"
+              : "Could not update follow status",
+          status: "warning",
+          duration: 2500,
+          isClosable: true,
+          position: "top",
+        });
+      } finally {
+        setFollowLoading(false);
+      }
+    },
+    [shop?._id, shop?.name, followLoading, shopStore, toast]
+  );
 
   // Single ColorMode subscription + CSS vars (replaces 17 useColorModeValue hooks per card)
   const { colorMode } = useColorMode();
@@ -481,21 +531,26 @@ const ShopCard: React.FC<ShopCardProps> = ({
                   )}
                 </HStack>
               ) : (
-                /* Native App Quick-Tap Icons (Call, Map, Enter) */
+                /* Native App Quick-Tap Icons (Follow, Call, Map, Enter) */
                 <HStack spacing={1.5} flexShrink={0}>
-                  {shop?.contactInfo?.phone && (
-                    <IconButton
-                      aria-label="Call store"
-                      icon={<FiPhoneCall size={12} />}
+                  {shop?._id && (
+                    <Button
                       size="xs"
-                      w="26px"
                       h="26px"
-                      minW="26px"
-                      rounded="full"
-                      bg={callBtnBg}
-                      color={callBtnColor}
-                      onClick={handleCallShop}
-                    />
+                      px={2}
+                      borderRadius="lg"
+                      fontSize="10px"
+                      fontWeight="700"
+                      variant={isFollowing ? "solid" : "outline"}
+                      colorScheme={isFollowing ? "purple" : "gray"}
+                      leftIcon={isFollowing ? <FiUserCheck size={11} /> : <FiUserPlus size={11} />}
+                      isLoading={followLoading}
+                      onClick={handleToggleFollow}
+                      aria-label={isFollowing ? "Following shop" : "Follow shop"}
+                    >
+                      {isFollowing ? "Following" : "Follow"}
+                      {followerCount > 0 ? ` · ${followerCount}` : ""}
+                    </Button>
                   )}
                   <IconButton
                     aria-label="Directions"
@@ -962,71 +1017,75 @@ const ShopCard: React.FC<ShopCardProps> = ({
           borderRadius="xl"
           align="center"
           justify="space-between"
-          gap={2}
+          gap={1.5}
+          w="full"
+          minW={0}
           mt="auto"
         >
-          <HStack spacing={1.5}>
-            {shop?.contactInfo?.phone && (
-              <Tooltip label={`Call ${shop.contactInfo.phone}`} hasArrow>
-                <IconButton
-                  aria-label="Call shop"
-                  icon={<FiPhoneCall size={14} />}
-                  size="sm"
-                  w="32px"
-                  h="32px"
-                  minW="32px"
-                  borderRadius="lg"
-                  bg={desktopActionBg}
-                  color={callBtnColor}
-                  border="1px solid"
-                  borderColor={desktopActionBorder}
-                  boxShadow="2xs"
-                  _hover={{
-                    bg: "green.500",
-                    color: "white",
-                    borderColor: "green.500",
-                  }}
-                  onClick={handleCallShop}
-                />
-              </Tooltip>
-            )}
+          <Tooltip label="Get Directions" hasArrow>
+            <IconButton
+              aria-label="Directions"
+              icon={<FiMapPin size={14} />}
+              size="sm"
+              w="32px"
+              h="32px"
+              minW="32px"
+              flexShrink={0}
+              borderRadius="lg"
+              bg={desktopActionBg}
+              color="var(--color-primary-text)"
+              border="1px solid"
+              borderColor={desktopActionBorder}
+              boxShadow="2xs"
+              _hover={{
+                bg: "var(--color-primary)",
+                color: "white",
+                borderColor: "var(--color-primary)",
+              }}
+              onClick={handleOpenDirections}
+            />
+          </Tooltip>
 
-            <Tooltip label="Get Directions" hasArrow>
-              <IconButton
-                aria-label="Directions"
-                icon={<FiMapPin size={14} />}
-                size="sm"
-                w="32px"
-                h="32px"
-                minW="32px"
-                borderRadius="lg"
-                bg={desktopActionBg}
-                color="var(--color-primary-text)"
-                border="1px solid"
-                borderColor={desktopActionBorder}
-                boxShadow="2xs"
-                _hover={{
-                  bg: "var(--color-primary)",
-                  color: "white",
-                  borderColor: "var(--color-primary)",
-                }}
-                onClick={handleOpenDirections}
-              />
-            </Tooltip>
-          </HStack>
+          {shop?._id && (
+            <Button
+              size="sm"
+              h="32px"
+              px={2.5}
+              flexShrink={0}
+              borderRadius="lg"
+              fontSize="11px"
+              fontWeight="700"
+              iconSpacing={1}
+              variant="outline"
+              bg={isFollowing ? (isDark ? "whiteAlpha.200" : "purple.50") : desktopActionBg}
+              color={isFollowing ? (isDark ? "purple.200" : "purple.600") : titleColor}
+              borderColor={isFollowing ? "purple.300" : desktopActionBorder}
+              leftIcon={isFollowing ? <FiUserCheck size={12} /> : <FiUserPlus size={12} />}
+              isLoading={followLoading}
+              onClick={handleToggleFollow}
+              _hover={{
+                borderColor: "var(--color-primary)",
+                color: "var(--color-primary)",
+              }}
+              aria-label={isFollowing ? "Following shop" : "Follow shop"}
+            >
+              {isFollowing ? "Following" : "Follow"}
+            </Button>
+          )}
 
           <Button
             size="sm"
             h="32px"
-            px={4}
+            px={2.5}
             flex="1"
-            maxW="150px"
+            minW={0}
             borderRadius="lg"
             bgGradient="linear(to-r, var(--color-primary), var(--color-secondary))"
             color="white"
-            fontSize="xs"
+            fontSize="11px"
             fontWeight="700"
-            rightIcon={<FiArrowUpRight size={14} />}
+            iconSpacing={1}
+            rightIcon={<FiArrowUpRight size={13} />}
             _hover={{
               opacity: 0.9,
             }}
@@ -1035,7 +1094,9 @@ const ShopCard: React.FC<ShopCardProps> = ({
               handleNavigate();
             }}
           >
-            Visit Store
+            <Text as="span" noOfLines={1}>
+              Visit Store
+            </Text>
           </Button>
         </Flex>
       </Box>

@@ -34,8 +34,11 @@ import {
   FiPhone,
   FiShare2,
   FiShoppingBag,
+  FiUserCheck,
+  FiUserPlus,
 } from "react-icons/fi";
 import { MdVerified } from "react-icons/md";
+import stores from "../../../../store/stores";
 import { DAYS, fallback } from "./constant";
 
 export interface ShopHeroSectionProps {
@@ -222,7 +225,24 @@ const ShopHeroSection: React.FC<ShopHeroSectionProps> = memo(
   ({ shopData, onShopProductsClick }) => {
     const router = useRouter();
     const toast = useToast();
-    const [isSaved, setIsSaved] = useState(false);
+    const [isSaved, setIsSaved] = useState(Boolean(shopData?.isFollowing));
+    const [followerCount, setFollowerCount] = useState(
+      Math.max(0, Number(shopData?.followerCount || 0))
+    );
+    const [followLoading, setFollowLoading] = useState(false);
+
+    useEffect(() => {
+      setIsSaved(Boolean(shopData?.isFollowing));
+      setFollowerCount(Math.max(0, Number(shopData?.followerCount || 0)));
+      if (shopData?._id) {
+        stores.shopStore
+          .getShopFollowStatus(String(shopData._id))
+          .then(({ following, followerCount: cnt }) => {
+            setIsSaved(following);
+            setFollowerCount(cnt);
+          });
+      }
+    }, [shopData?._id, shopData?.isFollowing, shopData?.followerCount]);
 
     // Time is read after mount so server and client markup match,
     // and refreshed every minute so "Open now" stays accurate.
@@ -323,18 +343,39 @@ const ShopHeroSection: React.FC<ShopHeroSectionProps> = memo(
       }
     }, [shopData?.name, toast]);
 
-    // Save / favorite
-    const handleToggleSave = useCallback(() => {
-      const next = !isSaved;
-      setIsSaved(next);
-      toast({
-        title: next ? "Saved to favorites" : "Removed from favorites",
-        status: next ? "success" : "info",
-        duration: 2000,
-        isClosable: true,
-        position: "top",
-      });
-    }, [isSaved, toast]);
+    // Follow / Unfollow shop
+    const handleToggleSave = useCallback(async () => {
+      if (!shopData?._id || followLoading) return;
+      setFollowLoading(true);
+      try {
+        const res = await stores.shopStore.toggleFollowShop(String(shopData._id));
+        setIsSaved(res.following);
+        setFollowerCount(res.followerCount);
+        toast({
+          title: res.following
+            ? `Following ${shopData?.name || "shop"} — you'll see their products in your feed`
+            : `Unfollowed ${shopData?.name || "shop"}`,
+          status: res.following ? "success" : "info",
+          duration: 2500,
+          isClosable: true,
+          position: "top",
+        });
+      } catch (err: any) {
+        const statusCode = err?.response?.status;
+        toast({
+          title:
+            statusCode === 401
+              ? "Please login to follow shops"
+              : "Could not update follow status",
+          status: "warning",
+          duration: 2500,
+          isClosable: true,
+          position: "top",
+        });
+      } finally {
+        setFollowLoading(false);
+      }
+    }, [shopData?._id, shopData?.name, followLoading, toast]);
 
     const coverUrl = shopData?.coverImage?.url || fallback;
     const categoryName =
@@ -572,29 +613,24 @@ const ShopHeroSection: React.FC<ShopHeroSectionProps> = memo(
                 </Button>
 
                 <HStack spacing={2.5}>
-                  {phone && (
-                    <Button
-                      as="a"
-                      href={`tel:${phone}`}
-                      leftIcon={<FiPhone />}
-                      color={callColor}
-                      flex={{ base: 1, md: "initial" }}
-                      {...outlineBtn}
-                    >
-                      Call
-                    </Button>
-                  )}
                   <Button
-                    as="a"
-                    href={directionsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    leftIcon={<FiNavigation />}
-                    color={dirColor}
+                    onClick={handleToggleSave}
+                    isLoading={followLoading}
+                    leftIcon={isSaved ? <FiUserCheck /> : <FiUserPlus />}
+                    color={isSaved ? "white" : "var(--color-primary, #2563eb)"}
+                    bg={isSaved ? "var(--color-primary, #2563eb)" : "transparent"}
+                    variant={isSaved ? "solid" : "outline"}
+                    borderColor={isSaved ? "transparent" : outlineBorder}
+                    h="44px"
+                    px={4}
+                    borderRadius="xl"
+                    fontSize="sm"
+                    fontWeight="semibold"
+                    _hover={{ opacity: 0.9 }}
                     flex={{ base: 1, md: "initial" }}
-                    {...outlineBtn}
                   >
-                    Directions
+                    {isSaved ? "Following" : "Follow"}
+                    {followerCount > 0 ? ` (${followerCount})` : ""}
                   </Button>
                 </HStack>
               </Flex>

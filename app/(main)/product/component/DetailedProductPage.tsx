@@ -632,10 +632,12 @@ const DetailedProductPage = memo(
             </Box>
 
             {/* Action Buttons on Right */}
-            <HStack spacing={2} flex="1" justify="flex-end">
+            <HStack spacing={1.5} flex="1" minW={0} justify="flex-end">
               <Button
                 flex="1"
-                h="44px"
+                minW={0}
+                h="40px"
+                px={2.5}
                 rounded="xl"
                 variant="outline"
                 bg={addedSuccess ? "rgba(22, 163, 74, 0.12)" : "rgba(255, 50, 105, 0.08)"}
@@ -643,9 +645,10 @@ const DetailedProductPage = memo(
                 borderColor={addedSuccess ? "#16A34A" : "#FF3269"}
                 color={addedSuccess ? "#15803D" : "#FF3269"}
                 fontWeight="800"
-                fontSize="xs"
+                fontSize="11px"
+                iconSpacing={1}
                 leftIcon={
-                  addedSuccess ? <FiCheck size={14} /> : <FiShoppingCart size={14} />
+                  addedSuccess ? <FiCheck size={13} /> : <FiShoppingCart size={13} />
                 }
                 isLoading={isAddingCart}
                 onClick={handleMobileAddToCart}
@@ -655,25 +658,32 @@ const DetailedProductPage = memo(
                 }}
                 _active={{ transform: "scale(0.97)" }}
               >
-                {addedSuccess ? "Added" : "Add to Cart"}
+                <Text as="span" noOfLines={1}>
+                  {addedSuccess ? "Added" : "Add to Cart"}
+                </Text>
               </Button>
 
               <Button
                 flex="1"
-                h="44px"
+                minW={0}
+                h="40px"
+                px={2.5}
                 rounded="xl"
                 bgGradient="linear(to-r, #5B21B6, #7C3AED)"
                 color="white"
                 fontWeight="800"
-                fontSize="xs"
-                leftIcon={<FiZap size={14} />}
+                fontSize="11px"
+                iconSpacing={1}
+                leftIcon={<FiZap size={13} />}
                 isLoading={isBuyingNow}
                 onClick={handleMobileBuyNow}
                 boxShadow="0 6px 16px -4px rgba(91, 33, 182, 0.35)"
                 _hover={{ opacity: 0.92 }}
                 _active={{ transform: "scale(0.97)" }}
               >
-                Buy Now
+                <Text as="span" noOfLines={1}>
+                  Buy Now
+                </Text>
               </Button>
             </HStack>
           </Flex>

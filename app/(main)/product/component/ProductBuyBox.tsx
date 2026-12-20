@@ -62,7 +62,27 @@ const ProductBuyBox = memo(
       router.push(`/checkout?buyNow=true&productId=${_id || id}`);
     }, [id, isOutOfStock, product, router, _id]);
 
-    const sellerName = product?.company?.name || product?.seller?.name || brand || "Local Seller";
+    const sellerCompany = typeof product?.company === "object" ? product.company : null;
+    const sellerCompanyId =
+      sellerCompany?._id ||
+      (typeof product?.company === "string" ? product.company : undefined);
+    const sellerName = sellerCompany?.name || product?.seller?.name || brand || "Local Seller";
+    const canVisitShop = Boolean(sellerCompanyId || sellerCompany?.name);
+
+    const handleVisitSellerShop = useCallback(() => {
+      if (!canVisitShop) return;
+      const slug = encodeURIComponent(
+        String(sellerCompany?.slug || sellerName)
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, "-")
+      );
+      if (sellerCompanyId) {
+        router.push(`/shop?id=${sellerCompanyId}&slug=${slug}`);
+        return;
+      }
+      router.push(`/shop-details?title=${slug}`);
+    }, [canVisitShop, router, sellerCompany?.slug, sellerCompanyId, sellerName]);
     const rawOffers = product?.offers;
     const offers = useMemo(() => {
       return Array.isArray(rawOffers) && rawOffers.length > 0
@@ -91,9 +111,23 @@ const ProductBuyBox = memo(
             <Text color={mutedText}>|</Text>
             <Text color={mutedText}>
               Sold by{" "}
-              <Text as="span" color={sellerColor} fontWeight="600">
-                {sellerName}
-              </Text>
+              {canVisitShop ? (
+                <Text
+                  as="button"
+                  type="button"
+                  onClick={handleVisitSellerShop}
+                  color={sellerColor}
+                  fontWeight="600"
+                  cursor="pointer"
+                  _hover={{ textDecoration: "underline" }}
+                >
+                  {sellerName}
+                </Text>
+              ) : (
+                <Text as="span" color={sellerColor} fontWeight="600">
+                  {sellerName}
+                </Text>
+              )}
             </Text>
           </HStack>
         </Flex>
