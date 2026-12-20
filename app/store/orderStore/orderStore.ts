@@ -40,7 +40,6 @@ class OrderStore {
     makeAutoObservable(this, {
       userAddedItems: observable,
       setUserAddedItems: action,
-      fetchUserOrders: action,
       companyOrders: observable,
       statusCounts: observable,
       summary: observable,
@@ -237,45 +236,6 @@ class OrderStore {
     ;
   }
 
-  fetchUserOrders = async (sendData: any) => {
-    try {
-      const { data } = await axios.post(`/order/get`, {
-        ...sendData,
-        // company: stores.auth.getCurrentCompany(),
-        // type : stores.auth.user?.role
-      });
-      const transformedData: any = {};
-      (data?.data || []).forEach((book: any) => {
-        const user = book?.user?.[0];
-        const userEmail = user?.username || "unknown";
-
-        if (!transformedData[userEmail]) {
-          transformedData[userEmail] = {};
-        }
-
-        transformedData[userEmail][book.orderReferenceId] = {
-          _id: book.orderReferenceId,
-          orderId: book.orderReferenceId,
-          title: book.title,
-          user: {
-            username: user.username,
-            _id: user._id,
-          },
-          company: book.company,
-          description: book.description,
-          image: book.image,
-          TotalNoOfQuantities: book.quantity || 1
-        };
-      });
-
-      this.userAddedItems.users = transformedData
-      this.getTotalCounts(this.userAddedItems.users)
-      return data;
-    } catch (err: any) {
-      return Promise.reject(err?.response || err);
-    }
-  }
-
   getTotalCounts = (users: any) => {
     let totalCount = 0;
 
@@ -287,18 +247,6 @@ class OrderStore {
       }
     });
     this.userAddedItems.totalItems = totalCount;
-  };
-
-  addAndUpdateOrder = async (sendData: any) => {
-    try {
-      const { data } = await axios.post(`/order/create`, {
-        ...sendData,
-        // company: store.auth.getCurrentCompany(),
-      });
-      return data;
-    } catch (err: any) {
-      return Promise.reject(err?.response || err);
-    }
   };
 
   setUserAddedItems = (
@@ -322,38 +270,10 @@ class OrderStore {
               ...item,
               TotalNoOfQuantities: TotalNoOfQuantities,
             };
-
-            this.addAndUpdateOrder({
-              user: user?._id,
-              orderId: item._id,
-              title: item.title,
-              description: item.description,
-              image: item.image,
-              quantity: TotalNoOfQuantities,
-              type: type,
-            })
-              .then(() => { })
-              .catch(() => {
-              });
           } else {
             // Update the quantity of an existing item
             this.userAddedItems.users[userId][item._id].TotalNoOfQuantities +=
               TotalNoOfQuantities;
-
-            this.addAndUpdateOrder({
-              user: user?._id,
-              orderId: item._id,
-              title: item.title,
-              description: item.description,
-              image: item.image,
-              quantity: this.userAddedItems.users[userId][item._id]
-                .TotalNoOfQuantities, // Just set the updated quantity
-              type: type,
-            })
-              .then(() => { })
-              .catch(() => {
-                alert("Error while updating item");
-              });
           }
 
           this.getTotalCounts(this.userAddedItems.users);
@@ -367,21 +287,6 @@ class OrderStore {
             if (TotalNoOfQuantities && TotalNoOfQuantities > 0) {
               this.userAddedItems.users[userId][item._id].TotalNoOfQuantities -=
                 TotalNoOfQuantities;
-
-              this.addAndUpdateOrder({
-                user: user?._id,
-                orderId: item._id,
-                title: item.title,
-                description: item.description,
-                image: item.image,
-                quantity: this.userAddedItems.users[userId][item._id]
-                  .TotalNoOfQuantities, // Set updated quantity
-                type: type,
-              })
-                .then(() => { })
-                .catch(() => {
-                  alert("Error while updating item");
-                });
             } else {
               this.userAddedItems.users[userId][item._id].TotalNoOfQuantities -= 1;
             }
@@ -453,6 +358,15 @@ class OrderStore {
   verifyPayment = async (payload: any) => {
     try {
       const { data } = await axios.post("/order/verify-payment", payload);
+      return data;
+    } catch (err: any) {
+      return Promise.reject(err?.response?.data || err);
+    }
+  };
+
+  requestOrderReturn = async (orderId: string, reason: string) => {
+    try {
+      const { data } = await axios.post("/order/return", { orderId, reason });
       return data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err);

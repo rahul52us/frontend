@@ -2,8 +2,6 @@
 export const authentication = {
   login: "/login",
   register: "/register",
-  forgotPassword: "/forgot-password",
-  resetPassword: "/reset-password/:token",
   verifyEmail: "/verify-account?id=:token",
   createOrganisation2: "/create/company/:token",
   createOrganisationStep1: "/create/company",
