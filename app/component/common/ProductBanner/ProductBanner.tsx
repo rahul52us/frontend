@@ -32,6 +32,7 @@ import {
 } from 'react-icons/fi';
 import ProductCard from '../../../(main)/products/components/ProductCard/ProductCard';
 import { shopStore } from '../../../store/shopStore/shopStore';
+import stores from '../../../store/stores';
 import { AiFillCloseCircle } from 'react-icons/ai';
 
 const INR_FORMATTER = new Intl.NumberFormat('en-IN');
@@ -72,6 +73,8 @@ const ProductBanner = observer(() => {
   const hasFetchedInitiallyRef = useRef(false);
   const fetchIdRef = useRef(0);
 
+  const authToken = stores.auth?.token;
+
   const isPriceFiltered = Boolean(
     appliedPriceFilter &&
       (appliedPriceFilter[0] > minProductPrice || appliedPriceFilter[1] < maxProductPrice)
@@ -86,10 +89,57 @@ const ProductBanner = observer(() => {
       const usePersonalizedDeals = sortBy === 'popularity' && !appliedPriceFilter;
 
       if (usePersonalizedDeals) {
-        const recommended = await shopStore.getRecommendedProducts(18, "deals");
+        const isLoggedIn = Boolean(authToken);
+        const followedDeals = isLoggedIn
+          ? await shopStore.getFollowedShopDeals(18, true)
+          : [];
         if (currentFetchId !== fetchIdRef.current) return;
-        if (Array.isArray(recommended) && recommended.length > 0) {
-          productList = recommended;
+
+        const merged: any[] = [];
+        const seenIds = new Set<string>();
+        for (const item of Array.isArray(followedDeals) ? followedDeals : []) {
+          const id = String(item?._id || "");
+          if (id && !seenIds.has(id)) {
+            seenIds.add(id);
+            merged.push(item);
+          }
+        }
+
+        // If followed-shop deals are fewer than 10, fill remaining slots (up to 18) with recommended deals
+        if (merged.length < 10) {
+          const recommended = await shopStore.getRecommendedProducts(18, "deals");
+          if (currentFetchId !== fetchIdRef.current) return;
+          for (const item of Array.isArray(recommended) ? recommended : []) {
+            if (merged.length >= 18) break;
+            const id = String(item?._id || "");
+            if (id && !seenIds.has(id)) {
+              seenIds.add(id);
+              merged.push(item);
+            }
+          }
+        }
+
+        if (merged.length > 0) {
+          productList = merged;
+        }
+      }
+
+      if (productList.length < 10 && usePersonalizedDeals) {
+        const fallbackResp = await shopStore.getAllProducts({ page: 1, limit: 18 });
+        if (currentFetchId !== fetchIdRef.current) return;
+        const fallbackList = Array.isArray(fallbackResp?.data?.products)
+          ? fallbackResp.data.products
+          : Array.isArray(fallbackResp?.data)
+            ? fallbackResp.data
+            : [];
+        const seenIds = new Set(productList.map((p: any) => String(p?._id || "")));
+        for (const item of fallbackList) {
+          if (productList.length >= 18) break;
+          const id = String(item?._id || "");
+          if (id && !seenIds.has(id)) {
+            seenIds.add(id);
+            productList.push(item);
+          }
         }
       }
 
@@ -154,7 +204,7 @@ const ProductBanner = observer(() => {
         setLoading(false);
       }
     }
-  }, [sortBy, appliedPriceFilter, toast]);
+  }, [sortBy, appliedPriceFilter, toast, authToken]);
 
   // Fetch immediately on first mount (0ms); debounce subsequent filter/sort interactions
   useEffect(() => {

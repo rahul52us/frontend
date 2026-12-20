@@ -29,6 +29,8 @@ class ShopStore {
   private filterFacetsCacheMap = new Map<string, { data: any; expiresAt: number }>();
   private filterFacetsInFlightMap = new Map<string, Promise<any>>();
   private recommendedCacheMap = new Map<string, { data: any[]; expiresAt: number }>();
+  private followedDealsCacheMap = new Map<string, { data: any[]; expiresAt: number }>();
+  private followedDealsInFlightMap = new Map<string, Promise<any[]>>();
 
   private clearProductCaches() {
     this.productsCache = null;
@@ -38,6 +40,7 @@ class ShopStore {
     this.allShopProductsQueryCacheMap.clear();
     this.filterFacetsCacheMap.clear();
     this.recommendedCacheMap.clear();
+    this.followedDealsCacheMap.clear();
   }
 
   getAllShops = async (sendData: any, forceRefresh: boolean = false) => {
@@ -358,14 +361,16 @@ class ShopStore {
           params: mode === "default" ? { limit } : { limit, mode },
         });
         const data = response.data?.data || [];
-        if (this.recommendedCacheMap.size >= 12) {
-          const oldest = this.recommendedCacheMap.keys().next().value;
-          if (oldest !== undefined) this.recommendedCacheMap.delete(oldest);
+        if (Array.isArray(data) && data.length > 0) {
+          if (this.recommendedCacheMap.size >= 12) {
+            const oldest = this.recommendedCacheMap.keys().next().value;
+            if (oldest !== undefined) this.recommendedCacheMap.delete(oldest);
+          }
+          this.recommendedCacheMap.set(cacheKey, {
+            data,
+            expiresAt: Date.now() + 60 * 1000,
+          });
         }
-        this.recommendedCacheMap.set(cacheKey, {
-          data,
-          expiresAt: Date.now() + 60 * 1000,
-        });
         return data;
       } catch {
         return [];
@@ -375,6 +380,44 @@ class ShopStore {
     })();
 
     this.recommendedInFlightMap.set(cacheKey, reqPromise);
+    return reqPromise;
+  };
+
+  getFollowedShopDeals = async (limit = 18, dealsOnly = true) => {
+    const cacheKey = `${dealsOnly}:${limit}`;
+    const now = Date.now();
+    const cached = this.followedDealsCacheMap.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
+    }
+    const pending = this.followedDealsInFlightMap.get(cacheKey);
+    if (pending) return pending;
+
+    const reqPromise = (async () => {
+      try {
+        const response = await axios.get(`/product/followed-deals`, {
+          params: { limit, dealsOnly },
+        });
+        const data = response.data?.data || [];
+        if (Array.isArray(data) && data.length > 0) {
+          if (this.followedDealsCacheMap.size >= 12) {
+            const oldest = this.followedDealsCacheMap.keys().next().value;
+            if (oldest !== undefined) this.followedDealsCacheMap.delete(oldest);
+          }
+          this.followedDealsCacheMap.set(cacheKey, {
+            data,
+            expiresAt: Date.now() + 60 * 1000,
+          });
+        }
+        return data;
+      } catch {
+        return [];
+      } finally {
+        this.followedDealsInFlightMap.delete(cacheKey);
+      }
+    })();
+
+    this.followedDealsInFlightMap.set(cacheKey, reqPromise);
     return reqPromise;
   };
 
@@ -425,6 +468,7 @@ class ShopStore {
 
     // Clear recommendation & shop caches so feed reflects followed shop immediately
     this.recommendedCacheMap.clear();
+    this.followedDealsCacheMap.clear();
     this.shopsCacheMap.clear();
     this.shopsCache = null;
 
