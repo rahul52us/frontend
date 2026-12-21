@@ -122,7 +122,7 @@ const CategoryCardItem = memo(
         type="button"
         onClick={() => onClick(category)}
         title={category.name}
-        w={{ base: '72px', sm: '84px', md: '94px' }}
+        w={{ base: '68px', sm: '82px', md: '94px' }}
         flexShrink={0}
         py={0.5}
         px={0}
@@ -137,10 +137,10 @@ const CategoryCardItem = memo(
         _hover={{ transform: 'translateY(-2px)' }}
         _active={{ transform: 'scale(0.96)' }}
       >
-        {/* Clean Minimalist Category Squircle (No Triple Box) */}
+        {/* Clean Minimalist Category Squircle (Blinkit / Zepto Style) */}
         <Flex
-          w={{ base: '58px', sm: '68px', md: '74px' }}
-          h={{ base: '58px', sm: '68px', md: '74px' }}
+          w={{ base: '60px', sm: '68px', md: '74px' }}
+          h={{ base: '60px', sm: '68px', md: '74px' }}
           mx="auto"
           rounded="2xl"
           overflow="hidden"
@@ -148,6 +148,7 @@ const CategoryCardItem = memo(
           bgGradient={hasImage ? undefined : fallbackBg}
           border="1px solid"
           borderColor={boxBorderColor}
+          boxShadow={isDark ? 'none' : '0 2px 8px rgba(15, 23, 42, 0.05)'}
           position="relative"
           mb={1.5}
           align="center"
@@ -373,21 +374,22 @@ const CategorySection = observer(() => {
         scrollControls={scrollControls}
       />
 
-      {/* Horizontal Category Rail */}
-      <Box position="relative">
+      {/* Single Horizontal Category Row (Blinkit / Zepto Style on Mobile & Desktop) */}
+      <Box position="relative" mx={{ base: -3, sm: 0 }}>
         <Flex
           ref={scrollRef}
           align="flex-start"
-          gap={{ base: 1.5, sm: 2.5, md: 3 }}
+          gap={{ base: 3, sm: 3, md: 3.5 }}
           overflowX="auto"
           py={2}
-          px={0.5}
+          px={{ base: 3, sm: 0.5 }}
           sx={{
-            scrollSnapType: 'x mandatory',
+            scrollSnapType: 'x proximity',
             '& > *': { scrollSnapAlign: 'start' },
             scrollbarWidth: 'none',
             msOverflowStyle: 'none',
             '&::-webkit-scrollbar': { display: 'none' },
+            WebkitOverflowScrolling: 'touch',
           }}
         >
           {categories.map((category: any, index: number) => (

@@ -288,17 +288,6 @@ const CartDrawer = observer(
                         </Badge>
                       )}
                     </HStack>
-                    <Text
-                      display={{ base: "none", sm: "block" }}
-                      fontSize="xs"
-                      color={mutedText}
-                      mt={0.5}
-                      noOfLines={1}
-                    >
-                      {isEmpty
-                        ? "Your next favorite find starts here"
-                        : "Review your items before checkout"}
-                    </Text>
                   </Box>
                 </HStack>
 

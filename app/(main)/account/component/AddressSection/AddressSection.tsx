@@ -53,6 +53,12 @@ export const AddressesSection = memo(observer(() => {
     onOpen();
   }, [onOpen]);
 
+  useEffect(() => {
+    const onExternalAdd = () => handleAddNew();
+    window.addEventListener("bs:add-address", onExternalAdd);
+    return () => window.removeEventListener("bs:add-address", onExternalAdd);
+  }, [handleAddNew]);
+
   const handleEdit = useCallback((address: any) => {
     setCurrentAddress(address);
     setIsEditing(true);
@@ -154,8 +160,8 @@ export const AddressesSection = memo(observer(() => {
 
   return (
     <Box>
-      {/* Header */}
-      <Flex justify="space-between" align="center" gap={3} mb={5}>
+      {/* Header (hidden on mobile where sticky bar handles title & + Add new) */}
+      <Flex display={{ base: "none", md: "flex" }} justify="space-between" align="center" gap={3} mb={5}>
         <Box minW={0}>
           <Heading as="h2" size="md" color={headingColor}>
             My addresses

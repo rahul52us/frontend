@@ -45,6 +45,8 @@ export const Header = observer(() => {
     pathname === "/shop-details" ||
     pathname?.startsWith("/shop/") ||
     pathname?.startsWith("/shop-details/");
+  const isAccountPage =
+    pathname === "/account" || pathname?.startsWith("/account/");
   const {
     auth: { user, logout, guestLocation, setGuestLocation },
     cartStore,
@@ -288,7 +290,7 @@ export const Header = observer(() => {
         </Flex>
 
         {/* Mobile Search Bar */}
-        {!isSingleShopPage && (
+        {!isSingleShopPage && !isAccountPage && (
           <Box display={{ base: "block", md: "none" }} mt={2}>
             <Suspense fallback={null}>
               <SearchInput />

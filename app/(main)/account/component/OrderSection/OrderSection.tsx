@@ -2,12 +2,13 @@ import React, { memo, useCallback, useEffect, useState } from 'react';
 import {
   Box,
   Button,
-  Center,
   Flex,
   Heading,
+  HStack,
   Icon,
-  Spinner,
+  Skeleton,
   Text,
+  useColorModeValue,
   VStack,
 } from '@chakra-ui/react';
 import { FiRefreshCw } from 'react-icons/fi';
@@ -51,20 +52,66 @@ const OrdersSection = observer(() => {
       }
     };
     const handleFocusRefresh = () => void fetchOrders(true);
+    const handleManualRefresh = () => void fetchOrders(true);
 
     window.addEventListener("focus", handleFocusRefresh);
+    window.addEventListener("bs:refresh-orders", handleManualRefresh);
     document.addEventListener("visibilitychange", handleVisibleRefresh);
     return () => {
       window.removeEventListener("focus", handleFocusRefresh);
+      window.removeEventListener("bs:refresh-orders", handleManualRefresh);
       document.removeEventListener("visibilitychange", handleVisibleRefresh);
     };
   }, [fetchOrders]);
 
-  if (loading) return <Center p={10}><Spinner /></Center>;
+  const skeletonCardBg = useColorModeValue('white', 'var(--color-surface)');
+  const skeletonBorder = useColorModeValue('gray.200', 'var(--color-border)');
+
+  if (loading) {
+    return (
+      <Box py={2}>
+        <Flex display={{ base: 'none', md: 'flex' }} justify="space-between" align="center" mb={4} gap={3}>
+          <Skeleton height="28px" width="140px" borderRadius="lg" />
+          <Skeleton height="26px" width="78px" borderRadius="md" />
+        </Flex>
+        <VStack spacing={4} align="stretch">
+          {[1, 2, 3].map((idx) => (
+            <Box
+              key={idx}
+              p={4}
+              borderRadius="2xl"
+              bg={skeletonCardBg}
+              border="1px solid"
+              borderColor={skeletonBorder}
+            >
+              <Flex justify="space-between" align="center" mb={3}>
+                <VStack align="start" spacing={1.5}>
+                  <Skeleton height="14px" width="110px" borderRadius="md" />
+                  <Skeleton height="11px" width="85px" borderRadius="md" />
+                </VStack>
+                <Skeleton height="22px" width="76px" borderRadius="full" />
+              </Flex>
+              <HStack spacing={3} align="center" py={2}>
+                <Skeleton boxSize="56px" borderRadius="xl" flexShrink={0} />
+                <VStack align="start" spacing={2} flex={1}>
+                  <Skeleton height="14px" width="75%" borderRadius="md" />
+                  <Skeleton height="12px" width="45%" borderRadius="md" />
+                </VStack>
+              </HStack>
+              <Flex justify="space-between" align="center" mt={3} pt={3} borderTop="1px solid" borderColor={skeletonBorder}>
+                <Skeleton height="16px" width="70px" borderRadius="md" />
+                <Skeleton height="30px" width="96px" borderRadius="xl" />
+              </Flex>
+            </Box>
+          ))}
+        </VStack>
+      </Box>
+    );
+  }
 
   return (
-    <Box py={2}>
-      <Flex justify="space-between" align="center" mb={4} gap={3}>
+    <Box py={{ base: 0, md: 2 }}>
+      <Flex display={{ base: 'none', md: 'flex' }} justify="space-between" align="center" mb={4} gap={3}>
         <Heading fontSize="2xl" fontWeight="bold">
           Your Orders
         </Heading>

@@ -415,10 +415,15 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
       {/* Header */}
       <Flex justify="space-between" align="center" gap={3}>
         <Box minW={0}>
-          <Heading as="h2" size="md" color={headingColor}>
+          <Heading
+            as="h2"
+            size="md"
+            color={headingColor}
+            display={{ base: isEditing ? "block" : "none", md: "block" }}
+          >
             {isEditing ? "Edit profile" : "Profile details"}
           </Heading>
-          <Text fontSize="sm" color={mutedColor} mt={0.5}>
+          <Text fontSize={{ base: "xs", md: "sm" }} color={mutedColor} mt={{ base: 0, md: 0.5 }}>
             {isEditing
               ? "Change your details, then save."
               : "Your contact information and links."}
@@ -427,10 +432,10 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
 
         {!isEditing && (
           <Button
-            leftIcon={<FaPen size="12px" />}
+            leftIcon={<FaPen size="11px" />}
             size="sm"
-            h={10}
-            px={4}
+            h={{ base: 8, md: 10 }}
+            px={{ base: 3.5, md: 4 }}
             rounded="full"
             variant="outline"
             colorScheme="brand"

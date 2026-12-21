@@ -495,28 +495,29 @@ const CartSection = observer(() => {
 
   return (
     <Box
-      bg={cSurface}
-      borderRadius="24px"
-      border="1px solid"
+      bg={{ base: "transparent", md: cSurface }}
+      borderRadius={{ base: "0", md: "24px" }}
+      border={{ base: "none", md: "1px solid" }}
       borderColor={cBorder}
-      boxShadow="0 4px 20px -2px rgba(15, 23, 42, 0.04)"
-      p={{ base: 4, sm: 6, lg: 7 }}
+      boxShadow={{ base: "none", md: "0 4px 20px -2px rgba(15, 23, 42, 0.04)" }}
+      p={{ base: 0, sm: 2, md: 6, lg: 7 }}
       position="relative"
     >
       {/* ===================================================================
           1. HEADER SECTION
          =================================================================== */}
       <Flex
+        display={{ base: isEmpty ? "none" : "flex", md: "flex" }}
         justify="space-between"
         align="center"
-        pb={4}
+        pb={{ base: 3, md: 4 }}
         borderBottom="1px solid"
         borderColor={cBorder}
         flexWrap="wrap"
         gap={3}
       >
-        {/* Left: Icon + "My Cart" + Item Count Pill Badge */}
-        <HStack spacing={3} align="center">
+        {/* Left: Icon + "My Cart" + Item Count Pill Badge (hidden on mobile where sticky header shows it) */}
+        <HStack spacing={3} align="center" display={{ base: "none", md: "flex" }}>
           <Flex
             boxSize={{ base: "38px", sm: "44px" }}
             bg={cPrimarySoft}
@@ -558,7 +559,12 @@ const CartSection = observer(() => {
 
         {/* Right: "Clear Cart" Trash Action + Divider + "Continue Shopping" Pill */}
         {!isEmpty && (
-          <HStack spacing={2.5} align="center">
+          <HStack
+            spacing={2.5}
+            align="center"
+            w={{ base: "full", md: "auto" }}
+            justify={{ base: "space-between", md: "flex-end" }}
+          >
             <Button
               size="sm"
               variant="ghost"

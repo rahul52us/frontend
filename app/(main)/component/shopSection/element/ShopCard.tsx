@@ -283,16 +283,16 @@ const ShopCard: React.FC<ShopCardProps> = ({
         borderRadius="2xl"
         border="1px solid"
         borderColor={borderColor}
-        p={2.5}
-        boxShadow="0 2px 10px rgba(0, 0, 0, 0.03)"
+        p={3.5}
+        boxShadow={isDark ? "0 4px 16px rgba(0, 0, 0, 0.2)" : "0 2px 12px rgba(15, 23, 42, 0.05)"}
         cursor="pointer"
         onClick={handleCardClick}
-        _active={{ transform: "scale(0.98)" }}
+        _active={{ transform: "scale(0.985)" }}
         transition="transform 0.15s ease"
         position="relative"
         overflow="hidden"
       >
-        <Flex gap={3} align="center">
+        <Flex gap={3.5} align="center">
           {/* Left: Square Thumbnail with Corner Logo & Status Badge */}
           <Box
             position="relative"
@@ -324,11 +324,11 @@ const ShopCard: React.FC<ShopCardProps> = ({
               top={1.5}
               left={1.5}
               spacing={1}
-              bg="whiteAlpha.950"
+              bg="white"
               px={1.5}
               py={0.5}
               rounded="md"
-              boxShadow="2xs"
+              boxShadow="sm"
             >
               <Box
                 w="5px"
@@ -346,42 +346,24 @@ const ShopCard: React.FC<ShopCardProps> = ({
               </Text>
             </HStack>
 
-            {/* Bottom-Left Mini Store Avatar + Distance */}
-            <HStack
-              position="absolute"
-              bottom={1.5}
-              left={1.5}
-              right={1.5}
-              justify="space-between"
-              align="flex-end"
-            >
-              <Image
-                src={logoUrl}
-                alt={shop?.name}
-                boxSize="26px"
-                rounded="lg"
-                objectFit="cover"
-                loading="lazy"
-                decoding="async"
-                border="1.5px solid white"
-                bg="white"
-                boxShadow="sm"
-              />
-              {distanceKm !== null && (
-                <Badge
-                  bg="blackAlpha.700"
-                  color="white"
-                  fontSize="8px"
-                  fontWeight="700"
-                  px={1.5}
-                  py={0.5}
-                  rounded="md"
-                  backdropFilter="blur(4px)"
-                >
-                  {distanceKm} km
-                </Badge>
-              )}
-            </HStack>
+            {/* Bottom-Right Distance Badge (Clean Thumbnail) */}
+            {distanceKm !== null && (
+              <Badge
+                position="absolute"
+                bottom={1.5}
+                right={1.5}
+                bg="blackAlpha.750"
+                color="white"
+                fontSize="8px"
+                fontWeight="700"
+                px={1.5}
+                py={0.5}
+                rounded="md"
+                backdropFilter="blur(4px)"
+              >
+                {distanceKm} km
+              </Badge>
+            )}
           </Box>
 
           {/* Center: Store Info (App-Style Hierarchy) */}
@@ -455,140 +437,143 @@ const ShopCard: React.FC<ShopCardProps> = ({
               </HStack>
             </HStack>
 
-            {/* Categories + Quick Action Buttons Row */}
-            <Flex
-              w="full"
-              align="center"
-              justify="space-between"
-              pt={1}
-              gap={2}
-            >
-              {/* Category Tags */}
-              <HStack spacing={1} overflow="hidden" flex="1">
-                {(shop?.categories?.length ? shop.categories : ["Local Shop"])
-                  .slice(0, 2)
-                  .map((cat, idx) => (
-                    <Badge
-                      key={idx}
-                      bg={chipBg}
-                      color={chipColor}
-                      fontSize="9px"
-                      fontWeight="600"
-                      px={2}
-                      py={0.5}
-                      borderRadius="md"
-                      textTransform="none"
-                      noOfLines={1}
-                    >
-                      {cat}
-                    </Badge>
-                  ))}
-              </HStack>
-
-              {/* Action Buttons: Admin Mode vs Buyer Mode */}
-              {showAdminActions ? (
-                <HStack spacing={1.5} flexShrink={0}>
-                  {onView && (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      leftIcon={<FiEye size={11} />}
-                      px={2}
-                      h="26px"
-                      borderRadius="lg"
-                      fontSize="10px"
-                      fontWeight="700"
-                      borderColor={borderColor}
-                      _hover={{ bg: chipBg }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onView(shop);
-                      }}
-                    >
-                      View
-                    </Button>
-                  )}
-                  {onEdit && (
-                    <Button
-                      size="xs"
-                      bgGradient="linear(135deg, var(--color-primary, #5B6CFF) 0%, var(--color-secondary, #C44AE8) 100%)"
-                      color="white"
-                      leftIcon={<FiEdit3 size={11} />}
-                      px={2}
-                      h="26px"
-                      borderRadius="lg"
-                      fontSize="10px"
-                      fontWeight="700"
-                      boxShadow="0 4px 10px rgba(91, 108, 255, 0.22)"
-                      _hover={{ opacity: 0.9 }}
-                      _active={{ transform: "scale(0.96)" }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEdit(shop);
-                      }}
-                    >
-                      Review
-                    </Button>
-                  )}
-                </HStack>
-              ) : (
-                /* Native App Quick-Tap Icons (Follow, Call, Map, Enter) */
-                <HStack spacing={1.5} flexShrink={0}>
-                  {shop?._id && (
-                    <Button
-                      size="xs"
-                      h="26px"
-                      px={2}
-                      borderRadius="lg"
-                      fontSize="10px"
-                      fontWeight="700"
-                      variant={isFollowing ? "solid" : "outline"}
-                      colorScheme={isFollowing ? "purple" : "gray"}
-                      leftIcon={isFollowing ? <FiUserCheck size={11} /> : <FiUserPlus size={11} />}
-                      isLoading={followLoading}
-                      onClick={handleToggleFollow}
-                      aria-label={isFollowing ? "Following shop" : "Follow shop"}
-                    >
-                      {isFollowing ? "Following" : "Follow"}
-                      {followerCount > 0 ? ` · ${followerCount}` : ""}
-                    </Button>
-                  )}
-                  <IconButton
-                    aria-label="Directions"
-                    icon={<FiNavigation size={12} />}
-                    size="xs"
-                    w="26px"
-                    h="26px"
-                    minW="26px"
-                    rounded="full"
-                    bg="var(--color-primary-soft)"
-                    color="var(--color-primary)"
-                    onClick={handleOpenDirections}
-                  />
-                  <Flex
-                    w="26px"
-                    h="26px"
-                    rounded="full"
-                    bg="var(--color-primary)"
-                    color="white"
-                    align="center"
-                    justify="center"
-                    transition="all 0.15s ease"
-                    _groupHover={{ transform: "scale(1.05)" }}
+            {/* Categories Row (Max 2 Compact Single-Line Pills) */}
+            <HStack spacing={1.5} w="full" overflow="hidden" pt={0.5}>
+              {(shop?.categories?.length ? shop.categories : ["Local Shop"])
+                .slice(0, 2)
+                .map((cat, idx) => (
+                  <Badge
+                    key={idx}
+                    bg={isDark ? "whiteAlpha.100" : "gray.100"}
+                    color={chipColor}
+                    border="1px solid"
+                    borderColor={isDark ? "whiteAlpha.200" : "gray.200"}
+                    fontSize="10px"
+                    fontWeight="600"
+                    px={2}
+                    py={0.5}
+                    borderRadius="md"
+                    textTransform="none"
+                    noOfLines={1}
                   >
-                    <Icon as={FiChevronRight} boxSize={3.5} />
-                  </Flex>
-                </HStack>
-              )}
-            </Flex>
+                    {cat}
+                  </Badge>
+                ))}
+            </HStack>
           </VStack>
+        </Flex>
+
+        {/* Clean Full-Width Mobile Action Bar */}
+        <Flex
+          w="full"
+          align="center"
+          justify="space-between"
+          gap={2}
+          mt={2.5}
+        >
+          {showAdminActions ? (
+            <HStack spacing={2} w="full" justify="flex-end">
+              {onView && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  leftIcon={<FiEye size={12} />}
+                  px={3}
+                  h="30px"
+                  borderRadius="xl"
+                  fontSize="11px"
+                  fontWeight="700"
+                  borderColor={borderColor}
+                  _hover={{ bg: chipBg }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onView(shop);
+                  }}
+                >
+                  View
+                </Button>
+              )}
+              {onEdit && (
+                <Button
+                  size="xs"
+                  bgGradient="linear(135deg, var(--color-primary, #5B6CFF) 0%, var(--color-secondary, #C44AE8) 100%)"
+                  color="white"
+                  leftIcon={<FiEdit3 size={12} />}
+                  px={3}
+                  h="30px"
+                  borderRadius="xl"
+                  fontSize="11px"
+                  fontWeight="700"
+                  boxShadow="0 4px 10px rgba(91, 108, 255, 0.22)"
+                  _hover={{ opacity: 0.9 }}
+                  _active={{ transform: "scale(0.96)" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(shop);
+                  }}
+                >
+                  Review
+                </Button>
+              )}
+            </HStack>
+          ) : (
+            <>
+              {shop?._id && (
+                <Button
+                  size="xs"
+                  flex={1}
+                  h="32px"
+                  px={3}
+                  borderRadius="xl"
+                  fontSize="11px"
+                  fontWeight="700"
+                  variant={isFollowing ? "solid" : "outline"}
+                  colorScheme={isFollowing ? "purple" : "gray"}
+                  leftIcon={isFollowing ? <FiUserCheck size={12} /> : <FiUserPlus size={12} />}
+                  isLoading={followLoading}
+                  onClick={handleToggleFollow}
+                  aria-label={isFollowing ? "Following shop" : "Follow shop"}
+                >
+                  {isFollowing ? "Following" : "Follow"}
+                  {followerCount > 0 ? ` · ${followerCount}` : ""}
+                </Button>
+              )}
+              <IconButton
+                aria-label="Directions"
+                icon={<FiNavigation size={13} />}
+                size="xs"
+                w="32px"
+                h="32px"
+                minW="32px"
+                rounded="xl"
+                bg="var(--color-primary-soft)"
+                color="var(--color-primary)"
+                onClick={handleOpenDirections}
+              />
+              <Button
+                size="xs"
+                h="32px"
+                px={3}
+                borderRadius="xl"
+                bg="var(--color-primary)"
+                color="white"
+                fontSize="11px"
+                fontWeight="700"
+                rightIcon={<FiChevronRight size={13} />}
+                _hover={{ opacity: 0.92 }}
+                onClick={handleNavigate}
+              >
+                Visit
+              </Button>
+            </>
+          )}
         </Flex>
 
         {/* LoveLocal-Style Inline Bestsellers Product Strip (Mobile) */}
         {!showAdminActions && bestsellers.length > 0 && (
           <Box
-            mt={3}
-            pt={2.5}
+            mt={3.5}
+            pt={3}
             borderTop="1px solid"
             borderColor={borderColor}
             onClick={(e) => e.stopPropagation()}
@@ -655,11 +640,10 @@ const ShopCard: React.FC<ShopCardProps> = ({
                       <Box
                         position="relative"
                         w="full"
-                        h="84px"
-                        bg="white"
+                        h="88px"
+                        bg={thumbBg}
                         borderRadius="lg"
                         overflow="hidden"
-                        p={1.5}
                         mb={1.5}
                       >
                         {imgUrl ? (
@@ -668,7 +652,7 @@ const ShopCard: React.FC<ShopCardProps> = ({
                             alt={prod?.name || "Product"}
                             w="full"
                             h="full"
-                            objectFit="contain"
+                            objectFit="cover"
                             loading="lazy"
                             decoding="async"
                           />

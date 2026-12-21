@@ -102,6 +102,7 @@ const ShopsPage = observer(() => {
   const [showScrollBtn, setShowScrollBtn] = useState(false)
   const [toolbarHidden, setToolbarHidden] = useState(false)
   const [searchFocused, setSearchFocused] = useState(false)
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [cityStateQuery, setCityStateQuery] = useState('')
   const [placeInput, setPlaceInput] = useState('')
@@ -350,6 +351,32 @@ const ShopsPage = observer(() => {
       spacing={vertical ? 6 : 2.5}
       align={vertical ? 'stretch' : 'center'}
     >
+      {vertical && (
+        <Box>
+          <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={subTextColor} mb={2}>
+            City or area
+          </Text>
+          <Input
+            value={placeInput}
+            onChange={(e) => {
+              const val = e.target.value
+              setPlaceInput(val)
+              if (!val.trim()) setCityStateQuery('')
+            }}
+            onBlur={() => setCityStateQuery(placeInput.trim())}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') setCityStateQuery(placeInput.trim())
+            }}
+            placeholder="e.g. Mumbai, Andheri, Delhi..."
+            size="sm"
+            h="42px"
+            borderRadius="xl"
+            bg={inputBg}
+            border="1px solid"
+            borderColor={borderColor}
+          />
+        </Box>
+      )}
       {!hasCityFilter && (
         <Box>
           {vertical && (
@@ -440,42 +467,103 @@ const ShopsPage = observer(() => {
     </Stack>
   )
 
-  const pagePx = { base: 3, md: 5, xl: 8 }
+  const pagePx = { base: 4, md: 5, xl: 8 }
 
   return (
-    <Box bg={pageBg} minH="100vh" position="relative" pb={{ base: 0, md: 10 }}>
-      {/* ---------- mobile: minimal title ---------- */}
-      <Container maxW="100%" px={pagePx} pt={3} display={{ base: 'block', md: 'none' }}>
-        <Flex align="center" justify="space-between" animation={anim(`${fadeSlideUp} 0.4s ease-out both`)}>
-          <Heading fontSize="lg" fontWeight="800" color={textColor} letterSpacing="-0.02em">
-            Explore shops
-          </Heading>
-          <HStack spacing={1} color={subTextColor}>
-            <Icon as={FiMapPin} boxSize={3} color="var(--color-primary)" />
-            <Text fontSize="xs" fontWeight="500">
-              {geoActive ? `Within ${radiusKm} km` : 'All areas'}
-            </Text>
-          </HStack>
-        </Flex>
-      </Container>
-
-      {/* ---------- sticky toolbar: search + filters + categories ---------- */}
-      {/* If your app has a fixed top navbar, change top={0} to its height */}
+    <Box bg={pageBg} minH="100vh" position="relative" pt={{ base: 3, md: 0 }} pb={{ base: 0, md: 10 }}>
+      {/* ---------- sticky / card toolbar: mobile card + desktop sticky bar ---------- */}
       <Box
-        position="sticky"
-        top={0}
+        position={{ base: 'relative', md: 'sticky' }}
+        top={{ md: 0 }}
         zIndex={20}
-        bg={stickyBg}
-        backdropFilter="saturate(180%) blur(12px)"
+        mx={{ base: 4, md: 0 }}
+        bg={{ base: surface, md: stickyBg }}
+        backdropFilter={{ md: 'saturate(180%) blur(12px)' }}
+        borderRadius={{ base: '2xl', md: 'none' }}
+        border={{ base: '1px solid', md: 'none' }}
         borderBottom="1px solid"
         borderColor={borderColor}
-        mt={{ base: 2, md: 0 }}
-        transform={toolbarHidden && !searchFocused && !isOpen ? 'translateY(-110%)' : 'translateY(0)'}
-        transition="transform 0.3s ease"
+        boxShadow={{ base: '0 2px 12px rgba(0, 0, 0, 0.04)', md: 'none' }}
+        transform={{ md: toolbarHidden && !searchFocused && !isOpen ? 'translateY(-110%)' : 'translateY(0)' }}
+        transition={{ md: 'transform 0.3s ease' }}
       >
-        <Container maxW="100%" px={pagePx} py={{ base: 2, md: 3 }}>
-          <Stack spacing={{ base: 2, md: 3 }}>
-            <Flex gap={2} align="center">
+        <Container maxW="100%" px={{ base: 3.5, md: 5, xl: 8 }} py={{ base: 3.5, md: 3 }}>
+          <Stack spacing={{ base: 3, md: 3 }}>
+            {/* Mobile compact header inside the card */}
+            <Flex align="center" justify="space-between" gap={2} display={{ base: 'flex', md: 'none' }}>
+              <Box minW={0}>
+                <Heading fontSize="md" fontWeight="800" color={textColor} letterSpacing="-0.02em" lineHeight="1.2">
+                  Explore shops
+                </Heading>
+                <HStack
+                  as="button"
+                  type="button"
+                  onClick={onOpen}
+                  spacing={1}
+                  mt={0.5}
+                  color={subTextColor}
+                >
+                  <Icon as={FiMapPin} boxSize={3} color="var(--color-primary)" />
+                  <Text fontSize="xs" fontWeight="600">
+                    {geoActive ? `Within ${radiusKm} km` : 'All areas'} • {sortBy === 'distance' ? 'Nearest' : 'Latest'}
+                  </Text>
+                </HStack>
+              </Box>
+
+              <HStack spacing={2} flexShrink={0}>
+                <IconButton
+                  aria-label="Search shops"
+                  icon={mobileSearchOpen ? <CloseIcon boxSize={2.5} /> : <SearchIcon boxSize={3.5} />}
+                  size="sm"
+                  w="34px"
+                  h="34px"
+                  borderRadius="full"
+                  bg={mobileSearchOpen || searchQuery ? 'purple.500' : inputBg}
+                  color={mobileSearchOpen || searchQuery ? 'white' : textColor}
+                  border="1px solid"
+                  borderColor={mobileSearchOpen || searchQuery ? 'purple.500' : borderColor}
+                  onClick={() => {
+                    if (mobileSearchOpen && searchQuery) {
+                      setSearchQuery('')
+                    }
+                    setMobileSearchOpen((v) => !v)
+                  }}
+                />
+                <Box position="relative">
+                  <IconButton
+                    aria-label="Open filters"
+                    icon={<Icon as={FiSliders} boxSize={3.5} />}
+                    onClick={onOpen}
+                    size="sm"
+                    w="34px"
+                    h="34px"
+                    borderRadius="full"
+                    bg={inputBg}
+                    border="1px solid"
+                    borderColor={borderColor}
+                  />
+                  {activeFilterCount > 0 && (
+                    <Box
+                      position="absolute"
+                      top="0px"
+                      right="0px"
+                      w="8px"
+                      h="8px"
+                      borderRadius="full"
+                      bg="purple.500"
+                      border="1.5px solid"
+                      borderColor={surface}
+                    />
+                  )}
+                </Box>
+              </HStack>
+            </Flex>
+
+            <Flex
+              gap={2}
+              align="center"
+              display={{ base: mobileSearchOpen || searchQuery ? 'flex' : 'none', md: 'flex' }}
+            >
               <InputGroup size="md" flex={1} maxW={{ lg: '340px' }}>
                 <InputLeftElement pointerEvents="none" h="42px">
                   <SearchIcon color="gray.400" boxSize={3.5} />
@@ -491,13 +579,13 @@ const ShopsPage = observer(() => {
                   type="search"
                   inputMode="search"
                   enterKeyHint="search"
-                  placeholder="Search shops or categories"
+                  placeholder="Search shops or categories..."
                   h="42px"
                   borderRadius="full"
                   bg={inputBg}
                   border="1px solid"
-                  borderColor="transparent"
-                  fontSize="15px"
+                  borderColor={borderColor}
+                  fontSize={{ base: '14px', md: '15px' }}
                   _placeholder={{ color: 'gray.400' }}
                   _hover={{ borderColor }}
                   _focus={{
@@ -523,7 +611,7 @@ const ShopsPage = observer(() => {
                 )}
               </InputGroup>
 
-              <Box position="relative" flex={1} maxW={{ base: '175px', sm: '230px', lg: '250px' }}>
+              <Box display={{ base: 'none', md: 'block' }} position="relative" flex={1} maxW={{ sm: '230px', lg: '250px' }}>
                 <InputGroup size="md">
                   <InputLeftElement pointerEvents="none" h="42px">
                     <Icon as={FiMapPin} color="var(--color-primary)" boxSize={3.5} />
@@ -552,13 +640,13 @@ const ShopsPage = observer(() => {
                         setShowPredictions(false)
                       }
                     }}
-                    placeholder="City, state or area..."
+                    placeholder="City / area"
                     h="42px"
                     borderRadius="full"
                     bg={inputBg}
                     border="1px solid"
-                    borderColor="transparent"
-                    fontSize="14px"
+                    borderColor={borderColor}
+                    fontSize={{ base: '13px', md: '14px' }}
                     _placeholder={{ color: 'gray.400' }}
                     _hover={{ borderColor }}
                     _focus={{
@@ -632,8 +720,8 @@ const ShopsPage = observer(() => {
                 )}
               </Box>
 
-              {/* filter button: mobile / tablet */}
-              <Box display={{ base: 'block', lg: 'none' }} position="relative" flexShrink={0}>
+              {/* filter button: tablet only (mobile uses header filter button) */}
+              <Box display={{ base: 'none', md: 'block', lg: 'none' }} position="relative" flexShrink={0}>
                 <IconButton
                   aria-label="Open filters"
                   icon={<Icon as={FiSliders} boxSize={4} />}
@@ -675,8 +763,7 @@ const ShopsPage = observer(() => {
 
             {/* category chips */}
             <Box
-              mx={{ base: -3, md: 0 }}
-              px={{ base: 3, md: 0 }}
+              w="full"
               overflowX="auto"
               css={{
                 '&::-webkit-scrollbar': { display: 'none' },
@@ -686,8 +773,8 @@ const ShopsPage = observer(() => {
                 WebkitOverflowScrolling: 'touch',
               }}
             >
-              <HStack spacing={2} w="max-content" pr={3}>
-                {categories.map((category, i) => {
+              <HStack spacing={2} w="max-content" pr={1}>
+                {categories.map((category) => {
                   const isActive =
                     activeCategory === category.label || (category.label === 'All Shops' && !activeCategory)
                   return (
@@ -695,27 +782,24 @@ const ShopsPage = observer(() => {
                       key={category.label}
                       id={`cat-${category.label}`}
                       onClick={() => setActiveCategory(category.label === 'All Shops' ? null : category.label)}
-                      h="34px"
-                      px={3.5}
+                      h={{ base: '31px', md: '34px' }}
+                      px={{ base: 3, md: 3.5 }}
                       borderRadius="full"
-                      fontSize="13px"
+                      fontSize={{ base: '12px', md: '13px' }}
                       fontWeight="700"
                       whiteSpace="nowrap"
                       leftIcon={<Icon as={category.icon} boxSize={3.5} />}
-                      bg={isActive ? undefined : surface}
+                      bg={isActive ? undefined : inputBg}
                       bgGradient={isActive ? 'linear(to-r, brand.400, brand.500)' : undefined}
                       color={isActive ? 'white' : textColor}
                       border="1px solid"
                       borderColor={isActive ? 'transparent' : borderColor}
-                      boxShadow={isActive ? '0 6px 14px rgba(124, 58, 237, 0.28)' : 'none'}
-                      transition="all 0.2s"
+                      boxShadow={isActive ? '0 4px 10px rgba(124, 58, 237, 0.25)' : 'none'}
                       _hover={{
-                        transform: 'translateY(-1px)',
                         borderColor: isActive ? 'transparent' : 'brand.300',
                       }}
-                      _active={{ transform: 'scale(0.96)' }}
+                      _active={{ transform: 'scale(0.97)' }}
                       sx={{ scrollSnapAlign: 'start' }}
-                      animation={anim(`${fadeSlideUp} 0.4s ease-out ${0.04 * i}s both`)}
                     >
                       {category.label}
                     </Button>
@@ -728,10 +812,20 @@ const ShopsPage = observer(() => {
       </Box>
 
       {/* ---------- content ---------- */}
-      <Container maxW="100%" px={pagePx} pt={{ base: 3, md: 5 }}>
-        {/* active filter tags */}
+      <Container maxW="100%" px={pagePx} pt={{ base: 4, md: 5 }}>
+        {/* active filter tags (hide redundant geo tag on mobile since it's in the top pill) */}
         {activeTags.length > 0 && (
-          <HStack spacing={2} flexWrap="wrap" rowGap={2} mb={3}>
+          <HStack
+            spacing={2}
+            flexWrap="wrap"
+            rowGap={2}
+            mb={3}
+            display={
+              activeTags.length === 1 && activeTags[0].key === 'geo'
+                ? { base: 'none', md: 'flex' }
+                : 'flex'
+            }
+          >
             {activeTags.map((tag) => (
               <Tag
                 key={tag.key}
@@ -739,7 +833,7 @@ const ShopsPage = observer(() => {
                 borderRadius="full"
                 colorScheme="brand"
                 variant="subtle"
-                animation={anim(`${fadeSlideUp} 0.25s ease-out both`)}
+                display={tag.key === 'geo' ? { base: 'none', md: 'inline-flex' } : 'inline-flex'}
               >
                 <TagLabel fontWeight="600">{tag.label}</TagLabel>
                 <TagCloseButton onClick={tag.onRemove} />
@@ -751,17 +845,21 @@ const ShopsPage = observer(() => {
           </HStack>
         )}
 
-        {/* section heading */}
-        <Flex justify="space-between" align="baseline" mb={3}>
+        {/* section heading (hidden on mobile default view to avoid repeating Explore Shops) */}
+        <Flex
+          justify="space-between"
+          align="baseline"
+          mb={3}
+          display={{ base: activeCategory ? 'flex' : 'none', md: 'flex' }}
+        >
           <Heading
             key={activeCategory ?? 'All Shops'}
             fontSize={{ base: 'md', md: 'xl' }}
             fontWeight="800"
             color={textColor}
             letterSpacing="-0.01em"
-            animation={anim(`${fadeSlideUp} 0.3s ease-out both`)}
           >
-            {activeCategory ?? 'All Shops'}
+            {activeCategory ?? (geoActive ? 'Stores Near You' : 'Verified Stores')}
           </Heading>
           <Text fontSize="xs" color={subTextColor} fontWeight="500">
             {sortBy === 'distance' ? 'Nearest first' : 'Latest first'}

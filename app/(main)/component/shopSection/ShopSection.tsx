@@ -229,7 +229,7 @@ const ShopSection = observer(
         {!loading && shops.length > 0 && (
           <SimpleGrid
             columns={{ base: 1, sm: 2, md: 3, lg: 4, xl: 5 }}
-            spacing={{ base: 2.5, md: 4 }}
+            spacing={{ base: 3.5, md: 4 }}
           >
             {shops.map((shopItem: any, index: number) => (
               <Box key={shopItem._id || index} h="full">
@@ -245,7 +245,7 @@ const ShopSection = observer(
         {loading && (
           <SimpleGrid
             columns={{ base: 1, sm: 2, md: 3, lg: 4, xl: 5 }}
-            spacing={{ base: 2.5, md: 4 }}
+            spacing={{ base: 3.5, md: 4 }}
           >
             {SKELETON_ITEMS.map((index) => (
               <Box key={index} borderRadius="2xl" overflow="hidden">

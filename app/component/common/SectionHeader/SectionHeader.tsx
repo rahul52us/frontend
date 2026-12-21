@@ -54,8 +54,8 @@ const SectionHeader: React.FC<SectionHeaderProps> = memo(
     return (
       <Flex
         justify="space-between"
-        align="flex-end"
-        mb={{ base: 3, md: 3.5 }}
+        align={{ base: "center", md: "flex-end" }}
+        mb={{ base: 1.5, md: 3.5 }}
         gap={4}
       >
         <Box minW={0}>
@@ -98,8 +98,8 @@ const SectionHeader: React.FC<SectionHeaderProps> = memo(
             {onViewAll && (
               <Button
                 size="xs"
-                h={{ base: "30px", md: "34px" }}
-                px={3.5}
+                h={{ base: "28px", md: "34px" }}
+                px={{ base: 1.5, md: 3.5 }}
                 rounded="full"
                 variant="ghost"
                 color="var(--color-primary-text)"
