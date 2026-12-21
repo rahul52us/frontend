@@ -90,9 +90,10 @@ const ProductBanner = observer(() => {
 
       if (usePersonalizedDeals) {
         const isLoggedIn = Boolean(authToken);
-        const followedDeals = isLoggedIn
-          ? await shopStore.getFollowedShopDeals(18, true)
-          : [];
+        const [followedDeals, recommended] = await Promise.all([
+          isLoggedIn ? shopStore.getFollowedShopDeals(18, true) : Promise.resolve([]),
+          shopStore.getRecommendedProducts(18, "deals"),
+        ]);
         if (currentFetchId !== fetchIdRef.current) return;
 
         const merged: any[] = [];
@@ -107,8 +108,6 @@ const ProductBanner = observer(() => {
 
         // If followed-shop deals are fewer than 10, fill remaining slots (up to 18) with recommended deals
         if (merged.length < 10) {
-          const recommended = await shopStore.getRecommendedProducts(18, "deals");
-          if (currentFetchId !== fetchIdRef.current) return;
           for (const item of Array.isArray(recommended) ? recommended : []) {
             if (merged.length >= 18) break;
             const id = String(item?._id || "");

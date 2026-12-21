@@ -46,10 +46,17 @@ interface Product {
 
 // ─── Helper: Map API product to UI Product interface ────────────────────
 const mapApiProductToProduct = (apiProduct: any, index: number): Product => {
-  const rawPrice = parseFloat(apiProduct.price ?? apiProduct.sellingPrice) || 0;
-  const rawOriginal =
-    parseFloat(apiProduct.originalPrice ?? apiProduct.mrp) ||
-    Math.round(rawPrice * 1.25);
+  const basePrice = parseFloat(apiProduct.price ?? apiProduct.sellingPrice) || 0;
+  const discPrice = parseFloat(apiProduct.discountPrice) || 0;
+  const hasValidDiscountPrice =
+    discPrice > 0 && basePrice > 0 && discPrice < basePrice;
+  const effectivePrice = hasValidDiscountPrice ? discPrice : basePrice;
+  const explicitOriginal = parseFloat(apiProduct.originalPrice ?? apiProduct.mrp) || 0;
+  const effectiveOriginal = hasValidDiscountPrice
+    ? basePrice
+    : explicitOriginal > effectivePrice
+      ? explicitOriginal
+      : effectivePrice;
 
   const imageUrl =
     typeof apiProduct.image === 'string'
@@ -84,10 +91,10 @@ const mapApiProductToProduct = (apiProduct: any, index: number): Product => {
     _id: apiProduct._id,
     raw: apiProduct,
     name: apiProduct.name || apiProduct.title || 'Featured Product',
-    price: rawPrice,
-    originalPrice: rawOriginal > rawPrice ? rawOriginal : Math.round(rawPrice * 1.2),
-    rating: Number(apiProduct.rating) || 4.6,
-    reviews: Number(apiProduct.reviews ?? apiProduct.numReviews) || 48 + (index * 17) % 150,
+    price: effectivePrice,
+    originalPrice: effectiveOriginal,
+    rating: Number(apiProduct.ratings?.average ?? apiProduct.rating ?? 0),
+    reviews: Number(apiProduct.ratings?.count ?? apiProduct.reviews ?? apiProduct.numReviews ?? 0),
     image: imageUrl,
     category: categoryName,
     badge:
@@ -350,11 +357,13 @@ const ProductCardItem = memo(
           >
             <Icon as={FaStar} color="amber.400" boxSize={2.5} />
             <Text fontSize="10px" fontWeight="700" color="gray.800">
-              {product.rating.toFixed(1)}
+              {product.rating > 0 ? product.rating.toFixed(1) : 'New'}
             </Text>
-            <Text fontSize="9px" color="gray.500" fontWeight="500">
-              ({product.reviews})
-            </Text>
+            {product.reviews > 0 && (
+              <Text fontSize="9px" color="gray.500" fontWeight="500">
+                ({product.reviews})
+              </Text>
+            )}
           </HStack>
         </Box>
 

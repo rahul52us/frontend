@@ -66,6 +66,58 @@ interface ProductFormProps {
   isEdit: boolean;
 }
 
+const VariantOptionsInput = ({
+  options,
+  onChangeOptions,
+  onBlur,
+  inputProps,
+}: {
+  options: string[];
+  onChangeOptions: (next: string[]) => void;
+  onBlur: () => void;
+  inputProps: any;
+}) => {
+  const [text, setText] = useState(() =>
+    Array.isArray(options) ? options.filter(Boolean).join(", ") : ""
+  );
+
+  useEffect(() => {
+    const parsed = text
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const incoming = Array.isArray(options) ? options.filter(Boolean) : [];
+    if (parsed.join("|") !== incoming.join("|")) {
+      setText(incoming.join(", "));
+    }
+  }, [options]);
+
+  return (
+    <Input
+      value={text}
+      placeholder="e.g. S, M, L or 256, 512"
+      {...inputProps}
+      onChange={(event) => {
+        const raw = event.target.value;
+        setText(raw);
+        const nextOptions = raw
+          .split(",")
+          .map((option) => option.trim())
+          .filter(Boolean);
+        onChangeOptions(nextOptions);
+      }}
+      onBlur={() => {
+        const normalized = text
+          .split(",")
+          .map((option) => option.trim())
+          .filter(Boolean);
+        setText(normalized.join(", "));
+        onBlur();
+      }}
+    />
+  );
+};
+
 type SectionId =
   | "basic"
   | "pricing"
@@ -1335,22 +1387,13 @@ const ProductForm: React.FC<ProductFormProps> = ({
                                         )}
                                       >
                                         <FormLabel>Options (comma separated)</FormLabel>
-                                        <Input
-                                          value={
-                                            Array.isArray(formik.values.variants[index]?.options)
-                                              ? formik.values.variants[index].options.filter(Boolean).join(", ")
-                                              : ""
+                                        <VariantOptionsInput
+                                          options={formik.values.variants[index]?.options || []}
+                                          onChangeOptions={(nextOptions) =>
+                                            formik.setFieldValue(`variants.${index}.options`, nextOptions)
                                           }
-                                          placeholder="e.g. S, M, L"
-                                          {...sharedInputStyles}
-                                          onChange={(event) => {
-                                            const nextOptions = event.target.value
-                                              .split(",")
-                                              .map((option) => option.trim())
-                                              .filter(Boolean);
-                                            formik.setFieldValue(`variants.${index}.options`, nextOptions);
-                                          }}
                                           onBlur={() => formik.setFieldTouched(`variants.${index}.options`, true)}
+                                          inputProps={sharedInputStyles}
                                         />
                                         <FormErrorMessage>
                                           {getErrorText((formik.errors as any).variants?.[index]?.options)}
