@@ -8,12 +8,23 @@ import {
   Flex,
   HStack,
   Icon,
+  IconButton,
   Image,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  ModalOverlay,
   Text,
+  Textarea,
+  useToast,
   VStack,
 } from "@chakra-ui/react";
+import axios from "axios";
 import { observer } from "mobx-react-lite";
-import { FaRupeeSign } from "react-icons/fa";
+import { FaRupeeSign, FaStar } from "react-icons/fa";
 import { FiChevronDown, FiChevronUp, FiClock, FiPackage } from "react-icons/fi";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderDetailsPanel from "./OrderDetailsPanel";
@@ -32,6 +43,7 @@ import {
 import { BuyerCancelOrderBox } from "../../../../component/common/BuyerCancelOrderBox";
 
 interface OrderItem {
+  product?: any;
   item_id?: string;
   fulfillment_id?: string;
   productImage?: string;
@@ -40,6 +52,8 @@ interface OrderItem {
   unitPrice: number;
   variant?: any;
   isFreebie?: boolean;
+  rating?: number;
+  review?: string;
 }
 
 interface OrderCardProps {
@@ -47,9 +61,74 @@ interface OrderCardProps {
   onOrderUpdated?: (updatedOrder: any) => void;
 }
 
+const RATING_LABELS: Record<number, { label: string; color: string }> = {
+  1: { label: "Poor", color: "red.500" },
+  2: { label: "Fair", color: "orange.500" },
+  3: { label: "Good", color: "yellow.600" },
+  4: { label: "Very Good", color: "teal.500" },
+  5: { label: "Excellent!", color: "green.500" },
+};
+
+const QUICK_REVIEW_TAGS = [
+  "Great quality",
+  "Value for money",
+  "Fast delivery",
+  "Good packaging",
+  "Matches description",
+];
+
 const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
+  const toast = useToast();
   const [isExpanded, setIsExpanded] = useState(false);
   const toggleExpanded = useCallback(() => setIsExpanded((prev) => !prev), []);
+  const [ratingItem, setRatingItem] = useState<OrderItem | null>(null);
+  const [selectedRating, setSelectedRating] = useState<number>(5);
+  const [reviewText, setReviewText] = useState<string>("");
+  const [submittingRating, setSubmittingRating] = useState<boolean>(false);
+
+  const openRatingModal = useCallback((item: OrderItem) => {
+    setRatingItem(item);
+    setSelectedRating(Number(item.rating || 5));
+    setReviewText(String(item.review || ""));
+  }, []);
+
+  const handleSubmitRating = useCallback(async () => {
+    if (!ratingItem || submittingRating) return;
+    const productId = String(ratingItem.product?._id || ratingItem.product || "");
+    if (!productId || !order?._id) return;
+    setSubmittingRating(true);
+    try {
+      const res = await axios.post("/order/rate-item", {
+        orderId: order._id,
+        productId,
+        rating: selectedRating,
+        review: reviewText,
+      });
+      toast({
+        title: res.data?.message || "Thank you for your rating!",
+        status: "success",
+        duration: 2500,
+        isClosable: true,
+      });
+      const updatedItems = (order?.items || []).map((it: any) =>
+        String(it.product?._id || it.product) === productId
+          ? { ...it, rating: selectedRating, review: reviewText, ratedAt: new Date().toISOString() }
+          : it
+      );
+      onOrderUpdated?.({ ...order, items: updatedItems });
+      setRatingItem(null);
+    } catch (err: any) {
+      toast({
+        title: "Could not submit rating",
+        description: err?.response?.data?.message || "Please try again.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setSubmittingRating(false);
+    }
+  }, [order, onOrderUpdated, ratingItem, reviewText, selectedRating, submittingRating, toast]);
 
   const canCancel = BUYER_CANCELLABLE_STATUSES.includes(
     String(order?.orderStatus || "").toLowerCase() as any
@@ -304,6 +383,27 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                       size="xs"
                     />
                   )}
+                  {(normalizedOrderStatus === "delivered" ||
+                    String(fulfillment?.status || "").toLowerCase() === "delivered") &&
+                    !isItemCancelled &&
+                    !item.isFreebie && (
+                      <HStack spacing={1.5}>
+                        {Number(item.rating || 0) >= 1 && (
+                          <Badge colorScheme="yellow" borderRadius="full" px={2} py={0.5} fontSize="2xs">
+                            ★ {item.rating}
+                          </Badge>
+                        )}
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          colorScheme="purple"
+                          leftIcon={<Icon as={FaStar} color="orange.400" />}
+                          onClick={() => openRatingModal(item)}
+                        >
+                          {Number(item.rating || 0) >= 1 ? "Edit Review" : "Rate Product"}
+                        </Button>
+                      </HStack>
+                    )}
                 </VStack>
               </Flex>
             );
@@ -376,6 +476,129 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
           </HStack>
         </Flex>
       </Box>
+
+      {/* Rate & Review Modal */}
+      <Modal isOpen={Boolean(ratingItem)} onClose={() => setRatingItem(null)} isCentered size="md">
+        <ModalOverlay backdropFilter="blur(4px)" />
+        <ModalContent borderRadius="2xl" overflow="hidden">
+          <ModalHeader fontSize="md" fontWeight="800" pb={2}>
+            Share Your Review
+          </ModalHeader>
+          <ModalCloseButton />
+          <ModalBody pb={4}>
+            <VStack align="stretch" spacing={4}>
+              {ratingItem && (
+                <HStack
+                  spacing={3}
+                  p={2.5}
+                  borderRadius="xl"
+                  bg="var(--color-surface-soft)"
+                  borderWidth="1px"
+                  borderColor="var(--color-border)"
+                >
+                  <Image
+                    src={ratingItem.productImage || "/placeholder.png"}
+                    alt={ratingItem.productName || "Product"}
+                    boxSize="44px"
+                    borderRadius="lg"
+                    objectFit="contain"
+                    bg="white"
+                  />
+                  <Box minW={0} flex={1}>
+                    <Text fontSize="sm" fontWeight="700" noOfLines={1}>
+                      {ratingItem.productName || "Product"}
+                    </Text>
+                    <Text fontSize="xs" color="var(--color-text-secondary)">
+                      Verified Delivered Purchase
+                    </Text>
+                  </Box>
+                </HStack>
+              )}
+
+              <Box textAlign="center" py={1}>
+                <HStack spacing={2} justify="center" mb={1.5}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <IconButton
+                      key={star}
+                      aria-label={`Rate ${star} stars`}
+                      icon={<FaStar size={26} />}
+                      variant="ghost"
+                      color={star <= selectedRating ? "orange.400" : "gray.300"}
+                      _hover={{ transform: "scale(1.18)" }}
+                      transition="transform 0.15s ease"
+                      onClick={() => setSelectedRating(star)}
+                    />
+                  ))}
+                </HStack>
+                <Text
+                  fontSize="xs"
+                  fontWeight="800"
+                  color={RATING_LABELS[selectedRating]?.color || "orange.500"}
+                >
+                  {RATING_LABELS[selectedRating]?.label || "Select a rating"} ({selectedRating}/5)
+                </Text>
+              </Box>
+
+              <Box>
+                <Text fontSize="xs" fontWeight="700" color="var(--color-text-secondary)" mb={1.5}>
+                  Quick tags (tap to add)
+                </Text>
+                <Flex gap={1.5} flexWrap="wrap">
+                  {QUICK_REVIEW_TAGS.map((tag) => {
+                    const active = reviewText.toLowerCase().includes(tag.toLowerCase());
+                    return (
+                      <Button
+                        key={tag}
+                        size="xs"
+                        borderRadius="full"
+                        variant={active ? "solid" : "outline"}
+                        colorScheme={active ? "purple" : "gray"}
+                        onClick={() => {
+                          if (active) return;
+                          setReviewText((prev) =>
+                            prev.trim() ? `${prev.trim()} • ${tag}` : tag
+                          );
+                        }}
+                      >
+                        + {tag}
+                      </Button>
+                    );
+                  })}
+                </Flex>
+              </Box>
+
+              <Box>
+                <Text fontSize="xs" fontWeight="700" color="var(--color-text-secondary)" mb={1.5}>
+                  Your detailed review (optional)
+                </Text>
+                <Textarea
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  placeholder="How was the product quality, fit, or delivery?"
+                  rows={3}
+                  maxLength={1000}
+                  borderRadius="xl"
+                />
+              </Box>
+            </VStack>
+          </ModalBody>
+          <ModalFooter gap={2}>
+            <Button variant="ghost" size="sm" onClick={() => setRatingItem(null)}>
+              Cancel
+            </Button>
+            <Button
+              colorScheme="purple"
+              size="sm"
+              px={5}
+              borderRadius="xl"
+              isLoading={submittingRating}
+              onClick={handleSubmitRating}
+            >
+              Submit Review
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </Box>
   );
 };

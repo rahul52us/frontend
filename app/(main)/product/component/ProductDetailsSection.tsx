@@ -156,7 +156,10 @@ const ProductDetailsSection = memo(
 
           {/* Rating & Stock Status Row */}
           <Flex align="center" justify="space-between" wrap="wrap" gap={2} mb={3}>
-            <ProductRating rating={rating} reviews={totalReviewsCount} />
+            <ProductRating
+              rating={Number((product as any)?.ratings?.average ?? rating ?? 0)}
+              reviews={Number((product as any)?.ratings?.count ?? totalReviewsCount ?? 0)}
+            />
 
             <HStack spacing={1.5}>
               {inStock ? (

@@ -203,7 +203,8 @@ const ShopCard: React.FC<ShopCardProps> = ({
     shop.shopStatus.toLowerCase() === "active" ||
     shop?.isActive;
 
-  const rating = shop?.rating ? Number(shop.rating).toFixed(1) : "4.8";
+  const rawShopRating = Number(shop?.ratings?.averageRating ?? shop?.rating ?? 0);
+  const rating = rawShopRating > 0 ? rawShopRating.toFixed(1) : "New";
   const locationLabel =
     [shop?.location?.address, shop?.location?.city]
       .filter(Boolean)

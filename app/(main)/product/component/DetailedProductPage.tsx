@@ -38,6 +38,7 @@ import { useCartToast } from "../../../hooks/useCartToast";
 import stores from "../../../store/stores";
 import ProductCard from "../../products/components/ProductCard/ProductCard";
 import ProductAboutSection from "./ProductAboutSection";
+import ProductReviewsSection from "./ProductReviewsSection";
 import ProductBuyBox from "./ProductBuyBox";
 import ProductDetailsSection from "./ProductDetailsSection";
 
@@ -512,6 +513,19 @@ const DetailedProductPage = memo(
           boxShadow="2xs"
         >
           <ProductAboutSection product={product} />
+        </Box>
+
+        {/* 3.5 Verified Customer Reviews Section */}
+        <Box
+          mt={{ base: 4, md: 6 }}
+          bg={cardBg}
+          borderRadius="2xl"
+          border="1px solid"
+          borderColor={borderColor}
+          p={{ base: 3.5, sm: 5, md: 6 }}
+          boxShadow="2xs"
+        >
+          <ProductReviewsSection product={product} />
         </Box>
 
         {/* 4. Related Products Section */}
