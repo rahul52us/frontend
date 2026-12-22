@@ -17,6 +17,7 @@ import {
   HStack,
   Icon,
   Image,
+  Input,
   Link as ChakraLink,
   Radio,
   RadioGroup,
@@ -27,6 +28,7 @@ import {
   useToast,
   VStack,
 } from "@chakra-ui/react";
+import axios from "axios";
 import { observer } from "mobx-react-lite";
 
 const INR_FORMATTER = new Intl.NumberFormat("en-IN", {
@@ -38,7 +40,7 @@ const formatINR = (amount: number | string) => {
 };
 import NextLink from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { themeConfig } from "../../theme/themeConfig";
 import {
   FaCreditCard,
@@ -53,13 +55,16 @@ import {
 import {
   FiAlertCircle,
   FiArrowLeft,
+  FiCheckCircle,
   FiHeadphones,
   FiPackage,
   FiRefreshCw,
   FiRotateCcw,
   FiShield,
   FiShoppingBag,
+  FiTag,
   FiTruck,
+  FiX,
 } from "react-icons/fi";
 import { IoReceiptOutline } from "react-icons/io5";
 
@@ -228,8 +233,18 @@ const CheckoutClient = memo(
       };
     }, [isBuyNow, buyNowId, shopStore]);
 
+    const [couponInput, setCouponInput] = useState("");
+    const [appliedCoupon, setAppliedCoupon] = useState<{
+      code: string;
+      discountAmount: number;
+      message: string;
+    } | null>(null);
+    const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
+    const [couponLoading, setCouponLoading] = useState(false);
+    const appliedCouponCodeRef = useRef<string>("");
+
     // Initialize Order
-    const initOrder = useCallback(async () => {
+    const initOrder = useCallback(async (couponOverride?: string) => {
       if (!auth.token) return;
 
       setIsInitializing(true);
@@ -273,18 +288,53 @@ const CheckoutClient = memo(
             addresses.find((a: any) => (a._id || a.id) === selectedAddress) ||
             addresses[0];
 
+          const effectiveCoupon =
+            couponOverride !== undefined
+              ? couponOverride
+              : appliedCouponCodeRef.current;
+
           const payload: any = {
             items: itemsPayload,
           };
           if (address) {
             payload.shippingAddress = address;
           }
+          if (effectiveCoupon) {
+            payload.couponCode = effectiveCoupon;
+          }
 
           const res = await orderStore.initializeOrder(payload);
           if (res?.success) {
             setInitializedOrder(res.data);
+            if (effectiveCoupon) {
+              const totalAppliedDiscount = (res.data?.orders || []).reduce(
+                (sum: number, o: any) => sum + Number(o?.couponDiscount || 0),
+                0
+              );
+              if (totalAppliedDiscount <= 0) {
+                appliedCouponCodeRef.current = "";
+                setAppliedCoupon(null);
+              }
+            }
             if (res.data?.shippingAddress?._id) {
               setSelectedAddress((prev: string) => prev || res.data.shippingAddress._id);
+            }
+            const companyIds = Array.from(
+              new Set(
+                (res.data?.orders || [])
+                  .map((o: any) => String(o?.company?._id || o?.company || ""))
+                  .filter(Boolean)
+              )
+            );
+            if (companyIds.length > 0) {
+              axios
+                .get(`/coupon/available?companyIds=${companyIds.join(",")}`)
+                .then((cRes) => {
+                  setAvailableCoupons(
+                    Array.isArray(cRes.data?.data) ? cRes.data.data : []
+                  );
+                })
+                .catch(() => {});
             }
           } else {
             setInitError(res?.message || "Failed to initialize order details.");
@@ -309,6 +359,70 @@ const CheckoutClient = memo(
       selectedAddress,
       shopStore,
     ]);
+
+    const handleApplyCoupon = useCallback(
+      async (codeToApply?: string) => {
+        const code = String(codeToApply ?? couponInput).trim().toUpperCase();
+        if (!code || couponLoading) return;
+
+        const itemsPayload = isBuyNow && buyNowProduct
+          ? [{ product: buyNowProduct._id || buyNowProduct.id, quantity: 1 }]
+          : cartStore.cartItems.map((item) => ({
+              product: item.product?._id || item.product?.id,
+              quantity: item.quantity || 1,
+            }));
+
+        if (itemsPayload.length === 0) return;
+
+        setCouponLoading(true);
+        try {
+          const res = await axios.post("/coupon/validate", {
+            code,
+            items: itemsPayload,
+          });
+          const data = res.data?.data;
+          if (data) {
+            appliedCouponCodeRef.current = data.code;
+            setCouponInput(data.code);
+            setAppliedCoupon({
+              code: data.code,
+              discountAmount: Number(data.discountAmount || 0),
+              message: data.message || `Coupon ${data.code} applied!`,
+            });
+            toast({
+              title: data.message || `Coupon ${data.code} applied`,
+              status: "success",
+              duration: 2500,
+              isClosable: true,
+            });
+            await initOrder(data.code);
+          }
+        } catch (err: any) {
+          toast({
+            title: "Coupon not applicable",
+            description: err?.response?.data?.message || "Invalid or expired coupon",
+            status: "warning",
+            duration: 3000,
+            isClosable: true,
+          });
+        } finally {
+          setCouponLoading(false);
+        }
+      },
+      [buyNowProduct, cartStore.cartItems, couponInput, couponLoading, initOrder, isBuyNow, toast]
+    );
+
+    const handleRemoveCoupon = useCallback(async () => {
+      appliedCouponCodeRef.current = "";
+      setAppliedCoupon(null);
+      setCouponInput("");
+      await initOrder("");
+      toast({
+        title: "Coupon removed",
+        status: "info",
+        duration: 1800,
+      });
+    }, [initOrder, toast]);
 
     useEffect(() => {
       if (auth.token) {
@@ -891,21 +1005,35 @@ const CheckoutClient = memo(
           ? 0
           : 40;
 
+      // Coupon Discount
+      const ordersList = Array.isArray(initializedOrder?.orders)
+        ? initializedOrder.orders
+        : [];
+      const serverCouponDiscount = ordersList.reduce(
+        (sum: number, o: any) => sum + Number(o?.couponDiscount || 0),
+        0
+      );
+      const couponDiscount =
+        serverCouponDiscount > 0
+          ? serverCouponDiscount
+          : appliedCoupon?.discountAmount || 0;
+
       // Total
       const quoteTotal = parseFloat(quote?.price?.value || "0");
       const total =
         quoteTotal && quoteTotal > 0
           ? quoteTotal
-          : subtotal + deliveryFee;
+          : Math.max(0, subtotal + deliveryFee - couponDiscount);
 
       return {
         subtotal,
         tax,
         deliveryFee,
         isFreeDelivery: deliveryFee === 0,
+        couponDiscount,
         total,
       };
-    }, [initializedOrder, displayItems]);
+    }, [initializedOrder, displayItems, appliedCoupon?.discountAmount]);
 
     const currentAddress = useMemo(() => {
       return (
@@ -1136,7 +1264,7 @@ const CheckoutClient = memo(
                   borderColor="#D97706"
                   color="#D97706"
                   leftIcon={<Icon as={FiRefreshCw} />}
-                  onClick={initOrder}
+                  onClick={() => void initOrder()}
                   isLoading={isInitializing}
                 >
                   Retry Sync
@@ -1602,6 +1730,124 @@ const CheckoutClient = memo(
                   </Heading>
                 </HStack>
 
+                {/* Apply Coupon / Promo Code Box */}
+                <Box
+                  mb={4}
+                  p={3.5}
+                  borderRadius="14px"
+                  bg={cSurfaceElevated}
+                  border="1px solid"
+                  borderColor={cBorder}
+                >
+                  <HStack spacing={2} mb={2.5}>
+                    <Icon as={FiTag} color={cPrimary} boxSize={4} />
+                    <Text fontSize="13px" fontWeight="800" color={cText}>
+                      Promo / Coupon Code
+                    </Text>
+                  </HStack>
+
+                  {appliedCoupon ? (
+                    <Flex
+                      align="center"
+                      justify="space-between"
+                      bg="green.50"
+                      _dark={{ bg: "rgba(34, 197, 94, 0.14)", borderColor: "green.700" }}
+                      border="1px solid"
+                      borderColor="green.200"
+                      borderRadius="xl"
+                      px={3}
+                      py={2}
+                      gap={2}
+                    >
+                      <HStack spacing={2} minW={0}>
+                        <Icon as={FiCheckCircle} color="green.500" boxSize={4} flexShrink={0} />
+                        <Box minW={0}>
+                          <Text fontSize="xs" fontWeight="800" color="green.700" _dark={{ color: "green.300" }} noOfLines={1}>
+                            {appliedCoupon.code} Applied
+                          </Text>
+                          <Text fontSize="11px" color="green.600" _dark={{ color: "green.200" }} noOfLines={1}>
+                            Saving ₹{formatINR(pricing.couponDiscount || appliedCoupon.discountAmount)}
+                          </Text>
+                        </Box>
+                      </HStack>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        colorScheme="red"
+                        onClick={() => void handleRemoveCoupon()}
+                        leftIcon={<Icon as={FiX} boxSize={3} />}
+                      >
+                        Remove
+                      </Button>
+                    </Flex>
+                  ) : (
+                    <>
+                      <HStack spacing={2}>
+                        <Input
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          placeholder="Enter code (e.g. SAVE50)"
+                          size="sm"
+                          h="38px"
+                          borderRadius="xl"
+                          bg={cSurface}
+                          borderColor={cBorder}
+                          fontSize="xs"
+                          fontWeight="700"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void handleApplyCoupon();
+                            }
+                          }}
+                        />
+                        <Button
+                          size="sm"
+                          h="38px"
+                          px={4}
+                          colorScheme="purple"
+                          borderRadius="xl"
+                          fontWeight="700"
+                          isLoading={couponLoading}
+                          isDisabled={!couponInput.trim()}
+                          onClick={() => void handleApplyCoupon()}
+                          flexShrink={0}
+                        >
+                          Apply
+                        </Button>
+                      </HStack>
+
+                      {availableCoupons.length > 0 && (
+                        <Box mt={2.5}>
+                          <Text fontSize="11px" color={cTextMuted} fontWeight="600" mb={1.5}>
+                            Available shop coupons:
+                          </Text>
+                          <HStack spacing={1.5} flexWrap="wrap" rowGap={1.5}>
+                            {availableCoupons.slice(0, 4).map((c: any) => (
+                              <Button
+                                key={c._id || c.code}
+                                size="xs"
+                                variant="outline"
+                                colorScheme="purple"
+                                borderStyle="dashed"
+                                borderRadius="lg"
+                                fontSize="11px"
+                                fontWeight="800"
+                                onClick={() => void handleApplyCoupon(c.code)}
+                              >
+                                {c.code} •{" "}
+                                {c.discountType === "percentage"
+                                  ? `${c.discountValue}% OFF`
+                                  : `₹${c.discountValue} OFF`}
+                              </Button>
+                            ))}
+                          </HStack>
+                        </Box>
+                      )}
+                    </>
+                  )}
+                </Box>
+
                 {/* Price Breakdown */}
                 <VStack spacing={3} align="stretch" mb={4}>
                   <Flex justify="space-between" align="center">
@@ -1612,6 +1858,17 @@ const CheckoutClient = memo(
                       ₹{formatINR(pricing.subtotal)}
                     </Text>
                   </Flex>
+
+                  {pricing.couponDiscount > 0 && (
+                    <Flex justify="space-between" align="center">
+                      <Text fontSize="14px" color="green.600" _dark={{ color: "green.300" }} fontWeight="600">
+                        Coupon Discount {appliedCoupon?.code ? `(${appliedCoupon.code})` : ""}
+                      </Text>
+                      <Text fontSize="14px" fontWeight="800" color="green.600" _dark={{ color: "green.300" }}>
+                        -₹{formatINR(pricing.couponDiscount)}
+                      </Text>
+                    </Flex>
+                  )}
 
                   <Flex justify="space-between" align="center">
                     <HStack spacing={1.5} align="center">
@@ -1767,6 +2024,55 @@ const CheckoutClient = memo(
             onDeleteAddress={handleDeleteAddress}
           />
         </Container>
+
+        {/* Mobile Sticky Bottom Checkout Bar (Blinkit / Amazon Style) */}
+        <Box
+          display={{ base: "block", lg: "none" }}
+          position="sticky"
+          bottom={0}
+          zIndex={30}
+          bg={cSurface}
+          borderTop="1px solid"
+          borderColor={cBorder}
+          px={4}
+          py={3}
+          boxShadow="0 -6px 20px rgba(0, 0, 0, 0.08)"
+        >
+          <Flex align="center" justify="space-between" gap={3}>
+            <Box minW={0}>
+              <Text fontSize="11px" color={cTextMuted} fontWeight="600">
+                Total Payable
+              </Text>
+              <HStack spacing={1.5} align="baseline">
+                <Text fontSize="lg" fontWeight="900" color={cText}>
+                  ₹{formatINR(pricing.total)}
+                </Text>
+                {pricing.couponDiscount > 0 && (
+                  <Badge colorScheme="green" borderRadius="full" fontSize="9px">
+                    Saved ₹{formatINR(pricing.couponDiscount)}
+                  </Badge>
+                )}
+              </HStack>
+            </Box>
+            <Button
+              h="46px"
+              px={6}
+              bg={cPrimary}
+              color="white"
+              fontWeight="800"
+              fontSize="sm"
+              borderRadius="2xl"
+              flexShrink={0}
+              isLoading={isProcessing}
+              loadingText="Processing..."
+              onClick={handlePlaceOrder}
+              leftIcon={<Icon as={FaLock} boxSize={3} />}
+              _hover={{ bg: cPrimaryHover }}
+            >
+              {paymentMethod === "cod" ? "Place Order" : `Pay ₹${formatINR(pricing.total)}`}
+            </Button>
+          </Flex>
+        </Box>
 
         {isVerifyingPayment && (
           <Portal>

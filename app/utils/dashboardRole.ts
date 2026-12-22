@@ -3,6 +3,7 @@ export const SELLER_ONLY_ROUTES = [
   "/dashboard/products",
   "/dashboard/orders",
   "/dashboard/customers",
+  "/dashboard/coupons",
 ];
 
 export const BUYER_ONLY_ROUTES = [

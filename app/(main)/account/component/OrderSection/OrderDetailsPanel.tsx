@@ -125,6 +125,12 @@ const OrderDetailsPanel = ({
           <Text>Items Subtotal:</Text>
           <Text fontWeight="600">₹{INR_FORMATTER.format(itemsSubtotal)}</Text>
         </HStack>
+        {order?.couponCode && Number(order?.couponDiscount || 0) > 0 && (
+          <HStack justify="space-between" fontSize="xs" color="green.500" mb={1}>
+            <Text>Coupon ({order.couponCode}):</Text>
+            <Text fontWeight="700">-₹{INR_FORMATTER.format(Number(order.couponDiscount))}</Text>
+          </HStack>
+        )}
         <HStack justify="space-between" fontSize="xs" color="var(--color-text-primary)">
           <Text fontWeight="700">Order Total:</Text>
           <Text fontWeight="700">₹{INR_FORMATTER.format(orderTotal)}</Text>

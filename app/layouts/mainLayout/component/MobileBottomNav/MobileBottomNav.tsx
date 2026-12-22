@@ -86,6 +86,10 @@ const MobileBottomNav = observer(() => {
 
   const totalCartItems = cartStore?.totalItems || 0;
 
+  if (pathname?.startsWith('/checkout')) {
+    return null;
+  }
+
   return (
     <Box
       as="nav"

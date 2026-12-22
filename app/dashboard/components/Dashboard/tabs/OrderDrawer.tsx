@@ -1074,7 +1074,16 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
 
           {discountValue > 0 && (
             <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>
-              <Text fontSize="12.5px" color={greenTxt}>Discount</Text>
+              <HStack spacing={2}>
+                <Text fontSize="12.5px" color={greenTxt}>
+                  {order?.couponCode ? `Discount (Coupon: ${order.couponCode})` : "Discount"}
+                </Text>
+                {order?.couponCode && Number(order?.couponDiscount || 0) > 0 && (
+                  <Badge colorScheme="purple" borderRadius="full" fontSize="9px" px={2}>
+                    {order.couponCode}
+                  </Badge>
+                )}
+              </HStack>
               <Text fontSize="12.5px" fontWeight="700" color={greenTxt}>-{fmt(discountValue)}</Text>
             </Flex>
           )}

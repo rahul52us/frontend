@@ -113,6 +113,14 @@ const sidebarDatas: SidebarItem[] = [
     section: "seller",
   },
   {
+    id: 9,
+    name: "Coupons",
+    icon: <FaTag />,
+    url: "/dashboard/coupons",
+    role: ["seller", "admin"],
+    section: "seller",
+  },
+  {
     id: 200,
     name: "Buyer Dashboard",
     icon: <FaChartPie />,
