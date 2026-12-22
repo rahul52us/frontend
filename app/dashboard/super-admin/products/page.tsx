@@ -553,17 +553,17 @@ const SuperAdminProductsPage = observer(() => {
             borderTop="1px solid"
             borderColor="var(--merchant-border-strong, #1f2e46)"
             align="center"
-            justify="space-between"
-            flexWrap="wrap"
+            justify={{ base: "center", md: "space-between" }}
+            direction={{ base: "column", md: "row" }}
             gap={3}
           >
             <Text fontSize="xs" color="var(--merchant-text-muted, #94a3b8)" fontWeight="600">
               Page {currentPage} of {totalPages} ({totalProducts} total products)
             </Text>
 
-            <HStack spacing={2}>
+            <HStack spacing={{ base: 1.5, sm: 2 }} flexWrap="wrap" justify="center">
               <Button
-                size="sm"
+                size={{ base: "xs", sm: "sm" }}
                 variant="outline"
                 borderRadius="12px"
                 borderColor="var(--merchant-border-strong, #1f2e46)"
@@ -572,12 +572,12 @@ const SuperAdminProductsPage = observer(() => {
                 isDisabled={currentPage <= 1 || loading}
                 onClick={() => setCurrentPage(currentPage - 1)}
               >
-                Previous
+                Prev
               </Button>
 
               <HStack spacing={1}>
                 {(() => {
-                  const maxButtons = 5;
+                  const maxButtons = 3;
                   const half = Math.floor(maxButtons / 2);
                   const start = Math.max(1, Math.min(currentPage - half, totalPages - maxButtons + 1));
                   const end = Math.min(totalPages, start + maxButtons - 1);
@@ -587,7 +587,7 @@ const SuperAdminProductsPage = observer(() => {
                     return (
                       <IconButton
                         key={pNum}
-                        size="sm"
+                        size={{ base: "xs", sm: "sm" }}
                         aria-label={`Page ${pNum}`}
                         icon={<Text fontSize="xs">{pNum}</Text>}
                         borderRadius="10px"
@@ -601,7 +601,7 @@ const SuperAdminProductsPage = observer(() => {
               </HStack>
 
               <Button
-                size="sm"
+                size={{ base: "xs", sm: "sm" }}
                 variant="outline"
                 borderRadius="12px"
                 borderColor="var(--merchant-border-strong, #1f2e46)"

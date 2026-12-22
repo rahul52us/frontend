@@ -32,7 +32,7 @@ const WhatsAppButton = memo(() => {
   }, []);
 
   if (
-    pathname?.startsWith("/dashboard/customers") ||
+    pathname?.startsWith("/dashboard") ||
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/signUp" ||
