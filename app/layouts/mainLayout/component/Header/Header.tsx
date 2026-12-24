@@ -123,8 +123,8 @@ export const Header = observer(() => {
 
   const handleLogout = useCallback(() => {
     logout();
-    router.push("/");
     onMobileNavClose();
+    router.push("/login");
   }, [logout, onMobileNavClose, router]);
 
   // Auto-detect current location for guest users (or restore from localStorage)

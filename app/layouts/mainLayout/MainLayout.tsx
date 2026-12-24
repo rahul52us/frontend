@@ -5,6 +5,7 @@ import React, { ReactNode } from "react";
 import Header from "./component/Header/Header";
 import { Footer } from "./component/Footer/Footer";
 import MobileBottomNav from "./component/MobileBottomNav/MobileBottomNav";
+import ShareSheetHost from "../../component/common/Share/ShareSheetHost";
 
 import { useParams, usePathname } from "next/navigation";
 
@@ -65,6 +66,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         </Box>
       )}
       {!hideBottomNav && <MobileBottomNav />}
+      <ShareSheetHost />
     </Box>
   );
 };

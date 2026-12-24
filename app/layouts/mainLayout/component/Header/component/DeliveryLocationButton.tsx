@@ -37,14 +37,14 @@ export const DeliveryLocationButton: React.FC<DeliveryLocationButtonProps> = mem
       <HStack
         as="button"
         spacing={{ base: 1.5, md: 2 }}
-        py={{ base: 1, md: 1.5 }}
-        px={{ base: 2.5, md: 3.5 }}
-        bg="gray.50"
+        py={{ base: 0.5, md: 1.5 }}
+        px={{ base: 1, md: 3.5 }}
+        bg={{ base: "transparent", md: "gray.50" }}
         border="1px solid"
-        borderColor="gray.200"
+        borderColor={{ base: "transparent", md: "gray.200" }}
         _dark={{
-          bg: "whiteAlpha.50",
-          borderColor: "whiteAlpha.150",
+          bg: { base: "transparent", md: "whiteAlpha.50" },
+          borderColor: { base: "transparent", md: "whiteAlpha.150" },
         }}
         borderRadius="full"
         _hover={{
@@ -71,14 +71,13 @@ export const DeliveryLocationButton: React.FC<DeliveryLocationButtonProps> = mem
 
         <Box minW={0} lineHeight="1.2" overflow="hidden">
           <Text
-            fontSize="9.5px"
-            fontWeight="600"
+            fontSize="9px"
+            fontWeight="700"
             color={mutedColor}
             textTransform="uppercase"
-            letterSpacing="0.04em"
+            letterSpacing="0.05em"
             lineHeight="1"
-            mb="1px"
-            display={{ base: "none", md: "block" }}
+            mb="2px"
           >
             Deliver to
           </Text>

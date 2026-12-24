@@ -5,10 +5,10 @@ const config: CapacitorConfig = {
   appName: 'bussinesssahayata',
   webDir: 'out',
   // server: {
-  //   url: 'http://192.168.0.140:3000',
+  //   url: 'http://192.168.0.141:3000',
   //   cleartext: true,
   //   androidScheme: 'http',
-  //   allowNavigation: ['bussinesssahayata-backend.vercel.app', 'www.businesssahayata.com', '192.168.0.140'],
+  //   allowNavigation: ['bussinesssahayata-backend.vercel.app', 'www.businesssahayata.com', '192.168.0.141'],
   // },
   plugins: {
     StatusBar: {

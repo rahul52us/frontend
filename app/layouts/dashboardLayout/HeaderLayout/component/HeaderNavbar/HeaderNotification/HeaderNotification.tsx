@@ -144,9 +144,9 @@ const HeaderNotification = observer(
           isRound={!isMobileSquare}
           size={isHeaderGhost ? "sm" : undefined}
           borderRadius={isMobileSquare ? "14px" : "full"}
-          bg={isHeaderGhost ? "transparent" : cSurfaceAlt}
+          bg={cSurfaceAlt}
           variant="ghost"
-          fontSize={isHeaderGhost ? "19px" : isMobileSquare ? "lg" : "xl"}
+          fontSize={isHeaderGhost ? "18px" : isMobileSquare ? "lg" : "xl"}
           color={isMobileSquare || isHeaderGhost ? cText : cTextMuted}
           _hover={{
             color: cAccent,
@@ -157,10 +157,10 @@ const HeaderNotification = observer(
           aria-label="Notifications"
           onClick={handleOpen}
           transition="all 0.2s"
-          border={isHeaderGhost ? "none" : "1px solid"}
+          border="1px solid"
           borderColor={cBorder}
-          boxSize={isMobileSquare ? "40px" : undefined}
-          minW={isMobileSquare ? "40px" : undefined}
+          boxSize={isMobileSquare ? "40px" : isHeaderGhost ? "38px" : undefined}
+          minW={isMobileSquare ? "40px" : isHeaderGhost ? "38px" : undefined}
         />
         {unreadCount > 0 && (
           <Badge

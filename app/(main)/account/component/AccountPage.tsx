@@ -179,7 +179,7 @@ const AccountPage = observer(() => {
 
   const handleLogout = useCallback(() => {
     logout();
-    window.location.href = "/";
+    window.location.href = "/login";
   }, [logout]);
 
   const user = useMemo(

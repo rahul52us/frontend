@@ -28,11 +28,13 @@ import {
   FiMapPin,
   FiNavigation,
   FiPhoneCall,
+  FiShare2,
   FiUserCheck,
   FiUserPlus,
 } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
+import { shareContent } from "../../../../utils/shareUtils";
 
 const INR_FORMATTER = new Intl.NumberFormat("en-IN");
 const TODAY_WEEKDAY_KEY = new Date()
@@ -538,6 +540,28 @@ const ShopCard: React.FC<ShopCardProps> = ({
                   {followerCount > 0 ? ` · ${followerCount}` : ""}
                 </Button>
               )}
+              <IconButton
+                aria-label="Share shop"
+                icon={<FiShare2 size={13} />}
+                size="xs"
+                w="32px"
+                h="32px"
+                minW="32px"
+                rounded="xl"
+                bg="var(--color-surface-hover)"
+                color={titleColor}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void shareContent({
+                    title: shop?.name || "Shop on Business Sahayata",
+                    text: `Check out ${shop?.name || "this shop"} on Business Sahayata!`,
+                    path: shop?.name ? `/shop-details?title=${encodeURIComponent(shopSlug)}` : shop?._id ? `/shop-details?id=${shop._id}` : undefined,
+                    imageUrl: shop?.logo?.url || shop?.coverImage?.url,
+                    onCopied: () =>
+                      toast({ title: "Shop link copied!", status: "success", duration: 2000 }),
+                  });
+                }}
+              />
               <IconButton
                 aria-label="Directions"
                 icon={<FiNavigation size={13} />}
@@ -1057,6 +1081,31 @@ const ShopCard: React.FC<ShopCardProps> = ({
               {isFollowing ? "Following" : "Follow"}
             </Button>
           )}
+
+          <IconButton
+            aria-label="Share shop"
+            icon={<FiShare2 size={13} />}
+            size="sm"
+            h="32px"
+            w="32px"
+            minW="32px"
+            borderRadius="lg"
+            variant="outline"
+            bg={desktopActionBg}
+            color={titleColor}
+            borderColor={desktopActionBorder}
+            onClick={(e) => {
+              e.stopPropagation();
+              void shareContent({
+                title: shop?.name || "Shop on Business Sahayata",
+                text: `Check out ${shop?.name || "this shop"} on Business Sahayata!`,
+                path: shop?.name ? `/shop-details?title=${encodeURIComponent(shopSlug)}` : shop?._id ? `/shop-details?id=${shop._id}` : undefined,
+                imageUrl: shop?.logo?.url || shop?.coverImage?.url,
+                onCopied: () =>
+                  toast({ title: "Shop link copied!", status: "success", duration: 2000 }),
+              });
+            }}
+          />
 
           <Button
             size="sm"

@@ -53,16 +53,49 @@ const nextConfig: NextConfig = {
     if (isCapacitor) {
       return [];
     }
-    return [
-      {
-        source: "/sitemap.xml",
-        destination: "/api/sitemap",
-      },
-      {
-        source: "/robots.txt",
-        destination: "/api/robots",
-      },
-    ];
+    const backendApiBase = (
+      process.env.NEXT_PUBLIC_BACKEND_URL || "https://bussinesssahayata-backend.vercel.app/api"
+    ).replace(/\/+$/, "");
+    const socialCrawlerPattern =
+      ".*(WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot).*";
+
+    return {
+      beforeFiles: [
+        {
+          source: "/product",
+          has: [
+            {
+              type: "header",
+              key: "user-agent",
+              value: socialCrawlerPattern,
+            },
+          ],
+          destination: `${backendApiBase}/share/og?type=product`,
+        },
+        {
+          source: "/shop-details",
+          has: [
+            {
+              type: "header",
+              key: "user-agent",
+              value: socialCrawlerPattern,
+            },
+          ],
+          destination: `${backendApiBase}/share/og?type=shop`,
+        },
+      ],
+      afterFiles: [
+        {
+          source: "/sitemap.xml",
+          destination: "/api/sitemap",
+        },
+        {
+          source: "/robots.txt",
+          destination: "/api/robots",
+        },
+      ],
+      fallback: [],
+    };
   },
 };
 

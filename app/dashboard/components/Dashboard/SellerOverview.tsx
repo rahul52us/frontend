@@ -44,6 +44,7 @@ import {
 import InventoryWatchSection from "./component/InventoryWatchSection";
 import QuickActionNav from "./component/QuickActionNav";
 import RecentOrdersSection, { DashboardOrder } from "./component/RecentOrdersSection";
+import RevenueAnalyticsSection, { SellerAnalyticsData } from "./component/RevenueAnalyticsSection";
 import ShopReadinessSection from "./component/ShopReadinessSection";
 
 /* ------------------------------------------------------------------ */
@@ -109,6 +110,7 @@ type DashboardData = {
   topCustomers: DashboardParty[];
   topSuppliers: DashboardParty[];
   notifications: DashboardNotification[];
+  analytics?: SellerAnalyticsData;
 };
 
 const defaultMetrics: DashboardMetrics = {
@@ -596,6 +598,17 @@ const SellerOverview = observer(() => {
           formatRelativeTime={formatRelativeTime}
         />
       </Box>
+
+      {/* Bottom Section: Revenue, Payment Split, Top Products & Coupon ROI */}
+      <RevenueAnalyticsSection
+        analytics={dashboardData.analytics}
+        loading={loading}
+        shellBg={shellBg}
+        borderCol={borderCol}
+        textCol={textCol}
+        textMuted={textMuted}
+        formatCurrency={formatCurrency}
+      />
 
       {/* Bottom Section: Low Stock & Inventory Watch */}
       <InventoryWatchSection

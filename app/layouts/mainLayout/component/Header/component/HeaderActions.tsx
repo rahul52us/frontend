@@ -51,28 +51,30 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
   const iconColor = useColorModeValue("gray.700", "var(--color-text-primary)");
 
   return (
-    <HStack spacing={{ base: 1, md: 2 }} flexShrink={0}>
-      {/* Theme Switcher */}
-      <Box>
+    <HStack spacing={{ base: 2, md: 2 }} flexShrink={0} align="center">
+      {/* Theme Switcher (desktop only; available inside MobileNavDrawer on mobile) */}
+      <Box display={{ base: "none", md: "block" }}>
         <ThemeModeSwitcher size="sm" />
       </Box>
 
       {/* Notifications (shared Dashboard HeaderNotification) */}
       {isAuthenticated && <HeaderNotification buttonVariant="headerGhost" />}
 
-      {/* Wishlist Icon */}
-      <Tooltip label="Wishlist" hasArrow openDelay={300}>
-        <IconButton
-          icon={<FiHeart size={18} />}
-          aria-label="Wishlist"
-          variant="ghost"
-          color={iconColor}
-          size="sm"
-          borderRadius="full"
-          onClick={onWishlistOpen}
-          _hover={{ bg: "red.50", color: "red.500" }}
-        />
-      </Tooltip>
+      {/* Wishlist Icon (desktop only; available inside MobileNavDrawer on mobile) */}
+      <Box display={{ base: "none", md: "block" }}>
+        <Tooltip label="Wishlist" hasArrow openDelay={300}>
+          <IconButton
+            icon={<FiHeart size={18} />}
+            aria-label="Wishlist"
+            variant="ghost"
+            color={iconColor}
+            size="sm"
+            borderRadius="full"
+            onClick={onWishlistOpen}
+            _hover={{ bg: "red.50", color: "red.500" }}
+          />
+        </Tooltip>
+      </Box>
 
       {/* Cart Icon with Counter Badge (hidden on mobile since BottomNav already has Cart) */}
       <Box display={{ base: "none", md: "block" }}>
@@ -125,13 +127,16 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
       <Box display={{ base: "block", md: "none" }}>
         {isAuthenticated ? (
           <Avatar
-            size="xs"
+            boxSize="38px"
+            minW="38px"
+            fontSize="13px"
+            fontWeight="800"
             name={user?.name}
             src={userAvatar}
             onClick={onMobileMenuOpen}
             cursor="pointer"
-            border="1px solid"
-            borderColor="gray.200"
+            border="1.5px solid"
+            borderColor="purple.400"
           />
         ) : (
           <IconButton
@@ -139,7 +144,8 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
             aria-label="Account"
             variant="ghost"
             color={iconColor}
-            size="sm"
+            boxSize="38px"
+            minW="38px"
             borderRadius="full"
             onClick={onMobileMenuOpen}
           />

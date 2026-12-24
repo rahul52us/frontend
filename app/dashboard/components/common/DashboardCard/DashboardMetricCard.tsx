@@ -102,8 +102,6 @@ export const DashboardMetricCard: React.FC<DashboardMetricCardProps> = ({
         bg={panelBg}
         border="1px solid"
         borderColor={defaultBorder}
-        borderTop="3px solid"
-        borderTopColor={compactAccentColor}
         borderRadius="16px"
         px={{ base: 3, md: 4 }}
         py={{ base: 3, md: 3.5 }}
@@ -140,34 +138,22 @@ export const DashboardMetricCard: React.FC<DashboardMetricCardProps> = ({
     <Flex
       direction="column"
       justify="space-between"
+      h="full"
+      w="full"
       gap={{ base: 2, md: 3 }}
       position="relative"
       overflow="hidden"
       bg={panelBg}
       border="1px solid"
       borderColor={defaultBorder}
-      borderTop="3.5px solid"
-      borderTopColor={accentBorderColor}
-      borderRadius={{ base: "18px", md: "22px" }}
-      px={{ base: 3, md: 5 }}
-      py={{ base: 3, md: 4 }}
+      borderRadius={{ base: "16px", md: "20px" }}
+      px={{ base: 3.5, md: 5 }}
+      py={{ base: 3.5, md: 4 }}
       boxShadow={panelShadow}
       transition="all 0.25s ease"
       {...(interactiveProps as any)}
       {...rest}
     >
-      {icon ? (
-        <Icon
-          as={icon}
-          position="absolute"
-          right={{ base: "-10px", md: "-8px" }}
-          bottom={{ base: "-14px", md: "-12px" }}
-          boxSize={{ base: "70px", md: "96px" }}
-          color={iconColor || defaultIconColor}
-          opacity={0.07}
-          pointerEvents="none"
-        />
-      ) : null}
 
       <Flex justify="space-between" align="center" gap={2} position="relative">
         <Text fontSize={{ base: "xs", md: "sm" }} fontWeight="600" color={defaultTextSoft} noOfLines={1}>

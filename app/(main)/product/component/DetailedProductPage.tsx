@@ -36,6 +36,7 @@ import {
 import ProductImageViewer from "../../../component/common/ProductImagesViewer/ProductImagesViewer";
 import { useCartToast } from "../../../hooks/useCartToast";
 import stores from "../../../store/stores";
+import { shareContent } from "../../../utils/shareUtils";
 import ProductCard from "../../products/components/ProductCard/ProductCard";
 import ProductAboutSection from "./ProductAboutSection";
 import ProductReviewsSection from "./ProductReviewsSection";
@@ -255,37 +256,23 @@ const DetailedProductPage = memo(
     }, [isBuyingNow, product, router]);
 
     const handleShare = useCallback(async () => {
-      const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-      if (typeof navigator !== "undefined" && navigator.share) {
-        try {
-          await navigator.share({
-            title: productTitle,
-            text: `Check out ${productTitle} on Business Sahayata!`,
-            url: shareUrl,
-          });
-          return;
-        } catch {
-          // user cancelled share sheet
-        }
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        try {
-          await navigator.clipboard.writeText(shareUrl);
+      const pid = product?.productId || product?._id || product?.id;
+      const firstImg = Array.isArray(product?.images) ? product.images[0] : product?.image;
+      const imageUrl = typeof firstImg === "string" ? firstImg : firstImg?.url;
+      await shareContent({
+        title: productTitle,
+        text: `Check out ${productTitle} on Business Sahayata!`,
+        path: pid ? `/product?productId=${pid}` : undefined,
+        imageUrl,
+        onCopied: () =>
           toast({
             title: "Link copied!",
             description: "Product link copied to your clipboard.",
             status: "success",
             duration: 2000,
-          });
-        } catch {
-          toast({
-            title: "Unable to copy link",
-            status: "warning",
-            duration: 2000,
-          });
-        }
-      }
-    }, [productTitle, toast]);
+          }),
+      });
+    }, [product?.productId, product?._id, product?.id, product?.images, product?.image, productTitle, toast]);
 
     useEffect(() => {
       const pid = product?._id || product?.id;
@@ -440,20 +427,24 @@ const DetailedProductPage = memo(
           </HStack>
 
           {/* Share Button */}
-          <IconButton
+          <Button
             aria-label="Share product"
-            icon={<FiShare2 size={14} />}
+            leftIcon={<FiShare2 size={13} />}
             size="xs"
-            w="30px"
             h="30px"
+            px={3}
             rounded="full"
             bg={cardBg}
             color={textColor}
             border="1px solid"
             borderColor={borderColor}
+            fontWeight="600"
+            flexShrink={0}
             _hover={{ color: "blue.600", borderColor: "blue.200" }}
             onClick={handleShare}
-          />
+          >
+            Share
+          </Button>
         </Flex>
 
         {/* 2. Main Product Grid */}

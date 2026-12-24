@@ -71,6 +71,9 @@ interface CouponFormState {
   minOrderAmount: string;
   usageLimit: string;
   perUserLimit: string;
+  firstOrderOnly: boolean;
+  applicableProducts: string[];
+  applicableCategories: string[];
   expiresAt: string;
 }
 
@@ -83,6 +86,9 @@ const INITIAL_FORM: CouponFormState = {
   minOrderAmount: "0",
   usageLimit: "0",
   perUserLimit: "1",
+  firstOrderOnly: false,
+  applicableProducts: [],
+  applicableCategories: [],
   expiresAt: "",
 };
 
@@ -115,6 +121,8 @@ const SellerCouponsPage = observer(() => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused" | "expired">("all");
   const [redemptionsCoupon, setRedemptionsCoupon] = useState<any | null>(null);
+  const [shopProducts, setShopProducts] = useState<any[]>([]);
+  const [shopCategories, setShopCategories] = useState<any[]>([]);
   const [form, setForm] = useState<CouponFormState>(INITIAL_FORM);
 
   useEffect(() => {
@@ -154,6 +162,13 @@ const SellerCouponsPage = observer(() => {
       minOrderAmount: String(coupon.minOrderAmount ?? "0"),
       usageLimit: String(coupon.usageLimit ?? "0"),
       perUserLimit: String(coupon.perUserLimit ?? "1"),
+      firstOrderOnly: Boolean(coupon.firstOrderOnly),
+      applicableProducts: Array.isArray(coupon.applicableProducts)
+        ? coupon.applicableProducts.map((p: any) => String(p?._id || p))
+        : [],
+      applicableCategories: Array.isArray(coupon.applicableCategories)
+        ? coupon.applicableCategories.map((c: any) => String(c?._id || c))
+        : [],
       expiresAt: coupon.expiresAt ? toLocalDateInputValue(coupon.expiresAt) : "",
     });
     onOpen();
@@ -201,6 +216,32 @@ const SellerCouponsPage = observer(() => {
   useEffect(() => {
     void fetchCoupons();
   }, [fetchCoupons]);
+
+  useEffect(() => {
+    if (!companyId) return;
+    axios
+      .post("/product", { company: companyId, page: 1, limit: 100 })
+      .then((res) => {
+        const list = Array.isArray(res.data?.data?.data)
+          ? res.data.data.data
+          : Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+        setShopProducts(list);
+      })
+      .catch(() => {});
+    axios
+      .get("/category", { params: { limit: 200 } })
+      .then((res) => {
+        const list = Array.isArray(res.data?.data)
+          ? res.data.data
+          : Array.isArray(res.data?.data?.data)
+          ? res.data.data.data
+          : [];
+        setShopCategories(list);
+      })
+      .catch(() => {});
+  }, [companyId]);
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -274,6 +315,9 @@ const SellerCouponsPage = observer(() => {
         minOrderAmount: Number(form.minOrderAmount || 0),
         usageLimit: Number(form.usageLimit || 0),
         perUserLimit: Number(form.perUserLimit || 1),
+        firstOrderOnly: Boolean(form.firstOrderOnly),
+        applicableProducts: form.applicableProducts,
+        applicableCategories: form.applicableCategories,
         expiresAt: form.expiresAt ? new Date(`${form.expiresAt}T23:59:59.999`).toISOString() : null,
       };
       if (editingCouponId) {
@@ -620,6 +664,27 @@ const SellerCouponsPage = observer(() => {
                     {coupon.title}
                   </Text>
                 )}
+                {(coupon.firstOrderOnly ||
+                  (coupon.applicableProducts?.length || 0) > 0 ||
+                  (coupon.applicableCategories?.length || 0) > 0) && (
+                  <HStack spacing={1.5} mt={2} flexWrap="wrap">
+                    {coupon.firstOrderOnly && (
+                      <MerchantBadge tone="accent" fontSize="10px" px={2} py={0.5}>
+                        1st Order Only
+                      </MerchantBadge>
+                    )}
+                    {(coupon.applicableCategories?.length || 0) > 0 && (
+                      <MerchantBadge tone="soft" fontSize="10px" px={2} py={0.5}>
+                        {coupon.applicableCategories.length} Categories
+                      </MerchantBadge>
+                    )}
+                    {(coupon.applicableProducts?.length || 0) > 0 && (
+                      <MerchantBadge tone="soft" fontSize="10px" px={2} py={0.5}>
+                        {coupon.applicableProducts.length} Products
+                      </MerchantBadge>
+                    )}
+                  </HStack>
+                )}
 
                 <HStack
                   spacing={3}
@@ -906,6 +971,101 @@ const SellerCouponsPage = observer(() => {
                 </InputGroup>
               </FormControl>
             </SimpleGrid>
+
+            {/* First Order Only Toggle */}
+            <Flex
+              w="full"
+              align="center"
+              justify="space-between"
+              p={3}
+              borderRadius="12px"
+              border="1px solid"
+              borderColor="var(--merchant-border)"
+            >
+              <Box>
+                <Text fontSize="xs" fontWeight="700">
+                  First Order Only (e.g. WELCOME10)
+                </Text>
+                <Text fontSize="11px" color="var(--merchant-text-muted)">
+                  Valid only for customers who have no prior confirmed orders
+                </Text>
+              </Box>
+              <Switch
+                colorScheme="purple"
+                isChecked={form.firstOrderOnly}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, firstOrderOnly: e.target.checked }))
+                }
+              />
+            </Flex>
+
+            {/* Optional Category Restriction */}
+            {shopCategories.length > 0 && (
+              <FormControl>
+                <FormLabel fontSize="xs" fontWeight="700">
+                  Restrict to Categories (Optional — leave empty for all)
+                </FormLabel>
+                <Flex flexWrap="wrap" gap={1.5} maxH="96px" overflowY="auto" p={2} borderRadius="12px" border="1px solid" borderColor="var(--merchant-border)">
+                  {shopCategories.slice(0, 40).map((cat: any) => {
+                    const cid = String(cat._id);
+                    const selected = form.applicableCategories.includes(cid);
+                    return (
+                      <Button
+                        key={cid}
+                        size="xs"
+                        borderRadius="full"
+                        variant={selected ? "solid" : "outline"}
+                        colorScheme={selected ? "purple" : "gray"}
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            applicableCategories: selected
+                              ? prev.applicableCategories.filter((x) => x !== cid)
+                              : [...prev.applicableCategories, cid],
+                          }))
+                        }
+                      >
+                        {cat.name}
+                      </Button>
+                    );
+                  })}
+                </Flex>
+              </FormControl>
+            )}
+
+            {/* Optional Product Restriction */}
+            {shopProducts.length > 0 && (
+              <FormControl>
+                <FormLabel fontSize="xs" fontWeight="700">
+                  Restrict to Specific Products (Optional — leave empty for all)
+                </FormLabel>
+                <Flex flexWrap="wrap" gap={1.5} maxH="108px" overflowY="auto" p={2} borderRadius="12px" border="1px solid" borderColor="var(--merchant-border)">
+                  {shopProducts.slice(0, 50).map((prod: any) => {
+                    const pid = String(prod._id);
+                    const selected = form.applicableProducts.includes(pid);
+                    return (
+                      <Button
+                        key={pid}
+                        size="xs"
+                        borderRadius="full"
+                        variant={selected ? "solid" : "outline"}
+                        colorScheme={selected ? "purple" : "gray"}
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            applicableProducts: selected
+                              ? prev.applicableProducts.filter((x) => x !== pid)
+                              : [...prev.applicableProducts, pid],
+                          }))
+                        }
+                      >
+                        {prod.name || prod.title}
+                      </Button>
+                    );
+                  })}
+                </Flex>
+              </FormControl>
+            )}
           </VStack>
         </form>
       </CustomDrawer>

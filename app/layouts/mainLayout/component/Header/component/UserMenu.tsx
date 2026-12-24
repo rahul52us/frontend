@@ -197,7 +197,7 @@ const UserMenu = observer(() => {
 
   const handleLogout = useCallback(() => {
     logout();
-    router.push("/");
+    router.push("/login");
   }, [logout, router]);
 
   const isSuperAdmin =

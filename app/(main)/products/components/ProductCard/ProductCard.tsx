@@ -8,15 +8,18 @@ import {
   Flex,
   HStack,
   Icon,
+  IconButton,
   Image,
   Text,
+  VStack,
   useColorMode,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState, memo } from "react";
-import { FiCheck, FiMapPin, FiShoppingBag } from "react-icons/fi";
+import { FiCheck, FiMapPin, FiShare2, FiShoppingBag } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
+import { shareContent } from "../../../../utils/shareUtils";
 import ProductLikeButton from "./ProductLikeButton";
 
 const INR_FORMATTER = new Intl.NumberFormat("en-IN");
@@ -245,16 +248,44 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
           </Badge>
         )}
 
-        {/* Top-Right: Wishlist / Like Button */}
-        <Box
+        {/* Top-Right: Wishlist & Share Buttons */}
+        <VStack
           position="absolute"
           top={2.5}
           right={2.5}
           zIndex={3}
+          spacing={1.5}
           onClick={(e) => e.stopPropagation()}
         >
           <ProductLikeButton product={product} />
-        </Box>
+          <IconButton
+            aria-label="Share product"
+            icon={<FiShare2 size={13} />}
+            size="xs"
+            w="28px"
+            h="28px"
+            minW="28px"
+            isRound
+            bg={isDark ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.92)"}
+            color={isDark ? "gray.200" : "gray.700"}
+            border="1px solid"
+            borderColor={isDark ? "whiteAlpha.200" : "gray.200"}
+            boxShadow="0 2px 6px rgba(0,0,0,0.08)"
+            _hover={{ color: "brand.500", borderColor: "brand.300" }}
+            onClick={(e) => {
+              e.stopPropagation();
+              const shareProductId = product?.productId || product?._id || product?.id;
+              const priceVal = Number(finalPrice || 0);
+              const priceTxt = priceVal > 0 ? ` for ₹${INR_FORMATTER.format(priceVal)}` : "";
+              void shareContent({
+                title: name || "Product on Business Sahayata",
+                text: `Check out ${name || "this product"}${priceTxt} on Business Sahayata!`,
+                path: shareProductId ? `/product?productId=${shareProductId}` : undefined,
+                imageUrl: hasValidImage ? primaryImage : undefined,
+              });
+            }}
+          />
+        </VStack>
 
         {/* Bottom-Right: Signature Zepto ADD Pill */}
         {!isOutOfStock && (
@@ -289,7 +320,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
         )}
 
         {/* Bottom-Left: Rating Pill (subtle) */}
-        {!isOutOfStock && Number(product?.rating || product?.averageRating || 0) > 0 && (
+        {!isOutOfStock && Number(product?.ratings?.average ?? product?.rating ?? product?.averageRating ?? 0) > 0 && (
           <HStack
             position="absolute"
             bottom={2}
@@ -303,14 +334,14 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
             backdropFilter="blur(6px)"
           >
             <Text fontSize="10px" fontWeight="800" color="white">
-              {Number(product?.rating || product?.averageRating).toFixed(1)}
+              {Number(product?.ratings?.average ?? product?.rating ?? product?.averageRating).toFixed(1)}
             </Text>
             <Text fontSize="10px" color="#2DD4BF" lineHeight="1">
               ★
             </Text>
-            {Number(product?.reviewCount || product?.numReviews || 0) > 0 && (
+            {Number(product?.ratings?.count ?? product?.reviewCount ?? product?.numReviews ?? 0) > 0 && (
               <Text fontSize="10px" color="gray.300" fontWeight="600">
-                | {Number(product?.reviewCount || product?.numReviews)}
+                | {Number(product?.ratings?.count ?? product?.reviewCount ?? product?.numReviews)}
               </Text>
             )}
           </HStack>

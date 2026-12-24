@@ -3,6 +3,7 @@
 import {
     Box,
     Button,
+    Circle,
     Flex,
     HStack,
     Icon,
@@ -19,8 +20,8 @@ import React from "react";
 import {
     FiActivity,
     FiAlertTriangle,
-    FiBell,
     FiBox,
+    FiChevronRight,
     FiCheckCircle,
     FiClock,
     FiFileText,
@@ -52,7 +53,7 @@ import { DashboardState, defaultAlerts, defaultMetrics } from "./constant";
 
 const formatNumber = (value: number) => Number(value || 0).toLocaleString("en-IN");
 const formatCurrency = (value: number) =>
-    `Rs ${Number(value || 0).toLocaleString("en-IN", {
+    `₹${Number(value || 0).toLocaleString("en-IN", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 0,
     })}`;
@@ -528,54 +529,21 @@ const SuperAdminDashboard = observer(() => {
                 title="Super Admin"
                 description="Platform overview across shops, products, users and orders"
                 mobileActions={
-                    <>
-                        <Box position="relative">
-                            <IconButton
-                                aria-label="Notifications"
-                                icon={<FiBell />}
-                                size="sm"
-                                w="36px"
-                                h="36px"
-                                onClick={() => router.push("/dashboard/super-admin/notifications")}
-                                {...merchantGhostButtonProps}
+                    <IconButton
+                        aria-label="Refresh dashboard"
+                        icon={
+                            <Icon
+                                as={FiRefreshCw}
+                                animation={loading ? `${merchantSpin} 1s linear infinite` : undefined}
                             />
-                            {!loading && unreadCount > 0 ? (
-                                <Flex
-                                    position="absolute"
-                                    top="-4px"
-                                    right="-4px"
-                                    minW="16px"
-                                    h="16px"
-                                    px={1}
-                                    align="center"
-                                    justify="center"
-                                    borderRadius="full"
-                                    bg={dashboardPalette.danger}
-                                    color="white"
-                                    fontSize="10px"
-                                    fontWeight="700"
-                                    pointerEvents="none"
-                                >
-                                    {unreadCount > 9 ? "9+" : unreadCount}
-                                </Flex>
-                            ) : null}
-                        </Box>
-                        <IconButton
-                            aria-label="Refresh dashboard"
-                            icon={
-                                <Icon
-                                    as={FiRefreshCw}
-                                    animation={loading ? `${merchantSpin} 1s linear infinite` : undefined}
-                                />
-                            }
-                            size="sm"
-                            w="36px"
-                            h="36px"
-                            onClick={fetchDashboard}
-                            isDisabled={loading}
-                            {...merchantGhostButtonProps}
-                        />
-                    </>
+                        }
+                        size="sm"
+                        w="36px"
+                        h="36px"
+                        onClick={fetchDashboard}
+                        isDisabled={loading}
+                        {...merchantGhostButtonProps}
+                    />
                 }
                 badges={
                     <AttentionChip
@@ -644,7 +612,7 @@ const SuperAdminDashboard = observer(() => {
             ) : null}
 
             {/* Primary KPIs */}
-            <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 3, md: 4 }} mb={{ base: 3, md: 4 }}>
+            <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 4 }} mb={{ base: 2.5, md: 4 }}>
                 {topStats.map((stat, index) => (
                     <Box key={stat.label} animation={merchantFadeUp(60 + index * 60)}>
                         <MerchantStatCard
@@ -660,23 +628,56 @@ const SuperAdminDashboard = observer(() => {
                 ))}
             </SimpleGrid>
 
-            {/* Secondary metrics */}
-            <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 3, md: 4 }} mb={{ base: 4, md: 6 }}>
-                {secondaryStats.map((stat, index) => (
-                    <Box key={stat.label} animation={merchantFadeUp(320 + index * 50)}>
-                        <MerchantStatCard
-                            label={stat.label}
-                            value={stat.value}
-                            icon={stat.icon}
-                            iconColor={stat.color}
-                            iconBg={stat.bg}
-                            variant="compact"
-                            isLoading={loading}
+            {/* Secondary metrics - Unified Action Queue Panel */}
+            <MerchantPanel p={{ base: 3.5, md: 5 }} mb={{ base: 4, md: 6 }} animation={merchantFadeUp(320)}>
+                <Text
+                    fontSize="11px"
+                    fontWeight="800"
+                    color="var(--merchant-text-muted)"
+                    textTransform="uppercase"
+                    letterSpacing="wider"
+                    mb={3}
+                >
+                    Catalog & Action Queue
+                </Text>
+                <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
+                    {secondaryStats.map((stat) => (
+                        <Flex
+                            key={stat.label}
+                            as="button"
+                            type="button"
+                            align="center"
+                            justify="space-between"
+                            gap={2}
+                            p={{ base: 2.5, md: 3.5 }}
+                            borderRadius="14px"
+                            bg="var(--merchant-surface-alt, rgba(148, 163, 184, 0.08))"
+                            border="1px solid"
+                            borderColor="var(--merchant-border)"
+                            textAlign="left"
+                            transition="all 0.18s ease"
+                            _hover={{ borderColor: "var(--merchant-border-strong)", transform: "translateY(-1px)" }}
+                            _active={{ transform: "scale(0.98)" }}
                             onClick={() => router.push(stat.href)}
-                        />
-                    </Box>
-                ))}
-            </SimpleGrid>
+                        >
+                            <HStack spacing={2.5} minW={0}>
+                                <Circle size="8" bg={stat.bg} flexShrink={0}>
+                                    <Icon as={stat.icon} boxSize={4} color={stat.color} />
+                                </Circle>
+                                <Box minW={0}>
+                                    <Text fontSize={{ base: "md", md: "lg" }} fontWeight="800" lineHeight="1.15" color="var(--merchant-text)">
+                                        {loading ? "—" : stat.value}
+                                    </Text>
+                                    <Text fontSize="11px" fontWeight="600" color="var(--merchant-text-muted)" noOfLines={1}>
+                                        {stat.label}
+                                    </Text>
+                                </Box>
+                            </HStack>
+                            <Icon as={FiChevronRight} boxSize={3.5} color="var(--merchant-text-muted)" flexShrink={0} />
+                        </Flex>
+                    ))}
+                </SimpleGrid>
+            </MerchantPanel>
 
             {/* Activity + side column */}
             <Box

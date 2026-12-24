@@ -39,6 +39,7 @@ import {
 } from "react-icons/fi";
 import { MdVerified } from "react-icons/md";
 import stores from "../../../../store/stores";
+import { shareContent } from "../../../../utils/shareUtils";
 import { DAYS, fallback } from "./constant";
 
 export interface ShopHeroSectionProps {
@@ -319,29 +320,29 @@ const ShopHeroSection: React.FC<ShopHeroSectionProps> = memo(
 
     // Share
     const handleShare = useCallback(async () => {
-      if (typeof window === "undefined") return;
-      const shareData = {
+      const sid = shopData?._id || shopData?.id;
+      const shopTitleSlug = shopData?.name
+        ? shopData.name.replace(/\s+/g, "-").toLowerCase()
+        : "";
+      await shareContent({
         title: shopData?.name || "Shop Details",
-        text: `Check out ${shopData?.name} on Business Sahayata`,
-        url: window.location.href,
-      };
-      try {
-        if (navigator.share) {
-          await navigator.share(shareData);
-        } else {
-          await navigator.clipboard.writeText(window.location.href);
+        text: `Check out ${shopData?.name || "this shop"} on Business Sahayata`,
+        path: shopTitleSlug
+          ? `/shop-details?title=${encodeURIComponent(shopTitleSlug)}`
+          : sid
+          ? `/shop-details?id=${sid}`
+          : undefined,
+        imageUrl: shopData?.logo?.url || shopData?.coverImage?.url,
+        onCopied: () =>
           toast({
             title: "Link copied to clipboard",
             status: "success",
             duration: 2500,
             isClosable: true,
             position: "top",
-          });
-        }
-      } catch {
-        // User cancelled share
-      }
-    }, [shopData?.name, toast]);
+          }),
+      });
+    }, [shopData?._id, shopData?.id, shopData?.name, toast]);
 
     // Follow / Unfollow shop
     const handleToggleSave = useCallback(async () => {

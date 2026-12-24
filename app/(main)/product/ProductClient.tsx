@@ -73,7 +73,7 @@ ProductNotFoundState.displayName = 'ProductNotFoundState';
 
 export default function ProductClient() {
   const searchParams = useSearchParams();
-  const productId = searchParams.get('productId');
+  const productId = searchParams.get('productId') || searchParams.get('id');
 
   if (!productId) {
     return <ProductNotFoundState />;

@@ -1906,6 +1906,7 @@ const CheckoutClient = memo(
                                         : ""
                                     }`
                                   : `₹${c.discountValue} OFF`}
+                                {c.firstOrderOnly ? " • 1st Order" : ""}
                                 {Number(c.minOrderAmount || 0) > 0
                                   ? ` (Min ₹${c.minOrderAmount})`
                                   : ""}

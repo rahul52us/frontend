@@ -45,7 +45,7 @@ const ShopTitleContent = memo(
     const [error, setError] = useState<string | null>(null);
 
     const searchParams = useSearchParams();
-    const shopTitle = searchParams.get("title");
+    const shopTitle = searchParams.get("title") || searchParams.get("id");
     const {
       shopStore: { getSingleShop },
     } = stores;
