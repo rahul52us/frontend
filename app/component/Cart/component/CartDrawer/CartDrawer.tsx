@@ -697,7 +697,7 @@ const CartDrawer = observer(
                         Total
                       </Text>
                       <Text fontSize="10px" color={mutedText}>
-                        Subtotal + delivery
+                        Subtotal + delivery · Apply promo codes at checkout
                       </Text>
                     </Box>
                     <Text

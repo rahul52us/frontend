@@ -532,6 +532,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
     (sum: number, it: any) => sum + Number(it?.discount ?? 0),
     0
   );
+  const couponDiscountValue = Number(order?.couponDiscount ?? 0);
   const hasFreebies   = breakup.some((b: any) => b.title_type === "item" && Number(b.price?.value) === 0);
   const isOnline      = order.paymentMethod?.toLowerCase() === "online";
   const isPaid        = order.paymentStatus === "paid";
@@ -1074,17 +1075,22 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
 
           {discountValue > 0 && (
             <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>
+              <Text fontSize="12.5px" color={greenTxt}>Offer Discount</Text>
+              <Text fontSize="12.5px" fontWeight="700" color={greenTxt}>-{fmt(discountValue)}</Text>
+            </Flex>
+          )}
+
+          {couponDiscountValue > 0 && (
+            <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>
               <HStack spacing={2}>
-                <Text fontSize="12.5px" color={greenTxt}>
-                  {order?.couponCode ? `Discount (Coupon: ${order.couponCode})` : "Discount"}
-                </Text>
-                {order?.couponCode && Number(order?.couponDiscount || 0) > 0 && (
+                <Text fontSize="12.5px" color={greenTxt}>Coupon Discount</Text>
+                {order?.couponCode && (
                   <Badge colorScheme="purple" borderRadius="full" fontSize="9px" px={2}>
                     {order.couponCode}
                   </Badge>
                 )}
               </HStack>
-              <Text fontSize="12.5px" fontWeight="700" color={greenTxt}>-{fmt(discountValue)}</Text>
+              <Text fontSize="12.5px" fontWeight="700" color={greenTxt}>-{fmt(couponDiscountValue)}</Text>
             </Flex>
           )}
 

@@ -241,7 +241,20 @@ const CheckoutClient = memo(
     } | null>(null);
     const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
     const [couponLoading, setCouponLoading] = useState(false);
+    const couponStorageKey = useMemo(
+      () => `checkout_coupon_${isBuyNow && buyNowId ? `buynow_${buyNowId}` : "cart"}`,
+      [buyNowId, isBuyNow]
+    );
     const appliedCouponCodeRef = useRef<string>("");
+
+    useEffect(() => {
+      if (typeof window === "undefined") return;
+      const savedCode = sessionStorage.getItem(couponStorageKey) || "";
+      if (savedCode && !appliedCouponCodeRef.current) {
+        appliedCouponCodeRef.current = savedCode;
+        setCouponInput(savedCode);
+      }
+    }, [couponStorageKey]);
 
     // Initialize Order
     const initOrder = useCallback(async (couponOverride?: string) => {
@@ -314,6 +327,29 @@ const CheckoutClient = memo(
               if (totalAppliedDiscount <= 0) {
                 appliedCouponCodeRef.current = "";
                 setAppliedCoupon(null);
+                if (typeof window !== "undefined") {
+                  sessionStorage.removeItem(couponStorageKey);
+                }
+                if (res.data?.couponWarning) {
+                  toast({
+                    title: "Coupon removed",
+                    description: res.data.couponWarning,
+                    status: "warning",
+                    duration: 3000,
+                    isClosable: true,
+                  });
+                }
+              } else {
+                const serverCode =
+                  (res.data?.orders || []).find((o: any) => o?.couponCode)?.couponCode ||
+                  effectiveCoupon;
+                appliedCouponCodeRef.current = serverCode;
+                setCouponInput(serverCode);
+                setAppliedCoupon({
+                  code: serverCode,
+                  discountAmount: totalAppliedDiscount,
+                  message: `Coupon ${serverCode} applied! You saved ₹${totalAppliedDiscount}`,
+                });
               }
             }
             if (res.data?.shippingAddress?._id) {
@@ -354,10 +390,12 @@ const CheckoutClient = memo(
       buyNowId,
       buyNowProduct,
       cartStore,
+      couponStorageKey,
       isBuyNow,
       orderStore,
       selectedAddress,
       shopStore,
+      toast,
     ]);
 
     const handleApplyCoupon = useCallback(
@@ -383,19 +421,24 @@ const CheckoutClient = memo(
           const data = res.data?.data;
           if (data) {
             appliedCouponCodeRef.current = data.code;
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem(couponStorageKey, data.code);
+            }
             setCouponInput(data.code);
             setAppliedCoupon({
               code: data.code,
               discountAmount: Number(data.discountAmount || 0),
               message: data.message || `Coupon ${data.code} applied!`,
             });
-            toast({
-              title: data.message || `Coupon ${data.code} applied`,
-              status: "success",
-              duration: 2500,
-              isClosable: true,
-            });
             await initOrder(data.code);
+            if (appliedCouponCodeRef.current === data.code) {
+              toast({
+                title: data.message || `Coupon ${data.code} applied`,
+                status: "success",
+                duration: 2500,
+                isClosable: true,
+              });
+            }
           }
         } catch (err: any) {
           toast({
@@ -409,11 +452,14 @@ const CheckoutClient = memo(
           setCouponLoading(false);
         }
       },
-      [buyNowProduct, cartStore.cartItems, couponInput, couponLoading, initOrder, isBuyNow, toast]
+      [buyNowProduct, cartStore.cartItems, couponInput, couponLoading, couponStorageKey, initOrder, isBuyNow, toast]
     );
 
     const handleRemoveCoupon = useCallback(async () => {
       appliedCouponCodeRef.current = "";
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem(couponStorageKey);
+      }
       setAppliedCoupon(null);
       setCouponInput("");
       await initOrder("");
@@ -422,7 +468,7 @@ const CheckoutClient = memo(
         status: "info",
         duration: 1800,
       });
-    }, [initOrder, toast]);
+    }, [couponStorageKey, initOrder, toast]);
 
     useEffect(() => {
       if (auth.token) {
@@ -585,7 +631,7 @@ const CheckoutClient = memo(
           (a: any) => (a._id || a.id) === selectedAddress
         );
 
-        if (paymentMethod === "cod") {
+        if (paymentMethod === "cod" || pricing.total <= 0) {
           const initializedOrderIds = Array.isArray(initializedOrder?.orders)
             ? initializedOrder.orders.map((o: any) => o?._id).filter(Boolean)
             : [];
@@ -596,6 +642,11 @@ const CheckoutClient = memo(
           };
 
           await stores.orderStore.confirmOrder(payload);
+
+          appliedCouponCodeRef.current = "";
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem(couponStorageKey);
+          }
 
           toast({
             title: "Order Placed Successfully! 🎉",
@@ -723,6 +774,10 @@ const CheckoutClient = memo(
                   });
                   if (!isBuyNow) {
                     cartStore.clearCart();
+                  }
+                  appliedCouponCodeRef.current = "";
+                  if (typeof window !== "undefined") {
+                    sessionStorage.removeItem(couponStorageKey);
                   }
                   router.push("/account?tab=orders");
                 } else {
@@ -991,19 +1046,26 @@ const CheckoutClient = memo(
         );
       const tax = quoteTax || 0;
 
-      // Delivery Fee
-      const quoteDelivery = quote?.breakup?.find(
+      // Delivery Fee (sum across all vendor quotes in multi-seller cart)
+      const deliveryBreakups = (quote?.breakup || []).filter(
         (b: any) => b.title_type === "delivery"
-      )?.price?.value;
+      );
+      const quoteDelivery =
+        deliveryBreakups.length > 0
+          ? deliveryBreakups.reduce(
+              (sum: number, b: any) => sum + parseFloat(b.price?.value || 0),
+              0
+            )
+          : undefined;
 
       const isFreeDelivery =
         subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
       const deliveryFee =
         quoteDelivery !== undefined
-          ? parseFloat(quoteDelivery)
+          ? quoteDelivery
           : isFreeDelivery
           ? 0
-          : 40;
+          : 50;
 
       // Coupon Discount
       const ordersList = Array.isArray(initializedOrder?.orders)
@@ -1019,11 +1081,11 @@ const CheckoutClient = memo(
           : appliedCoupon?.discountAmount || 0;
 
       // Total
+      const hasQuoteTotal = quote?.price?.value !== undefined && quote?.price?.value !== null;
       const quoteTotal = parseFloat(quote?.price?.value || "0");
-      const total =
-        quoteTotal && quoteTotal > 0
-          ? quoteTotal
-          : Math.max(0, subtotal + deliveryFee - couponDiscount);
+      const total = hasQuoteTotal
+        ? Math.max(0, quoteTotal)
+        : Math.max(0, subtotal + deliveryFee - couponDiscount);
 
       return {
         subtotal,
@@ -1823,7 +1885,7 @@ const CheckoutClient = memo(
                             Available shop coupons:
                           </Text>
                           <HStack spacing={1.5} flexWrap="wrap" rowGap={1.5}>
-                            {availableCoupons.slice(0, 4).map((c: any) => (
+                            {availableCoupons.map((c: any) => (
                               <Button
                                 key={c._id || c.code}
                                 size="xs"
@@ -1833,12 +1895,20 @@ const CheckoutClient = memo(
                                 borderRadius="lg"
                                 fontSize="11px"
                                 fontWeight="800"
+                                isDisabled={couponLoading}
                                 onClick={() => void handleApplyCoupon(c.code)}
                               >
                                 {c.code} •{" "}
                                 {c.discountType === "percentage"
-                                  ? `${c.discountValue}% OFF`
+                                  ? `${c.discountValue}% OFF${
+                                      Number(c.maxDiscountAmount || 0) > 0
+                                        ? ` (up to ₹${c.maxDiscountAmount})`
+                                        : ""
+                                    }`
                                   : `₹${c.discountValue} OFF`}
+                                {Number(c.minOrderAmount || 0) > 0
+                                  ? ` (Min ₹${c.minOrderAmount})`
+                                  : ""}
                               </Button>
                             ))}
                           </HStack>
