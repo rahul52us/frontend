@@ -251,12 +251,14 @@ const CheckoutClient = memo(
       cashbackRatePercent: number;
       maxCashbackPerOrder: number;
       minOrderForCashback: number;
+      cashbackScope: "all" | "selected";
     }>({
       walletRedemptionEnabled: true,
       cashbackEnabled: true,
       cashbackRatePercent: 2,
       maxCashbackPerOrder: 100,
       minOrderForCashback: 50,
+      cashbackScope: "all",
     });
     const [useWallet, setUseWallet] = useState<boolean>(false);
     const useWalletRef = useRef<boolean>(false);
@@ -311,6 +313,7 @@ const CheckoutClient = memo(
               cashbackRatePercent: Number(d.cashbackRatePercent ?? 2),
               maxCashbackPerOrder: Number(d.maxCashbackPerOrder ?? 100),
               minOrderForCashback: Number(d.minOrderForCashback ?? 50),
+              cashbackScope: d.cashbackScope === "selected" ? "selected" : "all",
             });
           }
         })
@@ -2205,27 +2208,47 @@ const CheckoutClient = memo(
                     </Flex>
                   )}
 
-                  {walletConfig.cashbackEnabled &&
-                    walletConfig.cashbackRatePercent > 0 &&
-                    walletConfig.maxCashbackPerOrder > 0 &&
-                    pricing.total >= walletConfig.minOrderForCashback && (
-                    <Flex
-                      align="center"
-                      justify="space-between"
-                      px={3}
-                      py={2}
-                      borderRadius="10px"
-                      bg="green.50"
-                      _dark={{ bg: "rgba(34, 197, 94, 0.12)" }}
-                    >
-                      <Text fontSize="11px" fontWeight="700" color="green.700" _dark={{ color: "green.300" }}>
-                        Loyalty Cashback on Delivery ({walletConfig.cashbackRatePercent}%)
-                      </Text>
-                      <Text fontSize="11px" fontWeight="800" color="green.700" _dark={{ color: "green.300" }}>
-                        +₹{Math.min(walletConfig.maxCashbackPerOrder, Math.max(1, Math.round(pricing.total * (walletConfig.cashbackRatePercent / 100))))}
-                      </Text>
-                    </Flex>
-                  )}
+                  {(() => {
+                    if (
+                      !walletConfig.cashbackEnabled ||
+                      walletConfig.cashbackRatePercent <= 0 ||
+                      walletConfig.maxCashbackPerOrder <= 0
+                    ) {
+                      return null;
+                    }
+                    const serverEstimated = initializedOrder?.estimatedCashback;
+                    const rate = walletConfig.cashbackRatePercent / 100;
+                    const estimatedCashback =
+                      typeof serverEstimated === "number"
+                        ? serverEstimated
+                        : walletConfig.cashbackScope === "all" &&
+                          pricing.total >= walletConfig.minOrderForCashback
+                        ? Math.min(
+                            walletConfig.maxCashbackPerOrder,
+                            Math.max(1, Math.round(pricing.total * rate))
+                          )
+                        : 0;
+
+                    if (estimatedCashback <= 0) return null;
+                    return (
+                      <Flex
+                        align="center"
+                        justify="space-between"
+                        px={3}
+                        py={2}
+                        borderRadius="10px"
+                        bg="green.50"
+                        _dark={{ bg: "rgba(34, 197, 94, 0.12)" }}
+                      >
+                        <Text fontSize="11px" fontWeight="700" color="green.700" _dark={{ color: "green.300" }}>
+                          Loyalty Cashback on Delivery ({walletConfig.cashbackRatePercent}%)
+                        </Text>
+                        <Text fontSize="11px" fontWeight="800" color="green.700" _dark={{ color: "green.300" }}>
+                          +₹{estimatedCashback}
+                        </Text>
+                      </Flex>
+                    );
+                  })()}
 
                   <Flex justify="space-between" align="center">
                     <HStack spacing={1.5} align="center">

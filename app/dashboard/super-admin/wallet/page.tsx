@@ -10,31 +10,22 @@ import {
   FormLabel,
   HStack,
   Icon,
-  Input,
-  InputGroup,
-  InputLeftElement,
   NumberDecrementStepper,
   NumberIncrementStepper,
   NumberInput,
   NumberInputField,
   NumberInputStepper,
-  Select,
   SimpleGrid,
   Skeleton,
   Switch,
-  Table,
-  Tbody,
-  Td,
   Text,
-  Th,
-  Thead,
-  Tr,
+  useDisclosure,
   useToast,
   VStack,
 } from "@chakra-ui/react";
 import axios from "axios";
 import React, { useCallback, useEffect, useState } from "react";
-import { FiAward, FiGift, FiRefreshCw, FiSave, FiSearch, FiShield, FiUsers } from "react-icons/fi";
+import { FiAward, FiGift, FiRefreshCw, FiSave, FiShield, FiShoppingBag, FiUsers } from "react-icons/fi";
 import { FaWallet } from "react-icons/fa";
 import { dashboardPalette } from "../../../layouts/dashboardLayout/dashboardPalette";
 import {
@@ -45,55 +36,32 @@ import {
   MerchantPanel,
   MerchantStatCard,
 } from "../../components/common/merchantDashboardUI";
-
-interface WalletConfigState {
-  referralEnabled: boolean;
-  referralRewardRupees: number;
-  cashbackEnabled: boolean;
-  cashbackRatePercent: number;
-  maxCashbackPerOrder: number;
-  minOrderForCashback: number;
-  walletRedemptionEnabled: boolean;
-}
-
-const DEFAULT_CONFIG: WalletConfigState = {
-  referralEnabled: true,
-  referralRewardRupees: 50,
-  cashbackEnabled: true,
-  cashbackRatePercent: 2,
-  maxCashbackPerOrder: 100,
-  minOrderForCashback: 50,
-  walletRedemptionEnabled: true,
-};
-
-interface ReferralAuditRow {
-  id: string;
-  friend: {
-    id: string;
-    name: string;
-    phone: string;
-    isActive: boolean;
-    joinedAt?: string;
-  };
-  referrer: {
-    id: string;
-    name: string;
-    phone: string;
-    referralCode: string;
-  } | null;
-  status: "rewarded" | "pending" | "unverified";
-  buyerBonus: number;
-  referrerBonus: number;
-  totalBonus: number;
-  orderNumber: string | null;
-  rewardedAt: string | null;
-}
+import CashbackShopsDrawer from "./components/CashbackShopsDrawer";
+import ReferralTrackingPanel from "./components/ReferralTrackingPanel";
+import {
+  CashbackShopItem,
+  DEFAULT_WALLET_CONFIG,
+  ReferralAuditRow,
+  WalletConfigState,
+} from "./types";
 
 export default function SuperAdminWalletConfigPage() {
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [config, setConfig] = useState<WalletConfigState>(DEFAULT_CONFIG);
+  const [activeTab, setActiveTab] = useState<"rules" | "tracking">("rules");
+  const [config, setConfig] = useState<WalletConfigState>(DEFAULT_WALLET_CONFIG);
+  const [savedConfig, setSavedConfig] = useState<WalletConfigState>(DEFAULT_WALLET_CONFIG);
+  const { isOpen: isShopDrawerOpen, onOpen: onShopDrawerOpen, onClose: onShopDrawerClose } = useDisclosure();
+  const [shops, setShops] = useState<CashbackShopItem[]>([]);
+  const [shopsLoading, setShopsLoading] = useState(false);
+  const [shopSearch, setShopSearch] = useState("");
+  const [shopFilter, setShopFilter] = useState<"all" | "selected">("all");
+  const [shopPage, setShopPage] = useState(1);
+  const [shopSummary, setShopSummary] = useState({ totalShops: 0, selectedCount: 0 });
+  const [shopPagination, setShopPagination] = useState({ page: 1, totalPages: 1, total: 0 });
+  const [togglingShopId, setTogglingShopId] = useState<string | null>(null);
+  const [bulkUpdatingShops, setBulkUpdatingShops] = useState(false);
 
   const [auditLoading, setAuditLoading] = useState(true);
   const [auditSearch, setAuditSearch] = useState("");
@@ -122,15 +90,24 @@ export default function SuperAdminWalletConfigPage() {
     try {
       const res = await axios.get("/wallet/config");
       if (res.data?.data) {
-        setConfig({
+        const loaded: WalletConfigState = {
           referralEnabled: res.data.data.referralEnabled !== false,
           referralRewardRupees: Number(res.data.data.referralRewardRupees ?? 50),
           cashbackEnabled: res.data.data.cashbackEnabled !== false,
           cashbackRatePercent: Number(res.data.data.cashbackRatePercent ?? 2),
           maxCashbackPerOrder: Number(res.data.data.maxCashbackPerOrder ?? 100),
           minOrderForCashback: Number(res.data.data.minOrderForCashback ?? 50),
+          cashbackScope: res.data.data.cashbackScope === "selected" ? "selected" : "all",
           walletRedemptionEnabled: res.data.data.walletRedemptionEnabled !== false,
-        });
+        };
+        setConfig(loaded);
+        setSavedConfig(loaded);
+        if (res.data.data.cashbackEligibleShopsCount !== undefined) {
+          setShopSummary((prev) => ({
+            ...prev,
+            selectedCount: Number(res.data.data.cashbackEligibleShopsCount || 0),
+          }));
+        }
       }
     } catch (err: any) {
       toast({
@@ -147,6 +124,94 @@ export default function SuperAdminWalletConfigPage() {
   useEffect(() => {
     void fetchConfig();
   }, [fetchConfig]);
+
+  const fetchCashbackShops = useCallback(async () => {
+    setShopsLoading(true);
+    try {
+      const res = await axios.get("/wallet/admin/cashback-shops", {
+        params: {
+          page: shopPage,
+          limit: 12,
+          filter: shopFilter,
+          ...(shopSearch.trim() ? { search: shopSearch.trim() } : {}),
+        },
+      });
+      const d = res.data?.data;
+      if (d) {
+        setShops(Array.isArray(d.shops) ? d.shops : []);
+        if (d.summary) setShopSummary(d.summary);
+        if (d.pagination) {
+          setShopPagination({
+            page: Number(d.pagination.page || 1),
+            totalPages: Number(d.pagination.totalPages || 1),
+            total: Number(d.pagination.total || 0),
+          });
+        }
+      }
+    } catch {
+      setShops([]);
+    } finally {
+      setShopsLoading(false);
+    }
+  }, [shopFilter, shopPage, shopSearch]);
+
+  useEffect(() => {
+    if (!config.cashbackEnabled || config.cashbackScope !== "selected") return;
+    const timer = setTimeout(() => {
+      void fetchCashbackShops();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [config.cashbackEnabled, config.cashbackScope, fetchCashbackShops]);
+
+  const handleToggleShopCashback = async (shopId: string, nextEnabled: boolean) => {
+    setTogglingShopId(shopId);
+    try {
+      const res = await axios.patch(`/wallet/admin/cashback-shops/${shopId}`, {
+        enabled: nextEnabled,
+      });
+      setShops((prev) =>
+        prev.map((s) => (s._id === shopId ? { ...s, enabled: nextEnabled } : s))
+      );
+      if (res.data?.data?.selectedCount !== undefined) {
+        setShopSummary((prev) => ({ ...prev, selectedCount: Number(res.data.data.selectedCount) }));
+      }
+    } catch (err: any) {
+      toast({
+        title: "Update failed",
+        description: err?.response?.data?.message || "Could not update shop.",
+        status: "error",
+        duration: 2500,
+      });
+    } finally {
+      setTogglingShopId(null);
+    }
+  };
+
+  const handleBulkShopCashback = async (action: "enable_all" | "disable_all") => {
+    setBulkUpdatingShops(true);
+    try {
+      const res = await axios.post("/wallet/admin/cashback-shops/bulk", {
+        action,
+        ...(shopSearch.trim() ? { search: shopSearch.trim() } : {}),
+      });
+      toast({
+        title: action === "enable_all" ? "Shops Enabled" : "Shops Disabled",
+        description: res.data?.message || "Updated cashback shops.",
+        status: "success",
+        duration: 2500,
+      });
+      await fetchCashbackShops();
+    } catch (err: any) {
+      toast({
+        title: "Bulk update failed",
+        description: err?.response?.data?.message || "Could not update shops.",
+        status: "error",
+        duration: 2500,
+      });
+    } finally {
+      setBulkUpdatingShops(false);
+    }
+  };
 
   const fetchReferralAudit = useCallback(async () => {
     setAuditLoading(true);
@@ -190,15 +255,18 @@ export default function SuperAdminWalletConfigPage() {
     try {
       const res = await axios.put("/wallet/config", config);
       if (res.data?.data) {
-        setConfig({
+        const nextSaved: WalletConfigState = {
           referralEnabled: res.data.data.referralEnabled !== false,
           referralRewardRupees: Number(res.data.data.referralRewardRupees ?? 50),
           cashbackEnabled: res.data.data.cashbackEnabled !== false,
           cashbackRatePercent: Number(res.data.data.cashbackRatePercent ?? 2),
           maxCashbackPerOrder: Number(res.data.data.maxCashbackPerOrder ?? 100),
           minOrderForCashback: Number(res.data.data.minOrderForCashback ?? 50),
+          cashbackScope: res.data.data.cashbackScope === "selected" ? "selected" : "all",
           walletRedemptionEnabled: res.data.data.walletRedemptionEnabled !== false,
-        });
+        };
+        setConfig(nextSaved);
+        setSavedConfig(nextSaved);
       }
       toast({
         title: "Settings saved",
@@ -224,24 +292,40 @@ export default function SuperAdminWalletConfigPage() {
     config.walletRedemptionEnabled,
   ].filter(Boolean).length;
 
+  const hasUnsavedChanges = JSON.stringify(config) !== JSON.stringify(savedConfig);
+
   return (
     <MerchantPageShell>
       <MerchantPageHeader
         icon={FaWallet}
         title="Wallet & Referral Rules"
-        description="Start, pause, or tune referral bonuses, loyalty cashback %, and checkout wallet redemption across the platform."
+        description="Control referral bonuses, loyalty cashback & checkout wallet."
         badges={
-          <HStack spacing={2}>
+          <HStack spacing={2} flexWrap="wrap">
             <MerchantBadge tone={activeProgramsCount > 0 ? "success" : "soft"}>
               {activeProgramsCount}/3 Active
             </MerchantBadge>
             <MerchantBadge tone={config.referralEnabled ? "accent" : "soft"}>
               {config.referralEnabled ? `₹${config.referralRewardRupees} Invite` : "Referral Paused"}
             </MerchantBadge>
+            {hasUnsavedChanges && (
+              <Badge colorScheme="orange" borderRadius="full" px={2.5} py={0.5} fontSize="10px">
+                Unsaved Changes
+              </Badge>
+            )}
           </HStack>
         }
         actions={
           <HStack spacing={2.5}>
+            {hasUnsavedChanges && (
+              <Button
+                {...merchantGhostButtonProps}
+                onClick={() => setConfig(savedConfig)}
+                isDisabled={loading || saving}
+              >
+                Discard
+              </Button>
+            )}
             <Button
               {...merchantGhostButtonProps}
               leftIcon={<FiRefreshCw />}
@@ -336,10 +420,60 @@ export default function SuperAdminWalletConfigPage() {
         />
       </SimpleGrid>
 
-      {loading ? (
+      {/* Segmented Section Tabs */}
+      <Flex mb={{ base: 4, md: 5 }}>
+        <HStack
+          spacing={1}
+          p={1}
+          w={{ base: "full", sm: "auto" }}
+          borderRadius="14px"
+          bg={subBg}
+          border="1px solid"
+          borderColor={dashboardPalette.border}
+        >
+          <Button
+            size="sm"
+            flex={{ base: 1, sm: "initial" }}
+            borderRadius="10px"
+            px={{ base: 2.5, sm: 4 }}
+            fontSize={{ base: "xs", sm: "sm" }}
+            leftIcon={<Icon as={FiShield} boxSize={{ base: 3.5, sm: 4 }} />}
+            bg={activeTab === "rules" ? "var(--color-primary)" : "transparent"}
+            color={activeTab === "rules" ? "white" : mutedCol}
+            _hover={activeTab === "rules" ? { bg: "var(--color-primary-hover)" } : { color: titleCol, bg: cardBg }}
+            onClick={() => setActiveTab("rules")}
+          >
+            Program Rules
+          </Button>
+          <Button
+            size="sm"
+            flex={{ base: 1, sm: "initial" }}
+            borderRadius="10px"
+            px={{ base: 2.5, sm: 4 }}
+            fontSize={{ base: "xs", sm: "sm" }}
+            leftIcon={<Icon as={FiUsers} boxSize={{ base: 3.5, sm: 4 }} />}
+            bg={activeTab === "tracking" ? "var(--color-primary)" : "transparent"}
+            color={activeTab === "tracking" ? "white" : mutedCol}
+            _hover={activeTab === "tracking" ? { bg: "var(--color-primary-hover)" } : { color: titleCol, bg: cardBg }}
+            onClick={() => setActiveTab("tracking")}
+          >
+            Referrals
+            <Badge
+              ml={1.5}
+              borderRadius="full"
+              px={1.5}
+              fontSize="10px"
+              colorScheme={activeTab === "tracking" ? "whiteAlpha" : "brand"}
+            >
+              {auditSummary.totalReferrals}
+            </Badge>
+          </Button>
+        </HStack>
+      </Flex>
+
+      {activeTab === "rules" && (loading ? (
         <VStack spacing={4}>
-          <SimpleGrid columns={{ base: 1, xl: 3 }} spacing={{ base: 4, md: 5 }} w="full">
-            <Skeleton h="220px" w="full" borderRadius="18px" />
+          <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 4, md: 5 }} w="full">
             <Skeleton h="220px" w="full" borderRadius="18px" />
             <Skeleton h="220px" w="full" borderRadius="18px" />
           </SimpleGrid>
@@ -347,7 +481,7 @@ export default function SuperAdminWalletConfigPage() {
         </VStack>
       ) : (
         <VStack spacing={{ base: 4, md: 5 }} align="stretch">
-          <SimpleGrid columns={{ base: 1, xl: 3 }} spacing={{ base: 4, md: 5 }} alignItems="stretch">
+          <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 4, md: 5 }} alignItems="stretch">
             {/* Referral Program Panel */}
             <MerchantPanel display="flex" flexDirection="column" justifyContent="space-between">
               <Flex justify="space-between" align="flex-start" gap={3} mb={3.5}>
@@ -416,127 +550,27 @@ export default function SuperAdminWalletConfigPage() {
                     Credited to both inviter &amp; new buyer on 1st delivery.
                   </FormHelperText>
                 </FormControl>
-              </Box>
-            </MerchantPanel>
-
-            {/* Loyalty Cashback Panel */}
-            <MerchantPanel display="flex" flexDirection="column" justifyContent="space-between">
-              <Flex justify="space-between" align="flex-start" gap={3} mb={3.5}>
-                <HStack spacing={2.5} align="flex-start" minW={0}>
-                  <Flex
-                    w="38px"
-                    h="38px"
-                    borderRadius="12px"
-                    bg={dashboardPalette.successSoft}
-                    color={dashboardPalette.success}
-                    align="center"
-                    justify="center"
-                    flexShrink={0}
-                    mt={0.5}
-                  >
-                    <Icon as={FiAward} boxSize={4} />
-                  </Flex>
-                  <Box minW={0}>
-                    <HStack spacing={2} flexWrap="wrap">
-                      <Text fontSize="sm" fontWeight="800" color={titleCol}>
-                        Loyalty Cashback
-                      </Text>
-                      <MerchantBadge tone={config.cashbackEnabled ? "success" : "soft"}>
-                        {config.cashbackEnabled ? "Active" : "Paused"}
-                      </MerchantBadge>
-                    </HStack>
-                    <Text fontSize="xs" color={mutedCol} mt={0.5}>
-                      Auto-credit points on every delivered order.
-                    </Text>
-                  </Box>
+                <HStack spacing={1.5} mt={2.5} flexWrap="wrap">
+                  {[25, 50, 100, 200].map((amt) => (
+                    <Button
+                      key={amt}
+                      size="xs"
+                      borderRadius="full"
+                      isDisabled={!config.referralEnabled}
+                      variant={config.referralRewardRupees === amt ? "solid" : "outline"}
+                      colorScheme={config.referralRewardRupees === amt ? "brand" : "gray"}
+                      onClick={() => setConfig((prev) => ({ ...prev, referralRewardRupees: amt }))}
+                    >
+                      ₹{amt}
+                    </Button>
+                  ))}
                 </HStack>
-                <Switch
-                  size="md"
-                  colorScheme="brand"
-                  flexShrink={0}
-                  isChecked={config.cashbackEnabled}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, cashbackEnabled: e.target.checked }))}
-                />
+              </Box>
+
+              <Flex mt={3} pt={3} borderTop="1px dashed" borderColor={dashboardPalette.border} justify="space-between" align="center" fontSize="11px">
+                <Text color={mutedCol} fontWeight="600">Total Payout / Invite</Text>
+                <Text color={titleCol} fontWeight="800">₹{config.referralRewardRupees * 2} (₹{config.referralRewardRupees} × 2)</Text>
               </Flex>
-
-              <SimpleGrid columns={3} spacing={2.5} p={3.5} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
-                <FormControl isDisabled={!config.cashbackEnabled}>
-                  <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
-                    Rate (%)
-                  </FormLabel>
-                  <NumberInput
-                    min={0}
-                    max={50}
-                    step={0.5}
-                    precision={1}
-                    size="sm"
-                    focusBorderColor="var(--color-primary)"
-                    value={config.cashbackRatePercent}
-                    onChange={(_, val) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        cashbackRatePercent: Number.isFinite(val) ? val : 0,
-                      }))
-                    }
-                  >
-                    <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
-                    <NumberInputStepper>
-                      <NumberIncrementStepper />
-                      <NumberDecrementStepper />
-                    </NumberInputStepper>
-                  </NumberInput>
-                </FormControl>
-
-                <FormControl isDisabled={!config.cashbackEnabled}>
-                  <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
-                    Max Cap (₹)
-                  </FormLabel>
-                  <NumberInput
-                    min={0}
-                    max={5000}
-                    size="sm"
-                    focusBorderColor="var(--color-primary)"
-                    value={config.maxCashbackPerOrder}
-                    onChange={(_, val) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        maxCashbackPerOrder: Number.isFinite(val) ? val : 0,
-                      }))
-                    }
-                  >
-                    <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
-                    <NumberInputStepper>
-                      <NumberIncrementStepper />
-                      <NumberDecrementStepper />
-                    </NumberInputStepper>
-                  </NumberInput>
-                </FormControl>
-
-                <FormControl isDisabled={!config.cashbackEnabled}>
-                  <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
-                    Min Order (₹)
-                  </FormLabel>
-                  <NumberInput
-                    min={0}
-                    max={100000}
-                    size="sm"
-                    focusBorderColor="var(--color-primary)"
-                    value={config.minOrderForCashback}
-                    onChange={(_, val) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        minOrderForCashback: Number.isFinite(val) ? val : 0,
-                      }))
-                    }
-                  >
-                    <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
-                    <NumberInputStepper>
-                      <NumberIncrementStepper />
-                      <NumberDecrementStepper />
-                    </NumberInputStepper>
-                  </NumberInput>
-                </FormControl>
-              </SimpleGrid>
             </MerchantPanel>
 
             {/* Checkout Wallet Redemption Panel */}
@@ -589,8 +623,254 @@ export default function SuperAdminWalletConfigPage() {
                   Buyers see a &ldquo;Use Wallet Balance&rdquo; toggle at checkout. When paused, existing balances remain safe.
                 </Text>
               </Box>
+
+              <Flex mt={3} pt={3} borderTop="1px dashed" borderColor={dashboardPalette.border} justify="space-between" align="center" fontSize="11px">
+                <Text color={mutedCol} fontWeight="600">Cancel / Return Policy</Text>
+                <Text color={titleCol} fontWeight="800">Auto-refunded to wallet</Text>
+              </Flex>
             </MerchantPanel>
           </SimpleGrid>
+
+          {/* Loyalty Cashback Panel (Full Width) */}
+          <MerchantPanel>
+            <Flex justify="space-between" align="flex-start" gap={3} mb={3.5}>
+              <HStack spacing={2.5} align="flex-start" minW={0}>
+                <Flex
+                  w="38px"
+                  h="38px"
+                  borderRadius="12px"
+                  bg={dashboardPalette.successSoft}
+                  color={dashboardPalette.success}
+                  align="center"
+                  justify="center"
+                  flexShrink={0}
+                  mt={0.5}
+                >
+                  <Icon as={FiAward} boxSize={4} />
+                </Flex>
+                <Box minW={0}>
+                  <HStack spacing={2} flexWrap="wrap">
+                    <Text fontSize="sm" fontWeight="800" color={titleCol}>
+                      Loyalty Cashback
+                    </Text>
+                    <MerchantBadge tone={config.cashbackEnabled ? "success" : "soft"}>
+                      {config.cashbackEnabled ? "Active" : "Paused"}
+                    </MerchantBadge>
+                  </HStack>
+                  <Text fontSize="xs" color={mutedCol} mt={0.5}>
+                    Auto-credit points on every delivered order.
+                  </Text>
+                </Box>
+              </HStack>
+              <Switch
+                size="md"
+                colorScheme="brand"
+                flexShrink={0}
+                isChecked={config.cashbackEnabled}
+                onChange={(e) => setConfig((prev) => ({ ...prev, cashbackEnabled: e.target.checked }))}
+              />
+            </Flex>
+
+            <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3} p={3.5} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
+              <FormControl isDisabled={!config.cashbackEnabled}>
+                <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
+                  Cashback Rate (%)
+                </FormLabel>
+                <NumberInput
+                  min={0}
+                  max={50}
+                  step={0.5}
+                  precision={1}
+                  size="sm"
+                  focusBorderColor="var(--color-primary)"
+                  value={config.cashbackRatePercent}
+                  onChange={(_, val) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      cashbackRatePercent: Number.isFinite(val) ? val : 0,
+                    }))
+                  }
+                >
+                  <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
+                  <NumberInputStepper>
+                    <NumberIncrementStepper />
+                    <NumberDecrementStepper />
+                  </NumberInputStepper>
+                </NumberInput>
+              </FormControl>
+
+              <FormControl isDisabled={!config.cashbackEnabled}>
+                <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
+                  Max Cap / Order (₹)
+                </FormLabel>
+                <NumberInput
+                  min={0}
+                  max={5000}
+                  size="sm"
+                  focusBorderColor="var(--color-primary)"
+                  value={config.maxCashbackPerOrder}
+                  onChange={(_, val) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      maxCashbackPerOrder: Number.isFinite(val) ? val : 0,
+                    }))
+                  }
+                >
+                  <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
+                  <NumberInputStepper>
+                    <NumberIncrementStepper />
+                    <NumberDecrementStepper />
+                  </NumberInputStepper>
+                </NumberInput>
+              </FormControl>
+
+              <FormControl isDisabled={!config.cashbackEnabled}>
+                <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
+                  Minimum Order Value (₹)
+                </FormLabel>
+                <NumberInput
+                  min={0}
+                  max={100000}
+                  size="sm"
+                  focusBorderColor="var(--color-primary)"
+                  value={config.minOrderForCashback}
+                  onChange={(_, val) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      minOrderForCashback: Number.isFinite(val) ? val : 0,
+                    }))
+                  }
+                >
+                  <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
+                  <NumberInputStepper>
+                    <NumberIncrementStepper />
+                    <NumberDecrementStepper />
+                  </NumberInputStepper>
+                </NumberInput>
+              </FormControl>
+            </SimpleGrid>
+
+            <Box mt={3} pt={3} borderTop="1px dashed" borderColor={dashboardPalette.border}>
+              <Flex justify="space-between" align="center" gap={2} flexWrap="wrap" mb={2.5}>
+                <HStack spacing={1.5} flexWrap="wrap">
+                  <Text fontSize="11px" fontWeight="700" color={mutedCol}>
+                    Quick Rate:
+                  </Text>
+                  {[1, 2, 5, 10].map((pct) => (
+                    <Button
+                      key={pct}
+                      size="xs"
+                      borderRadius="full"
+                      isDisabled={!config.cashbackEnabled}
+                      variant={config.cashbackRatePercent === pct ? "solid" : "outline"}
+                      colorScheme={config.cashbackRatePercent === pct ? "brand" : "gray"}
+                      onClick={() => setConfig((prev) => ({ ...prev, cashbackRatePercent: pct }))}
+                    >
+                      {pct}%
+                    </Button>
+                  ))}
+                </HStack>
+                <Text fontSize="11px" fontWeight="700" color={config.cashbackEnabled ? dashboardPalette.success : mutedCol}>
+                  {config.cashbackEnabled
+                    ? `Preview: ₹1,000 order → +₹${
+                        1000 >= config.minOrderForCashback
+                          ? Math.min(config.maxCashbackPerOrder, Math.max(1, Math.round(1000 * (config.cashbackRatePercent / 100))))
+                          : 0
+                      } cashback`
+                    : "Cashback currently paused"}
+                </Text>
+              </Flex>
+
+              <Flex justify="space-between" align="center" gap={2} flexWrap="wrap">
+                <Text fontSize="xs" fontWeight="700" color={titleCol}>
+                  Eligible Sellers
+                </Text>
+                <HStack
+                  spacing={1}
+                  p={0.5}
+                  borderRadius="10px"
+                  bg={subBg}
+                  border="1px solid"
+                  borderColor={dashboardPalette.border}
+                >
+                  <Button
+                    size="xs"
+                    borderRadius="8px"
+                    px={3}
+                    isDisabled={!config.cashbackEnabled}
+                    variant={config.cashbackScope === "all" ? "solid" : "ghost"}
+                    colorScheme={config.cashbackScope === "all" ? "brand" : "gray"}
+                    onClick={() => setConfig((prev) => ({ ...prev, cashbackScope: "all" }))}
+                  >
+                    All Shops
+                  </Button>
+                  <Button
+                    size="xs"
+                    borderRadius="8px"
+                    px={3}
+                    isDisabled={!config.cashbackEnabled}
+                    variant={config.cashbackScope === "selected" ? "solid" : "ghost"}
+                    colorScheme={config.cashbackScope === "selected" ? "brand" : "gray"}
+                    onClick={() => setConfig((prev) => ({ ...prev, cashbackScope: "selected" }))}
+                  >
+                    Selected Shops
+                  </Button>
+                </HStack>
+              </Flex>
+
+              {config.cashbackEnabled && config.cashbackScope === "selected" && (
+                <Flex
+                  mt={3}
+                  p={3}
+                  borderRadius="12px"
+                  bg={subBg}
+                  border="1px solid"
+                  borderColor={dashboardPalette.border}
+                  justify="space-between"
+                  align="center"
+                  gap={3}
+                >
+                  <HStack spacing={2.5} minW={0}>
+                    <Flex
+                      w="34px"
+                      h="34px"
+                      borderRadius="10px"
+                      bg={dashboardPalette.successSoft}
+                      color={dashboardPalette.success}
+                      align="center"
+                      justify="center"
+                      flexShrink={0}
+                    >
+                      <Icon as={FiShoppingBag} boxSize={4} />
+                    </Flex>
+                    <Box minW={0}>
+                      <Text fontSize="xs" fontWeight="800" color={titleCol} noOfLines={1}>
+                        {shopSummary.selectedCount} Shop{shopSummary.selectedCount === 1 ? "" : "s"} Enabled
+                      </Text>
+                      <Text fontSize="11px" color={mutedCol} noOfLines={1}>
+                        {shopSummary.selectedCount === 0
+                          ? "Pick eligible sellers"
+                          : "Selected shops earn cashback"}
+                      </Text>
+                    </Box>
+                  </HStack>
+                  <Button
+                    size="xs"
+                    h="32px"
+                    px={3}
+                    flexShrink={0}
+                    borderRadius="10px"
+                    bg="var(--color-primary)"
+                    _hover={{ bg: "var(--color-primary-hover)" }}
+                    color="white"
+                    onClick={onShopDrawerOpen}
+                  >
+                    Manage
+                  </Button>
+                </Flex>
+              )}
+            </Box>
+          </MerchantPanel>
 
           {/* Mobile Bottom Save CTA */}
           <Box display={{ base: "block", md: "none" }} pb={2}>
@@ -613,291 +893,109 @@ export default function SuperAdminWalletConfigPage() {
               Save Wallet &amp; Referral Settings
             </Button>
           </Box>
-
-          {/* Referral Activity & Payout Audit */}
-          <MerchantPanel>
-            <Flex
-              direction={{ base: "column", md: "row" }}
-              justify="space-between"
-              align={{ base: "flex-start", md: "center" }}
-              gap={3}
-              mb={4}
-            >
-              <HStack spacing={3}>
-                <Flex
-                  w={{ base: "36px", md: "42px" }}
-                  h={{ base: "36px", md: "42px" }}
-                  borderRadius="12px"
-                  bg={dashboardPalette.accentSoft}
-                  color={dashboardPalette.accent}
-                  align="center"
-                  justify="center"
-                  flexShrink={0}
-                >
-                  <Icon as={FiUsers} boxSize={{ base: 4, md: 5 }} />
-                </Flex>
-                <Box>
-                  <Text fontSize={{ base: "sm", md: "md" }} fontWeight="800" color={titleCol}>
-                    Referral Tracking &amp; Payouts
-                  </Text>
-                  <Text fontSize="xs" color={mutedCol}>
-                    Track who invited whom, referral status, and bonuses credited.
-                  </Text>
-                </Box>
-              </HStack>
-
-              <HStack spacing={2} flexWrap="wrap">
-                <MerchantBadge tone="soft">Total: {auditSummary.totalReferrals}</MerchantBadge>
-                <MerchantBadge tone="success">Rewarded: {auditSummary.rewardedCount}</MerchantBadge>
-                <MerchantBadge tone="accent">Pending: {auditSummary.pendingCount}</MerchantBadge>
-                <Badge colorScheme="brand" borderRadius="full" px={2.5} py={0.5} fontSize="11px">
-                  Paid: ₹{auditSummary.totalBonusPaid.toLocaleString("en-IN")}
-                </Badge>
-              </HStack>
-            </Flex>
-
-            <Flex direction={{ base: "column", sm: "row" }} gap={2.5} mb={4}>
-              <InputGroup size="sm" flex={1}>
-                <InputLeftElement pointerEvents="none">
-                  <Icon as={FiSearch} color={mutedCol} />
-                </InputLeftElement>
-                <Input
-                  value={auditSearch}
-                  onChange={(e) => {
-                    setAuditSearch(e.target.value);
-                    setAuditPage(1);
-                  }}
-                  placeholder="Search friend, referrer, phone, or code (e.g. BS...)"
-                  borderRadius="12px"
-                  bg={subBg}
-                  borderColor={dashboardPalette.border}
-                  focusBorderColor="var(--color-primary)"
-                />
-              </InputGroup>
-
-              <HStack spacing={2}>
-                <Select
-                  size="sm"
-                  w={{ base: "full", sm: "150px" }}
-                  borderRadius="12px"
-                  bg={subBg}
-                  borderColor={dashboardPalette.border}
-                  focusBorderColor="var(--color-primary)"
-                  value={auditStatus}
-                  onChange={(e) => {
-                    setAuditStatus(e.target.value as "all" | "rewarded" | "pending");
-                    setAuditPage(1);
-                  }}
-                >
-                  <option value="all">All Status</option>
-                  <option value="rewarded">Rewarded</option>
-                  <option value="pending">Pending</option>
-                </Select>
-                <Button
-                  {...merchantGhostButtonProps}
-                  size="sm"
-                  h="32px"
-                  leftIcon={<FiRefreshCw />}
-                  onClick={() => void fetchReferralAudit()}
-                  isLoading={auditLoading}
-                >
-                  Refresh
-                </Button>
-              </HStack>
-            </Flex>
-
-            {auditLoading ? (
-              <VStack spacing={2.5}>
-                <Skeleton h="48px" w="full" borderRadius="12px" />
-                <Skeleton h="48px" w="full" borderRadius="12px" />
-                <Skeleton h="48px" w="full" borderRadius="12px" />
-              </VStack>
-            ) : auditRows.length === 0 ? (
-              <Box p={6} textAlign="center" borderRadius="14px" bg={subBg} border="1px dashed" borderColor={dashboardPalette.border}>
-                <Text fontSize="xs" fontWeight="600" color={mutedCol}>
-                  No referral records found matching your filter.
-                </Text>
-              </Box>
-            ) : (
-              <>
-                {/* Desktop Table */}
-                <Box display={{ base: "none", md: "block" }} overflowX="auto" borderRadius="14px" border="1px solid" borderColor={dashboardPalette.border}>
-                  <Table size="sm">
-                    <Thead bg={subBg}>
-                      <Tr>
-                        <Th fontSize="11px" color={mutedCol}>Invited Friend</Th>
-                        <Th fontSize="11px" color={mutedCol}>Referred By</Th>
-                        <Th fontSize="11px" color={mutedCol}>Status</Th>
-                        <Th fontSize="11px" color={mutedCol}>Bonus Credited</Th>
-                        <Th fontSize="11px" color={mutedCol}>Order / Date</Th>
-                      </Tr>
-                    </Thead>
-                    <Tbody>
-                      {auditRows.map((row) => (
-                        <Tr key={row.id}>
-                          <Td>
-                            <Text fontSize="xs" fontWeight="700" color={titleCol}>
-                              {row.friend.name}
-                            </Text>
-                            <Text fontSize="11px" color={mutedCol}>
-                              {row.friend.phone}
-                            </Text>
-                          </Td>
-                          <Td>
-                            {row.referrer ? (
-                              <>
-                                <Text fontSize="xs" fontWeight="700" color={titleCol}>
-                                  {row.referrer.name}{" "}
-                                  {row.referrer.referralCode && (
-                                    <Badge colorScheme="brand" ml={1} fontSize="10px">
-                                      {row.referrer.referralCode}
-                                    </Badge>
-                                  )}
-                                </Text>
-                                <Text fontSize="11px" color={mutedCol}>
-                                  {row.referrer.phone}
-                                </Text>
-                              </>
-                            ) : (
-                              <Text fontSize="xs" color={mutedCol}>—</Text>
-                            )}
-                          </Td>
-                          <Td>
-                            <MerchantBadge
-                              tone={
-                                row.status === "rewarded"
-                                  ? "success"
-                                  : row.status === "pending"
-                                  ? "accent"
-                                  : "soft"
-                              }
-                            >
-                              {row.status === "rewarded"
-                                ? "Rewarded"
-                                : row.status === "pending"
-                                ? "Pending Delivery"
-                                : "Unverified"}
-                            </MerchantBadge>
-                          </Td>
-                          <Td>
-                            {row.status === "rewarded" ? (
-                              <Box>
-                                <Text fontSize="xs" fontWeight="800" color={dashboardPalette.success}>
-                                  ₹{row.totalBonus} total
-                                </Text>
-                                <Text fontSize="10px" color={mutedCol}>
-                                  Friend ₹{row.buyerBonus} · Referrer ₹{row.referrerBonus}
-                                </Text>
-                              </Box>
-                            ) : (
-                              <Text fontSize="xs" color={mutedCol}>₹0</Text>
-                            )}
-                          </Td>
-                          <Td>
-                            <Text fontSize="xs" fontWeight="600" color={titleCol}>
-                              {row.orderNumber || "Awaiting 1st order"}
-                            </Text>
-                            <Text fontSize="10px" color={mutedCol}>
-                              {new Date(row.rewardedAt || row.friend.joinedAt || "").toLocaleDateString("en-IN", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </Text>
-                          </Td>
-                        </Tr>
-                      ))}
-                    </Tbody>
-                  </Table>
-                </Box>
-
-                {/* Mobile Cards */}
-                <VStack display={{ base: "flex", md: "none" }} spacing={2.5} align="stretch">
-                  {auditRows.map((row) => (
-                    <Box
-                      key={row.id}
-                      p={3}
-                      borderRadius="14px"
-                      bg={subBg}
-                      border="1px solid"
-                      borderColor={dashboardPalette.border}
-                    >
-                      <Flex justify="space-between" align="flex-start" gap={2} mb={2}>
-                        <Box minW={0}>
-                          <Text fontSize="xs" fontWeight="800" color={titleCol} noOfLines={1}>
-                            {row.friend.name} ({row.friend.phone})
-                          </Text>
-                          <Text fontSize="11px" color={mutedCol} noOfLines={1}>
-                            Invited by: {row.referrer ? `${row.referrer.name} (${row.referrer.referralCode})` : "—"}
-                          </Text>
-                        </Box>
-                        <MerchantBadge
-                          tone={
-                            row.status === "rewarded"
-                              ? "success"
-                              : row.status === "pending"
-                              ? "accent"
-                              : "soft"
-                          }
-                        >
-                          {row.status === "rewarded"
-                            ? "Rewarded"
-                            : row.status === "pending"
-                            ? "Pending"
-                            : "Unverified"}
-                        </MerchantBadge>
-                      </Flex>
-
-                      <Flex justify="space-between" align="center" fontSize="11px">
-                        <Text fontWeight="700" color={row.status === "rewarded" ? dashboardPalette.success : mutedCol}>
-                          {row.status === "rewarded"
-                            ? `Paid ₹${row.totalBonus} (₹${row.buyerBonus} + ₹${row.referrerBonus})`
-                            : "Awaiting 1st delivery"}
-                        </Text>
-                        <Text color={mutedCol}>
-                          {row.orderNumber ||
-                            new Date(row.friend.joinedAt || "").toLocaleDateString("en-IN", {
-                              day: "numeric",
-                              month: "short",
-                            })}
-                        </Text>
-                      </Flex>
-                    </Box>
-                  ))}
-                </VStack>
-
-                {auditPagination.totalPages > 1 && (
-                  <Flex justify="space-between" align="center" mt={4}>
-                    <Text fontSize="xs" color={mutedCol}>
-                      Page {auditPagination.page} of {auditPagination.totalPages} ({auditPagination.total} records)
-                    </Text>
-                    <HStack spacing={2}>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        borderRadius="10px"
-                        isDisabled={auditPagination.page <= 1}
-                        onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
-                      >
-                        Prev
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        borderRadius="10px"
-                        isDisabled={auditPagination.page >= auditPagination.totalPages}
-                        onClick={() => setAuditPage((p) => Math.min(auditPagination.totalPages, p + 1))}
-                      >
-                        Next
-                      </Button>
-                    </HStack>
-                  </Flex>
-                )}
-              </>
-            )}
-          </MerchantPanel>
         </VStack>
+      ))}
+
+      {activeTab === "tracking" && (
+        <ReferralTrackingPanel
+          loading={auditLoading}
+          rows={auditRows}
+          summary={auditSummary}
+          pagination={auditPagination}
+          search={auditSearch}
+          onSearchChange={(val) => {
+            setAuditSearch(val);
+            setAuditPage(1);
+          }}
+          status={auditStatus}
+          onStatusChange={(nextStatus) => {
+            setAuditStatus(nextStatus);
+            setAuditPage(1);
+          }}
+          onPageChange={setAuditPage}
+          onRefresh={() => void fetchReferralAudit()}
+        />
       )}
+
+      {hasUnsavedChanges && (
+        <Box
+          position="sticky"
+          bottom={{ base: 20, md: 4 }}
+          zIndex={20}
+          mt={5}
+        >
+          <Flex
+            align="center"
+            justify="space-between"
+            gap={3}
+            px={4}
+            py={3}
+            borderRadius="16px"
+            bg={cardBg}
+            border="1.5px solid"
+            borderColor="var(--color-primary)"
+            boxShadow="0 10px 30px rgba(0, 0, 0, 0.14)"
+            flexWrap="wrap"
+          >
+            <HStack spacing={2.5}>
+              <Badge colorScheme="orange" borderRadius="full" px={2.5} py={0.5} fontSize="10px">
+                Unsaved
+              </Badge>
+              <Text fontSize="xs" fontWeight="700" color={titleCol}>
+                You have unsaved Wallet &amp; Referral rule changes.
+              </Text>
+            </HStack>
+            <HStack spacing={2}>
+              <Button
+                size="sm"
+                variant="ghost"
+                borderRadius="10px"
+                onClick={() => setConfig(savedConfig)}
+                isDisabled={saving}
+              >
+                Discard
+              </Button>
+              <Button
+                size="sm"
+                leftIcon={<FiSave />}
+                bg="var(--color-primary)"
+                _hover={{ bg: "var(--color-primary-hover)" }}
+                color="white"
+                borderRadius="10px"
+                isLoading={saving}
+                onClick={() => void handleSave()}
+              >
+                Save Changes
+              </Button>
+            </HStack>
+          </Flex>
+        </Box>
+      )}
+
+      <CashbackShopsDrawer
+        isOpen={isShopDrawerOpen}
+        onClose={onShopDrawerClose}
+        cashbackRatePercent={config.cashbackRatePercent}
+        shops={shops}
+        shopsLoading={shopsLoading}
+        shopSearch={shopSearch}
+        onShopSearchChange={(val) => {
+          setShopSearch(val);
+          setShopPage(1);
+        }}
+        shopFilter={shopFilter}
+        onShopFilterChange={(nextFilter) => {
+          setShopFilter(nextFilter);
+          setShopPage(1);
+        }}
+        shopSummary={shopSummary}
+        shopPagination={shopPagination}
+        onPageChange={setShopPage}
+        togglingShopId={togglingShopId}
+        onToggleShop={(shopId, enabled) => void handleToggleShopCashback(shopId, enabled)}
+        bulkUpdating={bulkUpdatingShops}
+        onBulkUpdate={(action) => void handleBulkShopCashback(action)}
+      />
     </MerchantPageShell>
   );
 }

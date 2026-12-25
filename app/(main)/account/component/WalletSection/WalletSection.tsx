@@ -60,6 +60,7 @@ interface WalletSummary {
   cashbackRatePercent: number;
   maxCashbackPerOrder?: number;
   minOrderForCashback?: number;
+  cashbackScope?: "all" | "selected";
   transactions: WalletTx[];
 }
 
@@ -171,9 +172,13 @@ export const WalletSection = memo(
           </Heading>
           <Text fontSize="xs" color={mutedCol} mt={0.5}>
             {summary.cashbackEnabled !== false && summary.referralEnabled !== false
-              ? `Earn ${summary.cashbackRatePercent}% loyalty cashback on every delivered order & ₹${summary.rewardAmount} per friend invite. 1 Point = ₹1 at checkout.`
+              ? `Earn ${summary.cashbackRatePercent}% loyalty cashback on ${
+                  summary.cashbackScope === "selected" ? "eligible" : "every"
+                } delivered order & ₹${summary.rewardAmount} per friend invite. 1 Point = ₹1 at checkout.`
               : summary.cashbackEnabled !== false
-              ? `Earn ${summary.cashbackRatePercent}% loyalty cashback on every delivered order. 1 Point = ₹1 at checkout.`
+              ? `Earn ${summary.cashbackRatePercent}% loyalty cashback on ${
+                  summary.cashbackScope === "selected" ? "eligible" : "every"
+                } delivered order. 1 Point = ₹1 at checkout.`
               : summary.referralEnabled !== false
               ? `Earn ₹${summary.rewardAmount} per friend invite. 1 Point = ₹1 at checkout.`
               : "1 Wallet Point = ₹1 at checkout."}
