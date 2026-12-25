@@ -12,26 +12,30 @@ import {
   IconButton,
   SimpleGrid,
   Spinner,
+  Switch,
   Text,
   useBreakpointValue,
   useColorModeValue,
   useDisclosure,
-  useToast,
   VStack,
 } from "@chakra-ui/react";
 import axios from "axios";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiBell,
   FiCheckCircle,
   FiClock,
+  FiExternalLink,
   FiGlobe,
   FiPlusCircle,
+  FiRefreshCw,
+  FiRepeat,
   FiSend,
-  FiShield,
+  FiShoppingBag,
+  FiSmartphone,
   FiTrash2,
   FiUser,
-  FiUsers
+  FiUsers,
 } from "react-icons/fi";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
 import BottomSheetDrawer from "../../../component/common/Drawer/BottomSheetDrawer";
@@ -43,133 +47,279 @@ import { dashboardPalette } from "../../../layouts/dashboardLayout/dashboardPale
 import {
   getMerchantTableProps,
   MerchantBadge,
+  merchantGhostButtonProps,
   MerchantPageHeader,
   MerchantPageShell,
-  MerchantPanel,
-  MerchantStatCard
+  MerchantStatCard,
 } from "../../components/common/merchantDashboardUI";
 
-const roleOptions = ["user", "seller", "admin", "superAdmin"];
+type AudiencePreset = "all" | "buyers" | "sellers" | "admins" | "specific";
 
-const targetModeSelectOptions = [
-  { value: "broadcast", label: "Broadcast (All Active Users)" },
-  { value: "role", label: "Specific User Role" },
-  { value: "user", label: "Specific User IDs" },
+const AUDIENCE_PRESETS: Array<{
+  key: AudiencePreset;
+  label: string;
+  subtitle: string;
+  icon: any;
+}> = [
+  { key: "all", label: "All Users", subtitle: "Every buyer & seller", icon: FiGlobe },
+  { key: "buyers", label: "Buyers Only", subtitle: "Customer accounts", icon: FiUsers },
+  { key: "sellers", label: "Sellers", subtitle: "Shop owners", icon: FiShoppingBag },
+  { key: "specific", label: "Specific Users", subtitle: "Search & pick", icon: FiUser },
 ];
 
-const prioritySelectOptions = [
-  { value: "low", label: "Low Priority" },
-  { value: "medium", label: "Medium Priority" },
-  { value: "high", label: "High Priority" },
+const CATEGORY_OPTIONS = [
+  { value: "announcement", label: "Platform Announcement" },
+  { value: "offer", label: "Offers & Deals" },
+  { value: "order", label: "Orders & Delivery" },
+  { value: "wallet", label: "Wallet & Cashback" },
+  { value: "shop", label: "Seller / Shop Update" },
 ];
 
-type RecipientOption = {
+const PRIORITY_OPTIONS = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Normal" },
+  { value: "high", label: "High (Urgent Push)" },
+];
+
+const DESTINATION_PRESETS = [
+  { label: "Home", url: "/" },
+  { label: "My Orders", url: "/account?tab=orders" },
+  { label: "Wallet & Referrals", url: "/account?tab=wallet" },
+  { label: "Seller Orders", url: "/dashboard/orders" },
+  { label: "Shops", url: "/shops" },
+];
+
+const BROADCAST_TEMPLATES = [
+  {
+    label: "Mega Sale",
+    audience: "buyers" as AudiencePreset,
+    category: "offer",
+    priority: "high" as const,
+    title: "Weekend Mega Sale is Live!",
+    message: "Shop from verified local stores on Business Sahayata and unlock special discounts + wallet cashback today.",
+    actionUrl: "/shops",
+  },
+  {
+    label: "Wallet Cashback",
+    audience: "all" as AudiencePreset,
+    category: "wallet",
+    priority: "high" as const,
+    title: "Earn Wallet Cashback & Referral Bonus",
+    message: "Invite friends to Business Sahayata and earn wallet points on every eligible delivered order!",
+    actionUrl: "/account?tab=wallet",
+  },
+  {
+    label: "Seller Update",
+    audience: "sellers" as AudiencePreset,
+    category: "shop",
+    priority: "medium" as const,
+    title: "Action Required: Check Pending Orders",
+    message: "Please review your pending orders and delivery slots in Seller Dashboard to keep dispatch on time.",
+    actionUrl: "/dashboard/orders",
+  },
+  {
+    label: "Order Alert",
+    audience: "buyers" as AudiencePreset,
+    category: "order",
+    priority: "medium" as const,
+    title: "Track Your Recent Orders Live",
+    message: "Check your delivery slot, order status, and wallet rewards anytime from My Orders.",
+    actionUrl: "/account?tab=orders",
+  },
+];
+
+interface RecipientOption {
   recipientId: string;
   name?: string;
   phone?: string;
   email?: string;
   type?: string;
-};
+}
 
-type SentNotificationRecord = {
+interface BroadcastHistoryRecord {
   id: string;
+  broadcastId: string;
   title: string;
   message: string;
   category: string;
   priority: "low" | "medium" | "high";
-  targetMode: "user" | "role" | "broadcast";
-  targetSummary: string;
-  sentAt: string;
-  status: "delivered" | "scheduled";
+  actionUrl?: string;
+  targetMode: string;
+  roles: string[];
+  recipientCount: number;
+  readCount: number;
+  pushSentCount: number;
+  pushTokenCount: number;
+  pushStatus?: "queued" | "sent" | "none";
+  firebaseConfigured: boolean;
+  createdAt: string;
+}
+
+interface ChannelStatus {
+  firebaseConfigured: boolean;
+  totalActiveUsers: number;
+  usersWithFcmTokens: number;
+  totalFcmTokens: number;
+  totalBroadcasts: number;
+}
+
+const formatAudienceLabel = (targetMode: string, roles: string[]) => {
+  if (targetMode === "broadcast" || targetMode === "all") return "All Users";
+  if (targetMode === "user") return "Specific Users";
+  if (targetMode === "role") {
+    if (roles.includes("seller") && !roles.includes("user")) return "Sellers";
+    if (roles.includes("user") && !roles.includes("seller")) return "Buyers";
+    if (roles.length > 0) return roles.join(", ");
+  }
+  return targetMode || "All Users";
 };
 
-const NotificationPage = () => {
-  const toast = useToast();
-  const isMobile = useBreakpointValue({ base: true, md: false }) ?? false;
+const formatCategoryLabel = (category: string) => {
+  return CATEGORY_OPTIONS.find((c) => c.value === category)?.label || category || "Announcement";
+};
+
+export default function SuperAdminNotificationsPage() {
+  const isMobile = useBreakpointValue({ base: true, md: false });
   const {
     isOpen: isComposeOpen,
     onOpen: onComposeOpen,
     onClose: onComposeClose,
   } = useDisclosure();
 
-  const [targetMode, setTargetMode] = useState<"user" | "role" | "broadcast">("broadcast");
-  const [roles, setRoles] = useState<string[]>([]);
-  const [recipientSearch, setRecipientSearch] = useState("");
-  const [recipientOptions, setRecipientOptions] = useState<RecipientOption[]>([]);
-  const [recipientLoading, setRecipientLoading] = useState(false);
+  const surfaceBg = dashboardPalette.surface;
+  const shellBg = dashboardPalette.surfaceSoft;
+  const borderCol = dashboardPalette.border;
+  const textCol = dashboardPalette.text;
+  const textMuted = dashboardPalette.textMuted;
+  const [historyFilter, setHistoryFilter] = useState<"all" | "broadcast" | "buyers" | "sellers" | "user">("all");
+
+  // Compose Form State
+  const [audience, setAudience] = useState<AudiencePreset>("all");
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
-  const [manualUserIdsInput, setManualUserIdsInput] = useState("");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState("announcement");
-  const [priority, setPriority] = useState<"low" | "medium" | "high">("medium");
+  const [priority, setPriority] = useState<"low" | "medium" | "high">("high");
   const [actionUrl, setActionUrl] = useState("");
-  const [metaInput, setMetaInput] = useState("");
-  const [sourceType, setSourceType] = useState("manual_admin");
-  const [sourceId, setSourceId] = useState("");
-  const [expiresAt, setExpiresAt] = useState("");
+  const [sendPush, setSendPush] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [testing, setTesting] = useState(false);
 
-  // History / log of notifications dispatched from this console session
-  const [sentHistory, setSentHistory] = useState<SentNotificationRecord[]>([]);
-  const [recordToDelete, setRecordToDelete] = useState<SentNotificationRecord | null>(null);
+  // Recipient Search State
+  const [recipientSearch, setRecipientSearch] = useState("");
+  const [recipientOptions, setRecipientOptions] = useState<RecipientOption[]>([]);
+  const [recipientLoading, setRecipientLoading] = useState(false);
 
-  const surfaceBg = useColorModeValue("white", dashboardPalette.surface);
-  const shellBg = useColorModeValue("#F8FAFC", dashboardPalette.surfaceAlt);
-  const borderCol = useColorModeValue("#E2E8F0", dashboardPalette.border);
-  const textCol = useColorModeValue("#0F172A", dashboardPalette.text);
-  const textMuted = useColorModeValue("#64748B", dashboardPalette.textMuted);
+  // Persisted History & Status State
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [sentHistory, setSentHistory] = useState<BroadcastHistoryRecord[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalFiltered, setTotalFiltered] = useState(0);
+  const [filterCounts, setFilterCounts] = useState({
+    all: 0,
+    broadcast: 0,
+    buyers: 0,
+    sellers: 0,
+    user: 0,
+  });
+  const [channelStatus, setChannelStatus] = useState<ChannelStatus>({
+    firebaseConfigured: false,
+    totalActiveUsers: 0,
+    usersWithFcmTokens: 0,
+    totalFcmTokens: 0,
+    totalBroadcasts: 0,
+  });
 
-  const toggleArrayValue = (current: string[], value: string, checked: boolean) => {
-    if (!value) return current;
-    if (checked) {
-      return Array.from(new Set([...current, value]));
+  // Delete Confirmation Modal
+  const [recordToDelete, setRecordToDelete] = useState<BroadcastHistoryRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadBroadcastData = useCallback(async (options?: { silent?: boolean }) => {
+    const isSilent = Boolean(options?.silent);
+    try {
+      if (!isSilent) {
+        setHistoryLoading(true);
+      }
+      const [statusRes, historyRes] = await Promise.all([
+        axios.get("/notifications/admin/status"),
+        axios.get("/notifications/admin/history", {
+          params: { page, limit: 10, filter: historyFilter },
+        }),
+      ]);
+
+      if (statusRes?.data?.data) {
+        setChannelStatus(statusRes.data.data);
+      }
+      const historyData = historyRes?.data?.data;
+      const items = Array.isArray(historyData?.items) ? historyData.items : [];
+      if (isSilent) {
+        setSentHistory((prev) => {
+          if (prev.length === 0) return items;
+          const byId = new Map(items.map((item: BroadcastHistoryRecord) => [item.id, item]));
+          return prev.map((existing) => byId.get(existing.id) || existing);
+        });
+      } else {
+        setSentHistory(items);
+      }
+      setTotalPages(Math.max(1, Number(historyData?.totalPages) || 1));
+      setTotalFiltered(Number(historyData?.total) || 0);
+      if (historyData?.filterCounts) {
+        setFilterCounts(historyData.filterCounts);
+      }
+    } catch (err: any) {
+      if (!isSilent) {
+        notifyError(err?.response?.data?.message || "Failed to load broadcast history.", {
+          title: "Load Failed",
+          duration: 3000,
+        });
+      }
+    } finally {
+      if (!isSilent) {
+        setHistoryLoading(false);
+      }
     }
-    return current.filter((item) => item !== value);
-  };
-
-  const parsedManualUserIds = useMemo(() => {
-    return manualUserIdsInput
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }, [manualUserIdsInput]);
-
-  const resolvedUserIds = useMemo(() => {
-    const all = [...selectedUserIds, ...parsedManualUserIds];
-    return Array.from(new Set(all));
-  }, [selectedUserIds, parsedManualUserIds]);
+  }, [page, historyFilter]);
 
   useEffect(() => {
+    loadBroadcastData();
+  }, [loadBroadcastData]);
+
+  // Silently update only the queued broadcast rows in-place without flashing the table
+  useEffect(() => {
+    const hasQueued = sentHistory.some((item) => item.pushStatus === "queued");
+    if (!hasQueued) return;
+    const timer = setTimeout(() => {
+      loadBroadcastData({ silent: true });
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [sentHistory, loadBroadcastData]);
+
+  // Fetch recipients when picking specific users
+  useEffect(() => {
+    if (audience !== "specific") return;
+
     let isCancelled = false;
-
     const fetchRecipients = async () => {
-      if (targetMode !== "user") {
-        return;
-      }
-
-      setRecipientLoading(true);
       try {
+        setRecipientLoading(true);
         const { data } = await axios.get("/notifications/recipients", {
           params: {
-            search: recipientSearch,
-            page: 1,
-            limit: 50,
+            search: recipientSearch.trim() || undefined,
+            limit: 25,
           },
         });
-
         if (!isCancelled) {
           const rawItems = Array.isArray(data?.data?.items) ? data.data.items : [];
           const normalized = rawItems
             .map((item: any) => {
-              const rawId = item?._id ?? item?.id ?? item?.userId ?? item?.recipientUserId;
+              const rawId = item?._id ?? item?.id ?? item?.userId;
               const recipientId =
                 typeof rawId === "string"
                   ? rawId
                   : rawId && typeof rawId?.toString === "function"
                   ? rawId.toString()
                   : "";
-
               return {
                 recipientId: recipientId.trim(),
                 name: item?.name,
@@ -179,616 +329,716 @@ const NotificationPage = () => {
               } satisfies RecipientOption;
             })
             .filter((item: RecipientOption) => Boolean(item.recipientId));
-
-          const dedupedById = Array.from(
-            new Map<string, RecipientOption>(
-              normalized.map((item) => [item.recipientId, item])
-            ).values()
-          );
-          setRecipientOptions(dedupedById);
+          setRecipientOptions(normalized);
         }
       } catch {
-        if (!isCancelled) {
-          setRecipientOptions([]);
-        }
+        if (!isCancelled) setRecipientOptions([]);
       } finally {
-        if (!isCancelled) {
-          setRecipientLoading(false);
-        }
+        if (!isCancelled) setRecipientLoading(false);
       }
     };
 
-    fetchRecipients();
-
+    const timer = setTimeout(fetchRecipients, 200);
     return () => {
       isCancelled = true;
+      clearTimeout(timer);
     };
-  }, [targetMode, recipientSearch]);
+  }, [audience, recipientSearch]);
 
   const resetForm = () => {
     setTitle("");
     setMessage("");
     setActionUrl("");
-    setMetaInput("");
-    setSourceId("");
-    setExpiresAt("");
     setSelectedUserIds([]);
-    setManualUserIdsInput("");
+    setRecipientSearch("");
+    setCategory("announcement");
+    setPriority("high");
+    setSendPush(true);
   };
 
-  const handleOpenCompose = () => {
-    onComposeOpen();
+  const toggleUserSelection = (id: string) => {
+    setSelectedUserIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const buildPayload = () => {
+    let targetMode: "broadcast" | "role" | "user" = "broadcast";
+    let roles: string[] | undefined = undefined;
+    let userIds: string[] | undefined = undefined;
+
+    if (audience === "buyers") {
+      targetMode = "role";
+      roles = ["user"];
+    } else if (audience === "sellers") {
+      targetMode = "role";
+      roles = ["seller"];
+    } else if (audience === "admins") {
+      targetMode = "role";
+      roles = ["admin", "superAdmin"];
+    } else if (audience === "specific") {
+      targetMode = "user";
+      userIds = selectedUserIds;
+    }
+
+    return {
+      targetMode,
+      ...(roles ? { roles } : {}),
+      ...(userIds ? { userIds } : {}),
+      title: title.trim(),
+      message: message.trim(),
+      category,
+      priority,
+      actionUrl: actionUrl.trim() || undefined,
+      sendPush,
+    };
   };
 
   const handleSubmit = async (event?: React.FormEvent) => {
-    if (event) {
-      event.preventDefault();
-    }
+    if (event) event.preventDefault();
 
     if (!title.trim()) {
-      notifyError("Please enter a notification title.", {
-        title: "Missing title",
-        duration: 3000,
-      });
+      notifyError("Please enter a notification title.", { title: "Missing Title", duration: 3000 });
       return;
     }
-
     if (!message.trim()) {
-      notifyError("Please enter a notification message.", {
-        title: "Missing message",
+      notifyError("Please enter a notification message.", { title: "Missing Message", duration: 3000 });
+      return;
+    }
+    if (audience === "specific" && selectedUserIds.length === 0) {
+      notifyError("Select at least one user to notify.", {
+        title: "No Users Selected",
         duration: 3000,
       });
       return;
     }
 
-    if (targetMode === "user" && resolvedUserIds.length === 0) {
-      notifyError("Select at least one recipient for user target mode.", {
-        title: "Missing recipients",
-        duration: 3000,
-      });
-      return;
-    }
-
-    if (targetMode === "role" && roles.length === 0) {
-      notifyError("Select at least one role for role target mode.", {
-        title: "Missing roles",
-        duration: 3000,
-      });
-      return;
-    }
-
-    let parsedMeta: any = undefined;
-    if (metaInput.trim()) {
-      try {
-        parsedMeta = JSON.parse(metaInput);
-      } catch {
-        notifyError("Meta field must be valid JSON.", {
-          title: "Invalid meta JSON",
-          duration: 3000,
-        });
-        return;
-      }
-    }
-
-    const payload: any = {
-      targetMode,
-      title: title.trim(),
-      message: message.trim(),
-      category: category.trim() || "announcement",
-      priority,
-      actionUrl: actionUrl.trim() || undefined,
-      meta: parsedMeta,
-      sourceType: sourceType.trim() || undefined,
-      sourceId: sourceId.trim() || undefined,
-      expiresAt: expiresAt || undefined,
-    };
-
-    if (targetMode === "user") {
-      payload.userIds = resolvedUserIds;
-    }
-
-    if (targetMode === "role") {
-      payload.roles = roles;
-    }
-
-    setSubmitting(true);
     try {
+      setSubmitting(true);
+      const payload = buildPayload();
       const { data } = await axios.post("/notifications/send", payload);
-      const sentCount = Number(data?.data?.insertedCount || 0);
+      const insertedCount = data?.data?.insertedCount ?? 0;
+      const pushResult = data?.data?.pushResult;
+
+      const isQueued = Boolean(data?.data?.queued);
+      const pushSummary = isQueued
+        ? " · Background streaming started"
+        : sendPush && pushResult?.configured
+        ? ` · ${pushResult.successCount || 0}/${pushResult.tokenCount || 0} mobile push sent`
+        : "";
 
       notifySuccess(
-        `${data?.message || "Notification broadcast successfully."} Recipients: ${
-          targetMode === "broadcast" ? "All active users" : sentCount || "Delivered"
-        }`,
+        `Delivered in-app to ${insertedCount} user(s)${pushSummary}.`,
         {
-          title: "Notification Sent",
-          duration: 3500,
+          title: "Broadcast Dispatched",
+          duration: 4000,
         }
       );
 
-      // Record in local session history
-      const newRecord: SentNotificationRecord = {
-        id: `notif-${Date.now()}`,
-        title: title.trim(),
-        message: message.trim(),
-        category: category.trim() || "announcement",
-        priority,
-        targetMode,
-        targetSummary:
-          targetMode === "broadcast"
-            ? "All Users (Broadcast)"
-            : targetMode === "role"
-            ? `Roles: ${roles.join(", ")}`
-            : `${resolvedUserIds.length} Recipient(s)`,
-        sentAt: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          month: "short",
-          day: "numeric",
-        }),
-        status: "delivered",
-      };
-
-      setSentHistory((prev) => [newRecord, ...prev]);
       resetForm();
       onComposeClose();
-    } catch (error: any) {
-      const backendData = error?.response?.data?.data;
-      const validationMessage = Array.isArray(backendData)
-        ? backendData.join(", ")
-        : undefined;
+      await loadBroadcastData();
+    } catch (err: any) {
       notifyError(
-        validationMessage ||
-          error?.response?.data?.message ||
-          "Failed to send notification.",
-        {
-          title: "Failed to send",
-          duration: 3000,
-        }
+        err?.response?.data?.errors?.[0]?.message ||
+          err?.response?.data?.message ||
+          err?.message ||
+          "Failed to send broadcast.",
+        { title: "Dispatch Failed", duration: 4000 }
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Table Columns
-  const columns = [
-    {
-      headerName: "Title",
-      key: "title",
-      type: "component",
-      metaData: {
-        component: (item: SentNotificationRecord) => (
-          <VStack align="start" spacing={0.5} maxW="240px">
-            <Text fontWeight="700" color={textCol} noOfLines={1} fontSize="sm">
-              {item.title}
-            </Text>
-            <Text fontSize="xs" color={textMuted} noOfLines={1}>
-              {item.message}
-            </Text>
-          </VStack>
-        ),
-      },
-    },
-    {
-      headerName: "Target",
-      key: "targetMode",
-      type: "component",
-      metaData: {
-        component: (item: SentNotificationRecord) => (
-          <HStack spacing={1.5}>
-            <Icon
-              as={
-                item.targetMode === "broadcast"
-                  ? FiGlobe
-                  : item.targetMode === "role"
-                  ? FiShield
-                  : FiUser
-              }
-              color={dashboardPalette.accentStrong}
-              boxSize={3.5}
-            />
-            <Text fontSize="xs" fontWeight="600" color={textCol}>
-              {item.targetSummary}
-            </Text>
-          </HStack>
-        ),
-      },
-    },
-    {
-      headerName: "Category",
-      key: "category",
-      type: "component",
-      metaData: {
-        component: (item: SentNotificationRecord) => (
-          <MerchantBadge tone="soft" textTransform="capitalize">
-            {item.category}
-          </MerchantBadge>
-        ),
-      },
-    },
-    {
-      headerName: "Priority",
-      key: "priority",
-      type: "component",
-      metaData: {
-        component: (item: SentNotificationRecord) => (
-          <MerchantBadge
-            tone={
-              item.priority === "high"
-                ? "danger"
-                : item.priority === "medium"
-                ? "warning"
-                : "accent"
-            }
-            textTransform="capitalize"
-          >
-            {item.priority}
-          </MerchantBadge>
-        ),
-      },
-    },
-    {
-      headerName: "Status",
-      key: "status",
-      type: "component",
-      metaData: {
-        component: (item: SentNotificationRecord) => (
-          <MerchantBadge tone={item.status === "delivered" ? "success" : "soft"}>
-            {item.status === "delivered" ? "Delivered" : "Scheduled"}
-          </MerchantBadge>
-        ),
-      },
-    },
-    {
-      headerName: "Sent Time",
-      key: "sentAt",
-      type: "text",
-    },
-    {
-      headerName: "Action",
-      key: "action",
-      type: "table-actions",
-      props: {
-        isSticky: true,
-        width: "80px",
-      },
-    },
-  ];
-
-  const tableActions = {
-    actionBtn: {
-      deleteKey: {
-        showDeleteButton: true,
-        function: (record: SentNotificationRecord) => setRecordToDelete(record),
-      },
-    },
-    pagination: {
-      show: true,
-      currentPage: 1,
-      totalPages: 1,
-      onClick: () => {},
-    },
-  };
-
-  const handleDeleteHistory = () => {
-    if (recordToDelete) {
-      setSentHistory((prev) => prev.filter((r) => r.id !== recordToDelete.id));
-      toast({
-        title: "Log Removed",
-        description: "Notification log entry removed.",
-        status: "info",
-        duration: 2000,
-        isClosable: true,
+  const handleSendTest = async () => {
+    try {
+      setTesting(true);
+      const { data } = await axios.post("/notifications/admin/test", {
+        title: title.trim() || "Business Sahayata Test Alert",
+        message: message.trim() || "Testing mobile push & in-app bell from Broadcast Center.",
+        category,
+        priority,
+        actionUrl: actionUrl.trim() || "/account?tab=wallet",
       });
-      setRecordToDelete(null);
+      const pushResult = data?.data?.pushResult;
+      const pushMsg = pushResult?.configured
+        ? ` (${pushResult.successCount || 0}/${pushResult.tokenCount || 0} device push)`
+        : "";
+      notifySuccess(`Test notification sent to your account${pushMsg}.`, {
+        title: "Test Sent",
+        duration: 3500,
+      });
+    } catch (err: any) {
+      notifyError(err?.response?.data?.message || "Failed to send test notification.", {
+        title: "Test Failed",
+        duration: 3000,
+      });
+    } finally {
+      setTesting(false);
     }
   };
 
-  // Form Body used in both Desktop CustomDrawer and Mobile BottomSheetDrawer
+  const handleReuseBroadcast = (row: BroadcastHistoryRecord) => {
+    if (row.targetMode === "role" && row.roles.includes("seller") && !row.roles.includes("user")) {
+      setAudience("sellers");
+    } else if (row.targetMode === "role" && row.roles.includes("user") && !row.roles.includes("seller")) {
+      setAudience("buyers");
+    } else if (row.targetMode === "user") {
+      setAudience("specific");
+    } else {
+      setAudience("all");
+    }
+    setTitle(row.title || "");
+    setMessage(row.message || "");
+    setCategory(row.category || "announcement");
+    setPriority(row.priority || "high");
+    setActionUrl(row.actionUrl || "");
+    onComposeOpen();
+  };
+
+  const handleDeleteHistory = async () => {
+    if (!recordToDelete) return;
+    try {
+      setDeleting(true);
+      await axios.delete(`/notifications/admin/history/${encodeURIComponent(recordToDelete.id)}`);
+      setSentHistory((prev) => prev.filter((item) => item.id !== recordToDelete.id));
+      setChannelStatus((prev) => ({
+        ...prev,
+        totalBroadcasts: Math.max(0, prev.totalBroadcasts - 1),
+      }));
+      notifySuccess("Broadcast removed from history and user inboxes.", {
+        title: "Broadcast Deleted",
+        duration: 2500,
+      });
+      setRecordToDelete(null);
+    } catch (err: any) {
+      notifyError(err?.response?.data?.message || "Failed to delete broadcast.", {
+        title: "Delete Failed",
+        duration: 3000,
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const columns = useMemo(
+    () => [
+      {
+        headerName: "Notification",
+        key: "title",
+        type: "component",
+        props: { minW: "240px" },
+        metaData: {
+          component: (row: BroadcastHistoryRecord) => (
+            <VStack align="start" spacing={0.5} py={1}>
+              <Text fontWeight="700" fontSize="sm" color={textCol} noOfLines={1}>
+                {row.title}
+              </Text>
+              <Text fontSize="xs" color={textMuted} noOfLines={1} maxW="320px">
+                {row.message}
+              </Text>
+              {row.actionUrl ? (
+                <HStack spacing={1} fontSize="11px" color={dashboardPalette.accentStrong}>
+                  <Icon as={FiExternalLink} boxSize={3} />
+                  <Text noOfLines={1}>{row.actionUrl}</Text>
+                </HStack>
+              ) : null}
+            </VStack>
+          ),
+        },
+      },
+      {
+        headerName: "Audience",
+        key: "targetMode",
+        type: "component",
+        metaData: {
+          component: (row: BroadcastHistoryRecord) => (
+            <VStack align="start" spacing={1}>
+              <MerchantBadge tone="accent">
+                {formatAudienceLabel(row.targetMode, row.roles)}
+              </MerchantBadge>
+              <Text fontSize="11px" color={textMuted}>
+                {formatCategoryLabel(row.category)}
+              </Text>
+            </VStack>
+          ),
+        },
+      },
+      {
+        headerName: "Delivery & Push",
+        key: "recipientCount",
+        type: "component",
+        metaData: {
+          component: (row: BroadcastHistoryRecord) => {
+            const readPct =
+              row.recipientCount > 0
+                ? Math.round((row.readCount / row.recipientCount) * 100)
+                : 0;
+            return (
+              <VStack align="start" spacing={1} minW="150px">
+                <HStack justify="space-between" w="full" spacing={2}>
+                  <Text fontSize="xs" fontWeight="700" color={textCol}>
+                    {row.recipientCount} sent · {row.readCount} read
+                  </Text>
+                  <Text fontSize="11px" fontWeight="800" color={dashboardPalette.accentStrong}>
+                    {readPct}%
+                  </Text>
+                </HStack>
+                <Box w="full" h="5px" borderRadius="full" bg={shellBg} overflow="hidden">
+                  <Box
+                    h="full"
+                    w={`${Math.min(100, readPct)}%`}
+                    bg="var(--color-primary, #065F68)"
+                    borderRadius="full"
+                  />
+                </Box>
+                <Text fontSize="11px" color={textMuted}>
+                  {row.pushStatus === "queued"
+                    ? "FCM: Sending..."
+                    : row.pushTokenCount > 0
+                    ? `FCM: ${row.pushSentCount}/${row.pushTokenCount} devices`
+                    : row.firebaseConfigured
+                    ? "FCM: 0 device tokens"
+                    : "In-app only"}
+                </Text>
+              </VStack>
+            );
+          },
+        },
+      },
+      {
+        headerName: "Priority",
+        key: "priority",
+        type: "component",
+        metaData: {
+          component: (row: BroadcastHistoryRecord) => (
+            <Badge
+              colorScheme={
+                row.priority === "high"
+                  ? "red"
+                  : row.priority === "medium"
+                  ? "orange"
+                  : "gray"
+              }
+              borderRadius="full"
+              px={2.5}
+              py={0.5}
+              fontSize="10px"
+              textTransform="uppercase"
+            >
+              {row.priority}
+            </Badge>
+          ),
+        },
+      },
+      {
+        headerName: "Sent At",
+        key: "createdAt",
+        type: "component",
+        metaData: {
+          component: (row: BroadcastHistoryRecord) => (
+            <HStack spacing={1.5} color={textMuted} fontSize="xs">
+              <Icon as={FiClock} boxSize={3.5} />
+              <Text whiteSpace="nowrap">
+                {new Date(row.createdAt).toLocaleString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </Text>
+            </HStack>
+          ),
+        },
+      },
+      {
+        headerName: "Action",
+        key: "action",
+        type: "component",
+        metaData: {
+          component: (row: BroadcastHistoryRecord) => (
+            <HStack spacing={1}>
+              <IconButton
+                aria-label="Reuse broadcast"
+                icon={<Icon as={FiRepeat} />}
+                size="sm"
+                variant="ghost"
+                color={dashboardPalette.accentStrong}
+                borderRadius="10px"
+                title="Reuse & resend this broadcast"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleReuseBroadcast(row);
+                }}
+              />
+              <IconButton
+                aria-label="Delete broadcast"
+                icon={<Icon as={FiTrash2} />}
+                size="sm"
+                variant="ghost"
+                colorScheme="red"
+                borderRadius="10px"
+                title="Delete broadcast from history & user inboxes"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRecordToDelete(row);
+                }}
+              />
+            </HStack>
+          ),
+        },
+      },
+    ],
+    [textCol, textMuted]
+  );
+
+  const handleFilterChange = (nextFilter: "all" | "broadcast" | "buyers" | "sellers" | "user") => {
+    setHistoryFilter(nextFilter);
+    setPage(1);
+  };
+
   const renderComposeForm = () => (
     <Box as="form" onSubmit={handleSubmit} pb={{ base: 6, md: 2 }}>
       <VStack spacing={4} align="stretch">
-        {/* Target Audience Mode */}
-        <CustomInput
-          type="select"
-          name="targetMode"
-          label="Target Audience Mode"
-          required
-          value={targetModeSelectOptions.find((opt) => opt.value === targetMode)}
-          onChange={(opt: any) => setTargetMode(opt?.value || "broadcast")}
-          options={targetModeSelectOptions}
-        />
+        {/* Quick Business Sahayata Templates */}
+        <Box>
+          <Text fontSize="xs" fontWeight="700" color={textMuted} mb={2}>
+            Quick Templates
+          </Text>
+          <HStack spacing={2} flexWrap="wrap">
+            {BROADCAST_TEMPLATES.map((tpl) => (
+              <Button
+                key={tpl.label}
+                size="xs"
+                variant="outline"
+                borderColor={borderCol}
+                bg={shellBg}
+                color={textCol}
+                borderRadius="full"
+                onClick={() => {
+                  setAudience(tpl.audience);
+                  setCategory(tpl.category);
+                  setPriority(tpl.priority);
+                  setTitle(tpl.title);
+                  setMessage(tpl.message);
+                  setActionUrl(tpl.actionUrl);
+                }}
+              >
+                {tpl.label}
+              </Button>
+            ))}
+          </HStack>
+        </Box>
 
-        {/* User Search & Selection if targetMode === 'user' */}
-        {targetMode === "user" && (
-          <Box
-            p={3.5}
-            borderRadius="16px"
-            border="1px solid"
-            borderColor={borderCol}
-            bg={shellBg}
-          >
+        {/* Live Mobile Notification Preview */}
+        <Box
+          p={3.5}
+          borderRadius="16px"
+          border="1px solid"
+          borderColor={borderCol}
+          bg={shellBg}
+        >
+          <HStack justify="space-between" mb={2}>
+            <HStack spacing={2}>
+              <Circle size="20px" bg="var(--color-primary, #065F68)" color="white">
+                <Icon as={FiBell} boxSize={2.5} />
+              </Circle>
+              <Text fontSize="11px" fontWeight="700" color={textMuted}>
+                Business Sahayata · now
+              </Text>
+            </HStack>
+            <MerchantBadge tone="soft">{formatCategoryLabel(category)}</MerchantBadge>
+          </HStack>
+          <Text fontSize="sm" fontWeight="800" color={textCol} noOfLines={1}>
+            {title.trim() || "Notification headline preview"}
+          </Text>
+          <Text fontSize="xs" color={textMuted} noOfLines={2} mt={0.5}>
+            {message.trim() || "Your message will appear here on buyer & seller devices."}
+          </Text>
+          {actionUrl.trim() ? (
+            <HStack spacing={1} mt={1.5} fontSize="11px" color={dashboardPalette.accentStrong}>
+              <Icon as={FiExternalLink} boxSize={3} />
+              <Text noOfLines={1}>Opens: {actionUrl.trim()}</Text>
+            </HStack>
+          ) : null}
+        </Box>
+
+        {/* Audience Presets */}
+        <Box>
+          <Text fontSize="xs" fontWeight="700" color={textMuted} mb={2}>
+            Who should receive this? *
+          </Text>
+          <SimpleGrid columns={2} spacing={2.5}>
+            {AUDIENCE_PRESETS.map((preset) => {
+              const isSelected = audience === preset.key;
+              return (
+                <Box
+                  key={preset.key}
+                  p={3}
+                  borderRadius="14px"
+                  border="1.5px solid"
+                  borderColor={isSelected ? dashboardPalette.accent : borderCol}
+                  bg={isSelected ? dashboardPalette.accentSoft : shellBg}
+                  cursor="pointer"
+                  onClick={() => setAudience(preset.key)}
+                  transition="all 0.15s ease"
+                >
+                  <HStack spacing={2.5} align="start">
+                    <Circle
+                      size="28px"
+                      bg={isSelected ? dashboardPalette.accent : surfaceBg}
+                      color={isSelected ? "white" : textMuted}
+                    >
+                      <Icon as={preset.icon} boxSize={3.5} />
+                    </Circle>
+                    <Box minW={0}>
+                      <Text fontSize="xs" fontWeight="800" color={textCol} noOfLines={1}>
+                        {preset.label}
+                      </Text>
+                      <Text fontSize="11px" color={textMuted} noOfLines={1}>
+                        {preset.subtitle}
+                      </Text>
+                    </Box>
+                  </HStack>
+                </Box>
+              );
+            })}
+          </SimpleGrid>
+        </Box>
+
+        {/* Specific User Picker */}
+        {audience === "specific" && (
+          <Box p={3.5} borderRadius="16px" border="1px solid" borderColor={borderCol} bg={shellBg}>
             <VStack spacing={3} align="stretch">
               <CustomInput
                 type="text"
                 name="recipientSearch"
-                label="Search Users"
-                placeholder="Search recipient by name, phone, or email"
+                label="Search Buyers or Sellers"
+                placeholder="Search by name, phone number, or email..."
                 value={recipientSearch}
                 onChange={(e: any) => setRecipientSearch(e.target.value)}
               />
 
-              <Box>
-                <Flex justify="space-between" align="center" mb={1.5}>
-                  <Text fontSize="xs" fontWeight="700" color={textMuted}>
-                    Select Recipients ({selectedUserIds.length} chosen)
-                  </Text>
-                  {selectedUserIds.length > 0 && (
-                    <Button
-                      variant="link"
-                      size="xs"
-                      color={dashboardPalette.accent}
-                      onClick={() => setSelectedUserIds([])}
-                    >
-                      Clear All
-                    </Button>
-                  )}
-                </Flex>
+              <Flex justify="space-between" align="center">
+                <Text fontSize="xs" fontWeight="700" color={textMuted}>
+                  Selected: {selectedUserIds.length} user(s)
+                </Text>
+                {selectedUserIds.length > 0 && (
+                  <Button
+                    variant="link"
+                    size="xs"
+                    color={dashboardPalette.accent}
+                    onClick={() => setSelectedUserIds([])}
+                  >
+                    Clear All
+                  </Button>
+                )}
+              </Flex>
 
-                <Box
-                  border="1px solid"
-                  borderColor={borderCol}
-                  borderRadius="14px"
-                  p={2}
-                  maxH="180px"
-                  overflowY="auto"
-                  bg={surfaceBg}
-                >
-                  {recipientLoading ? (
-                    <HStack py={4} justify="center">
-                      <Spinner size="sm" color={dashboardPalette.accent} />
-                      <Text fontSize="xs" color={textMuted}>
-                        Loading recipients...
-                      </Text>
-                    </HStack>
-                  ) : recipientOptions.length === 0 ? (
-                    <Text fontSize="xs" color={textMuted} textAlign="center" py={4}>
-                      {recipientSearch ? "No users matching query." : "Type above to search users."}
+              <Box
+                border="1px solid"
+                borderColor={borderCol}
+                borderRadius="12px"
+                p={2}
+                maxH="180px"
+                overflowY="auto"
+                bg={surfaceBg}
+              >
+                {recipientLoading ? (
+                  <HStack py={4} justify="center">
+                    <Spinner size="sm" color={dashboardPalette.accent} />
+                    <Text fontSize="xs" color={textMuted}>
+                      Searching users...
                     </Text>
-                  ) : (
-                    <VStack align="stretch" spacing={1.5}>
-                      {recipientOptions.map((item, index) => {
-                        const isSelected = selectedUserIds.includes(item.recipientId);
-                        return (
-                          <Box
-                            key={`${item.recipientId}-${index}`}
-                            px={3}
-                            py={2}
-                            borderRadius="10px"
-                            cursor="pointer"
-                            border="1px solid"
-                            borderColor={isSelected ? dashboardPalette.accent : borderCol}
-                            bg={isSelected ? dashboardPalette.accentSoft : shellBg}
-                            onClick={() =>
-                              setSelectedUserIds((prev) =>
-                                toggleArrayValue(prev, item.recipientId, !isSelected)
-                              )
-                            }
-                            transition="all 0.15s ease"
-                          >
-                            <HStack justify="space-between" align="center">
-                              <Box minW={0}>
-                                <Text
-                                  fontSize="xs"
-                                  fontWeight="700"
-                                  color={textCol}
-                                  noOfLines={1}
-                                >
-                                  {item.name || "Unnamed User"} ({item.type || "user"})
-                                </Text>
-                                <Text fontSize="11px" color={textMuted} noOfLines={1}>
-                                  {item.phone || item.email || "No contact info"}
-                                </Text>
-                              </Box>
-                              <MerchantBadge tone={isSelected ? "accent" : "soft"}>
-                                {isSelected ? "Selected" : "Pick"}
-                              </MerchantBadge>
-                            </HStack>
-                          </Box>
-                        );
-                      })}
-                    </VStack>
-                  )}
-                </Box>
+                  </HStack>
+                ) : recipientOptions.length === 0 ? (
+                  <Text fontSize="xs" color={textMuted} textAlign="center" py={4}>
+                    No users found. Try another name or phone number.
+                  </Text>
+                ) : (
+                  <VStack align="stretch" spacing={1.5}>
+                    {recipientOptions.map((item) => {
+                      const isSelected = selectedUserIds.includes(item.recipientId);
+                      return (
+                        <Box
+                          key={item.recipientId}
+                          px={3}
+                          py={2}
+                          borderRadius="10px"
+                          cursor="pointer"
+                          border="1px solid"
+                          borderColor={isSelected ? dashboardPalette.accent : borderCol}
+                          bg={isSelected ? dashboardPalette.accentSoft : shellBg}
+                          onClick={() => toggleUserSelection(item.recipientId)}
+                        >
+                          <HStack justify="space-between" align="center">
+                            <Box minW={0}>
+                              <Text fontSize="xs" fontWeight="700" color={textCol} noOfLines={1}>
+                                {item.name || "User"} ({item.type === "seller" ? "Seller" : "Buyer"})
+                              </Text>
+                              <Text fontSize="11px" color={textMuted} noOfLines={1}>
+                                {item.phone || item.email || item.recipientId}
+                              </Text>
+                            </Box>
+                            <MerchantBadge tone={isSelected ? "accent" : "soft"}>
+                              {isSelected ? "Selected" : "Select"}
+                            </MerchantBadge>
+                          </HStack>
+                        </Box>
+                      );
+                    })}
+                  </VStack>
+                )}
               </Box>
-
-              <CustomInput
-                type="textarea"
-                name="manualUserIdsInput"
-                label="Manual User IDs (comma-separated)"
-                placeholder="e.g. 64b8a1c92..., 64b8a1d04..."
-                rows={2}
-                value={manualUserIdsInput}
-                onChange={(e: any) => setManualUserIdsInput(e.target.value)}
-              />
-              <Text fontSize="11px" color={textMuted}>
-                Total recipients resolved: <strong>{resolvedUserIds.length}</strong>
-              </Text>
             </VStack>
           </Box>
         )}
 
-        {/* Roles multi-selector if targetMode === 'role' */}
-        {targetMode === "role" && (
-          <Box
-            p={3.5}
-            borderRadius="16px"
-            border="1px solid"
-            borderColor={borderCol}
-            bg={shellBg}
-          >
-            <Text fontSize="xs" fontWeight="700" color={textMuted} mb={2}>
-              Select Recipient Roles *
-            </Text>
-            <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={2}>
-              {roleOptions.map((role) => {
-                const isSelected = roles.includes(role);
-                return (
-                  <Box
-                    key={role}
-                    px={3}
-                    py={2.5}
-                    borderRadius="12px"
-                    border="1.5px solid"
-                    borderColor={isSelected ? dashboardPalette.accent : borderCol}
-                    bg={isSelected ? dashboardPalette.accentSoft : surfaceBg}
-                    cursor="pointer"
-                    textAlign="center"
-                    onClick={() =>
-                      setRoles((prev) => toggleArrayValue(prev, role, !isSelected))
-                    }
-                    transition="all 0.15s ease"
-                  >
-                    <HStack justify="center" spacing={1.5}>
-                      <Icon
-                        as={isSelected ? FiCheckCircle : FiShield}
-                        color={isSelected ? dashboardPalette.accentStrong : textMuted}
-                        boxSize={3.5}
-                      />
-                      <Text
-                        fontSize="xs"
-                        fontWeight="700"
-                        textTransform="capitalize"
-                        color={isSelected ? dashboardPalette.accentStrong : textCol}
-                      >
-                        {role}
-                      </Text>
-                    </HStack>
-                  </Box>
-                );
-              })}
-            </SimpleGrid>
-          </Box>
-        )}
+        <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+          <CustomInput
+            type="select"
+            name="category"
+            label="Notification Type"
+            value={CATEGORY_OPTIONS.find((opt) => opt.value === category)}
+            onChange={(opt: any) => setCategory(opt?.value || "announcement")}
+            options={CATEGORY_OPTIONS}
+          />
+          <CustomInput
+            type="select"
+            name="priority"
+            label="Urgency"
+            value={PRIORITY_OPTIONS.find((opt) => opt.value === priority)}
+            onChange={(opt: any) => setPriority(opt?.value || "high")}
+            options={PRIORITY_OPTIONS}
+          />
+        </SimpleGrid>
 
-        {/* Title */}
         <CustomInput
           type="text"
           name="title"
-          label="Notification Title"
-          placeholder="e.g. Platform Maintenance Notice"
+          label="Headline"
+          placeholder="e.g. Weekend Mega Sale — Extra 2% Wallet Cashback!"
           required
           value={title}
           onChange={(e: any) => setTitle(e.target.value)}
         />
 
-        {/* Message */}
         <CustomInput
           type="textarea"
           name="message"
-          label="Notification Message"
-          placeholder="Write the message text that will be displayed to users..."
+          label="Message"
+          placeholder="Write a clear message for Business Sahayata buyers or sellers..."
+          rows={4}
           required
-          rows={3}
           value={message}
           onChange={(e: any) => setMessage(e.target.value)}
         />
 
-        {/* Category & Priority Grid */}
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+        {/* Deep Link / Destination */}
+        <Box>
           <CustomInput
             type="text"
-            name="category"
-            label="Category"
-            placeholder="e.g. announcement, promotion, system"
-            value={category}
-            onChange={(e: any) => setCategory(e.target.value)}
+            name="actionUrl"
+            label="Open Page on Tap (Optional)"
+            placeholder="/account?tab=wallet or /shops"
+            value={actionUrl}
+            onChange={(e: any) => setActionUrl(e.target.value)}
           />
+          <HStack spacing={1.5} mt={2} flexWrap="wrap">
+            {DESTINATION_PRESETS.map((preset) => (
+              <Button
+                key={preset.url}
+                size="xs"
+                variant={actionUrl === preset.url ? "solid" : "outline"}
+                bg={actionUrl === preset.url ? "var(--color-primary, #065F68)" : undefined}
+                color={actionUrl === preset.url ? "white" : textMuted}
+                borderColor={borderCol}
+                _hover={
+                  actionUrl === preset.url
+                    ? { bg: "var(--color-primary-hover, #044249)" }
+                    : { bg: shellBg }
+                }
+                borderRadius="full"
+                onClick={() => setActionUrl(preset.url)}
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </HStack>
+        </Box>
 
-          <CustomInput
-            type="select"
-            name="priority"
-            label="Priority Level"
-            value={prioritySelectOptions.find((opt) => opt.value === priority)}
-            onChange={(opt: any) => setPriority(opt?.value || "medium")}
-            options={prioritySelectOptions}
-          />
-        </SimpleGrid>
-
-        {/* Action URL */}
-        <CustomInput
-          type="url"
-          name="actionUrl"
-          label="Action Redirect URL (optional)"
-          placeholder="e.g. /dashboard/orders or https://..."
-          value={actionUrl}
-          onChange={(e: any) => setActionUrl(e.target.value)}
-        />
-
-        {/* Source Type & Source ID Grid */}
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
-          <CustomInput
-            type="text"
-            name="sourceType"
-            label="Source Type"
-            placeholder="manual_admin"
-            value={sourceType}
-            onChange={(e: any) => setSourceType(e.target.value)}
-          />
-
-          <CustomInput
-            type="text"
-            name="sourceId"
-            label="Source ID (optional)"
-            placeholder="Reference ID or Campaign code"
-            value={sourceId}
-            onChange={(e: any) => setSourceId(e.target.value)}
-          />
-        </SimpleGrid>
-
-        {/* Expiration DateTime */}
-        <CustomInput
-          type="dateAndTime"
-          name="expiresAt"
-          label="Expiration Date & Time (optional)"
-          placeholder="Leave empty for standard retention window"
-          value={expiresAt}
-          onChange={(e: any) => setExpiresAt(e.target.value)}
-        />
-
-        {/* Meta JSON */}
-        <CustomInput
-          type="textarea"
-          name="metaInput"
-          label="Meta Payload (JSON format, optional)"
-          placeholder='{"key": "value", "campaignId": 123}'
-          rows={2}
-          value={metaInput}
-          onChange={(e: any) => setMetaInput(e.target.value)}
-        />
-
-        {/* Footer actions */}
-        <Flex justify="flex-end" gap={3} pt={2}>
-          <Button
-            variant="ghost"
-            borderRadius="14px"
-            onClick={onComposeClose}
-            isDisabled={submitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            leftIcon={<FiSend />}
-            isLoading={submitting}
-            loadingText="Broadcasting..."
+        {/* FCM Mobile Push Toggle */}
+        <Flex
+          p={3.5}
+          borderRadius="14px"
+          border="1px solid"
+          borderColor={borderCol}
+          bg={shellBg}
+          justify="space-between"
+          align="center"
+          gap={3}
+        >
+          <HStack spacing={3}>
+            <Circle
+              size="34px"
+              bg={channelStatus.firebaseConfigured ? "rgba(16, 185, 129, 0.14)" : "rgba(148, 163, 184, 0.18)"}
+              color={channelStatus.firebaseConfigured ? dashboardPalette.success : textMuted}
+            >
+              <Icon as={FiSmartphone} boxSize={4} />
+            </Circle>
+            <Box>
+              <Text fontSize="xs" fontWeight="800" color={textCol}>
+                Send Mobile & Web Push (FCM)
+              </Text>
+              <Text fontSize="11px" color={textMuted}>
+                {channelStatus.firebaseConfigured
+                  ? `Ready for ${channelStatus.usersWithFcmTokens} registered device(s)`
+                  : "In-app bell only — Firebase service account not active"}
+              </Text>
+            </Box>
+          </HStack>
+          <Switch
             colorScheme="brand"
-            borderRadius="14px"
-            px={6}
-            onClick={() => handleSubmit()}
+            isChecked={sendPush}
+            isDisabled={!channelStatus.firebaseConfigured}
+            onChange={(e) => setSendPush(e.target.checked)}
+          />
+        </Flex>
+
+        <Divider borderColor={borderCol} />
+
+        <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
+          <Button
+            size="sm"
+            variant="outline"
+            borderColor={borderCol}
+            borderRadius="12px"
+            leftIcon={<FiSmartphone />}
+            isLoading={testing}
+            loadingText="Testing..."
+            onClick={handleSendTest}
           >
-            Send Notification
+            Test to Me
           </Button>
+          <HStack spacing={2.5}>
+            <Button {...merchantGhostButtonProps} borderRadius="14px" onClick={onComposeClose}>
+              Cancel
+            </Button>
+            <Button
+              leftIcon={<FiSend />}
+              isLoading={submitting}
+              loadingText="Sending..."
+              bg="var(--color-primary, #065F68)"
+              _hover={{ bg: "var(--color-primary-hover, #044249)" }}
+              color="white"
+              borderRadius="14px"
+              px={6}
+              onClick={() => handleSubmit()}
+            >
+              Send Broadcast
+            </Button>
+          </HStack>
         </Flex>
       </VStack>
     </Box>
@@ -796,312 +1046,339 @@ const NotificationPage = () => {
 
   return (
     <MerchantPageShell>
-      {/* Page Header matching offers / products / shops */}
       <MerchantPageHeader
         icon={FiBell}
         title="Broadcast Center"
-        description="Dispatch real-time in-app notifications to active users, seller groups, or entire platform audiences."
+        description="Send announcements, offer alerts, and order/wallet updates to Business Sahayata buyers and sellers."
         badges={
           <HStack spacing={2}>
-            <MerchantBadge tone="accent">
-              <Icon as={FiGlobe} mr={1} />
-              Broadcast Ready
+            <MerchantBadge tone={channelStatus.firebaseConfigured ? "success" : "accent"}>
+              <Icon as={FiSmartphone} mr={1} />
+              {channelStatus.firebaseConfigured ? "In-App + FCM Push Ready" : "In-App Ready"}
             </MerchantBadge>
-            <MerchantBadge tone={sentHistory.length > 0 ? "success" : "soft"}>
-              {sentHistory.length} Dispatched
+            <MerchantBadge tone={filterCounts.all > 0 ? "accent" : "soft"}>
+              {filterCounts.all} Broadcasts
             </MerchantBadge>
           </HStack>
         }
         actions={
-          <Button
-            leftIcon={<FiPlusCircle />}
-            onClick={handleOpenCompose}
-            colorScheme="brand"
-            borderRadius="14px"
-            px={5}
-          >
-            New Broadcast
-          </Button>
+          <HStack spacing={2.5}>
+            <Button
+              leftIcon={<FiRefreshCw />}
+              {...merchantGhostButtonProps}
+              borderRadius="14px"
+              onClick={() => loadBroadcastData()}
+              isLoading={historyLoading}
+            >
+              Refresh
+            </Button>
+            <Button
+              leftIcon={<FiPlusCircle />}
+              onClick={onComposeOpen}
+              bg="var(--color-primary, #065F68)"
+              _hover={{ bg: "var(--color-primary-hover, #044249)" }}
+              color="white"
+              borderRadius="14px"
+              px={5}
+            >
+              New Broadcast
+            </Button>
+          </HStack>
         }
         mobileActions={
           <Button
             size="sm"
-            colorScheme="brand"
+            bg="var(--color-primary, #065F68)"
+            _hover={{ bg: "var(--color-primary-hover, #044249)" }}
+            color="white"
             borderRadius="full"
             leftIcon={<FiPlusCircle />}
-            onClick={handleOpenCompose}
+            onClick={onComposeOpen}
           >
             Broadcast
           </Button>
         }
       />
 
-      {/* Top 4 Stats Grid matching offers & categories */}
-      <SimpleGrid
-        columns={{ base: 2, lg: 4 }}
-        spacing={{ base: 3, md: 4 }}
-        mb={{ base: 4, md: 6 }}
-      >
+      <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 3, md: 4 }} mb={{ base: 4, md: 6 }}>
         <MerchantStatCard
-          label="Target Mode"
-          value={targetMode === "broadcast" ? "All Users" : targetMode}
-          icon={FiGlobe}
+          label="Sent Broadcasts"
+          value={filterCounts.all}
+          icon={FiCheckCircle}
           variant="panel"
           iconColor={dashboardPalette.accentStrong}
-          iconBg="rgba(59, 130, 246, 0.12)"
+          iconBg="rgba(99, 102, 241, 0.12)"
         />
         <MerchantStatCard
-          label="Dispatched (Session)"
-          value={sentHistory.length}
-          icon={FiCheckCircle}
+          label="Active Users"
+          value={channelStatus.totalActiveUsers}
+          icon={FiUsers}
           variant="panel"
           iconColor={dashboardPalette.success}
           iconBg="rgba(70, 201, 139, 0.14)"
           valueColor={dashboardPalette.success}
         />
         <MerchantStatCard
-          label="Selected Recipients"
-          value={targetMode === "broadcast" ? "All" : resolvedUserIds.length || roles.length}
-          icon={FiUsers}
+          label="FCM Push Devices"
+          value={channelStatus.usersWithFcmTokens}
+          icon={FiSmartphone}
           variant="panel"
-          iconColor={dashboardPalette.accent}
-          iconBg="rgba(6, 95, 104, 0.14)"
+          iconColor="#7c3aed"
+          iconBg="rgba(124, 58, 237, 0.12)"
         />
         <MerchantStatCard
-          label="Channel Status"
-          value="Operational"
-          icon={FiClock}
+          label="Push Channel"
+          value={channelStatus.firebaseConfigured ? "FCM Active" : "In-App Only"}
+          icon={FiGlobe}
           variant="panel"
-          iconColor={dashboardPalette.warning}
-          iconBg="rgba(245, 158, 11, 0.14)"
+          iconColor={channelStatus.firebaseConfigured ? dashboardPalette.success : "#f59e0b"}
+          iconBg={
+            channelStatus.firebaseConfigured
+              ? "rgba(70, 201, 139, 0.14)"
+              : "rgba(245, 158, 11, 0.14)"
+          }
         />
       </SimpleGrid>
 
-      {/* Main Panel */}
-      <MerchantPanel p={{ base: 1, md: 6 }}>
-        <Flex justify="space-between" align="center" gap={3} mb={4} flexWrap="wrap">
-          <HStack spacing={2}>
-            <Text fontSize={{ base: "md", md: "lg" }} fontWeight="800" color={textCol}>
-              Broadcast History & Logs
+      {/* Filter & Count Summary Bar matching Offers, Shops & Users */}
+      <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
+        <HStack spacing={2} flexWrap="wrap">
+          {[
+            { key: "all", label: `All Broadcasts (${filterCounts.all})` },
+            { key: "broadcast", label: `All Users (${filterCounts.broadcast})` },
+            { key: "buyers", label: `Buyers (${filterCounts.buyers})` },
+            { key: "sellers", label: `Sellers (${filterCounts.sellers})` },
+            { key: "user", label: `Specific (${filterCounts.user})` },
+          ].map((tab) => {
+            const active = historyFilter === tab.key;
+            return (
+              <Button
+                key={tab.key}
+                size="xs"
+                onClick={() => handleFilterChange(tab.key as any)}
+                bg={active ? "var(--color-primary, #065F68)" : surfaceBg}
+                color={active ? "white" : textMuted}
+                border="1px solid"
+                borderColor={active ? "var(--color-primary, #065F68)" : borderCol}
+                _hover={{
+                  bg: active ? "var(--color-primary-hover, #044249)" : shellBg,
+                }}
+                borderRadius="10px"
+                px={3.5}
+                py={4}
+                fontWeight="700"
+              >
+                {tab.label}
+              </Button>
+            );
+          })}
+        </HStack>
+
+        <HStack spacing={2} flexWrap="wrap">
+          <MerchantBadge tone="soft">{totalFiltered} Matching</MerchantBadge>
+          <Text fontSize="xs" color={textMuted} fontWeight="600">
+            {filterCounts.all} total broadcasts logged
+          </Text>
+        </HStack>
+      </Flex>
+
+      {!historyLoading && sentHistory.length === 0 ? (
+        <VStack
+          py={12}
+          px={4}
+          spacing={3}
+          borderRadius="18px"
+          border="1px dashed"
+          borderColor={borderCol}
+          bg={surfaceBg}
+          textAlign="center"
+        >
+          <Circle size="48px" bg={shellBg} border="1px solid" borderColor={borderCol}>
+            <Icon as={FiBell} boxSize={5} color={dashboardPalette.accentStrong} />
+          </Circle>
+          <VStack spacing={1}>
+            <Text fontWeight="800" fontSize="md" color={textCol}>
+              {filterCounts.all === 0 ? "No broadcasts sent yet" : "No broadcasts in this filter"}
             </Text>
-            <Badge
-              bg={shellBg}
-              color={textMuted}
-              borderRadius="full"
-              px={2.5}
-              py={0.5}
-              fontSize="xs"
-              fontWeight="700"
+            <Text fontSize="sm" color={textMuted} maxW="420px">
+              {filterCounts.all === 0
+                ? "Send your first Business Sahayata announcement, festival offer, or seller update. Every broadcast is saved here with delivery and read counts."
+                : "Try switching the audience filter above or compose a new broadcast."}
+            </Text>
+          </VStack>
+          {filterCounts.all > 0 && historyFilter !== "all" ? (
+            <Button
+              {...merchantGhostButtonProps}
+              borderRadius="14px"
+              onClick={() => handleFilterChange("all")}
+              mt={2}
             >
-              {sentHistory.length} records
-            </Badge>
-          </HStack>
-
-          <Button
-            size="sm"
-            leftIcon={<FiSend />}
-            colorScheme="brand"
-            variant="outline"
-            display={{ base: "none", md: "block" }}
-            borderRadius="12px"
-            onClick={handleOpenCompose}
-          >
-            Create Notice
-          </Button>
-        </Flex>
-
-        {/* Desktop View: CustomTable */}
-        <Box display={{ base: "none", md: "block" }}>
-          {sentHistory.length === 0 ? (
-            <Box
-              py={12}
-              textAlign="center"
-              bg={shellBg}
-              borderRadius="16px"
-              border="1px dashed"
-              borderColor={borderCol}
-            >
-              <Circle size="52px" bg={surfaceBg} mx="auto" mb={3} border="1px solid" borderColor={borderCol}>
-                <Icon as={FiBell} boxSize={6} color={dashboardPalette.accentStrong} />
-              </Circle>
-              <Text fontSize="md" fontWeight="700" color={textCol} mb={1}>
-                No notifications sent in this session
-              </Text>
-              <Text fontSize="sm" color={textMuted} maxW="420px" mx="auto" mb={4}>
-                Click the button below to compose and dispatch an in-app notice or announcement across the platform.
-              </Text>
-              <Button
-                colorScheme="brand"
-                borderRadius="14px"
-                leftIcon={<FiSend />}
-                onClick={handleOpenCompose}
-              >
-                Send First Notification
-              </Button>
-            </Box>
+              Show All Broadcasts
+            </Button>
           ) : (
-            <CustomTable
-              title={`Recent Dispatches (${sentHistory.length})`}
-              data={sentHistory}
-              // tableMinH="60vh"
-              loading={false}
-              columns={columns}
-              actions={tableActions}
-              serial={{ show: true, text: "S.No." }}
-              {...getMerchantTableProps("62vh")}
-            />
+            <Button
+              leftIcon={<FiSend />}
+              bg="var(--color-primary, #065F68)"
+              _hover={{ bg: "var(--color-primary-hover, #044249)" }}
+              color="white"
+              borderRadius="14px"
+              onClick={onComposeOpen}
+              mt={2}
+            >
+              {filterCounts.all === 0 ? "Send First Broadcast" : "New Broadcast"}
+            </Button>
           )}
-        </Box>
+        </VStack>
+      ) : (
+        <>
+          <Box
+            display={{ base: "none", md: "block" }}
+            dir="ltr"
+            w="100%"
+            sx={{
+              "& > div": {
+                bg: "transparent !important",
+                boxShadow: "none !important",
+                borderRadius: "0 !important",
+                "& > div": {
+                  px: "0 !important",
+                  py: "0 !important",
+                  bg: "transparent !important",
+                  "& > div": {
+                    borderRadius: "16px !important",
+                  },
+                },
+              },
+            }}
+          >
+            <CustomTable
+              {...getMerchantTableProps()}
+              columns={columns}
+              data={sentHistory}
+              loading={historyLoading}
+              serial={{ show: true, text: "S.No." }}
+            />
+          </Box>
 
-        {/* Mobile View: High Quality Responsive Notification Cards */}
-        <Box display={{ base: "block", md: "none" }}>
-          {sentHistory.length === 0 ? (
-            <Box
-              py={8}
-              px={4}
-              textAlign="center"
-              bg={shellBg}
-              borderRadius="16px"
-              border="1px dashed"
-              borderColor={borderCol}
-            >
-              <Circle size="46px" bg={surfaceBg} mx="auto" mb={2.5} border="1px solid" borderColor={borderCol}>
-                <Icon as={FiBell} boxSize={5} color={dashboardPalette.accentStrong} />
-              </Circle>
-              <Text fontSize="sm" fontWeight="700" color={textCol} mb={1}>
-                No notifications sent yet
-              </Text>
-              <Text fontSize="xs" color={textMuted} mb={4}>
-                Send notifications to buyers, sellers, or all users instantly.
-              </Text>
-              <Button
-                size="sm"
-                colorScheme="brand"
-                borderRadius="full"
-                leftIcon={<FiSend />}
-                onClick={handleOpenCompose}
+          <VStack display={{ base: "flex", md: "none" }} spacing={3} align="stretch">
+            {historyLoading && sentHistory.length === 0 ? (
+              <Flex py={10} justify="center" align="center" gap={3}>
+                <Spinner size="md" color={dashboardPalette.accent} />
+                <Text fontSize="sm" color={textMuted}>
+                  Loading broadcast history...
+                </Text>
+              </Flex>
+            ) : (
+              sentHistory.map((row) => (
+              <Box
+                key={row.id}
+                p={3.5}
+                borderRadius="16px"
+                border="1px solid"
+                borderColor={borderCol}
+                bg={surfaceBg}
               >
-                Compose Notice
-              </Button>
-            </Box>
-          ) : (
-            <VStack spacing={3} align="stretch">
-              {sentHistory.map((item) => (
-                <Box
-                  key={item.id}
-                  p={4}
-                  borderRadius="16px"
-                  border="1px solid"
-                  borderColor={borderCol}
-                  bg={surfaceBg}
-                  boxShadow="0 2px 8px rgba(15, 23, 42, 0.04)"
-                  position="relative"
-                  overflow="hidden"
-                >
-                  {/* Top indicator bar */}
-                  <Box
-                    position="absolute"
-                    top={0}
-                    left={0}
-                    right={0}
-                    h="3px"
-                    bg={
-                      item.priority === "high"
-                        ? "red.400"
-                        : item.priority === "medium"
-                        ? "amber.400"
-                        : dashboardPalette.accent
+                <Flex justify="space-between" align="start" gap={2} mb={1.5}>
+                  <Text fontWeight="800" fontSize="sm" color={textCol} noOfLines={1}>
+                    {row.title}
+                  </Text>
+                  <Badge
+                    colorScheme={
+                      row.priority === "high"
+                        ? "red"
+                        : row.priority === "medium"
+                        ? "orange"
+                        : "gray"
                     }
-                  />
-
-                  <Flex justify="space-between" align="start" gap={2} mb={2}>
-                    <HStack spacing={2.5} align="center" minW={0}>
-                      <Circle
-                        size="34px"
-                        bg={dashboardPalette.accentSoft}
-                        flexShrink={0}
-                      >
-                        <Icon
-                          as={
-                            item.targetMode === "broadcast"
-                              ? FiGlobe
-                              : item.targetMode === "role"
-                              ? FiShield
-                              : FiUser
-                          }
-                          boxSize={4}
-                          color={dashboardPalette.accentStrong}
-                        />
-                      </Circle>
-                      <Box minW={0}>
-                        <Text
-                          fontSize="sm"
-                          fontWeight="700"
-                          color={textCol}
-                          noOfLines={1}
-                        >
-                          {item.title}
-                        </Text>
-                        <Text fontSize="11px" color={textMuted} fontWeight="600">
-                          {item.sentAt}
-                        </Text>
-                      </Box>
-                    </HStack>
-
+                    borderRadius="full"
+                    fontSize="10px"
+                  >
+                    {row.priority}
+                  </Badge>
+                </Flex>
+                <Text fontSize="xs" color={textMuted} noOfLines={2} mb={2.5}>
+                  {row.message}
+                </Text>
+                <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
+                  <HStack spacing={2}>
+                    <MerchantBadge tone="accent">
+                      {formatAudienceLabel(row.targetMode, row.roles)}
+                    </MerchantBadge>
+                    <Text fontSize="11px" color={textMuted}>
+                      {row.recipientCount} sent · {row.readCount} read
+                    </Text>
+                  </HStack>
+                  <HStack spacing={1}>
                     <IconButton
+                      aria-label="Reuse broadcast"
+                      icon={<Icon as={FiRepeat} />}
+                      size="xs"
+                      variant="ghost"
+                      color={dashboardPalette.accentStrong}
+                      onClick={() => handleReuseBroadcast(row)}
+                    />
+                    <IconButton
+                      aria-label="Delete broadcast"
+                      icon={<Icon as={FiTrash2} />}
                       size="xs"
                       variant="ghost"
                       colorScheme="red"
-                      borderRadius="full"
-                      icon={<FiTrash2 />}
-                      aria-label="Remove log entry"
-                      onClick={() => setRecordToDelete(item)}
+                      onClick={() => setRecordToDelete(row)}
                     />
-                  </Flex>
+                  </HStack>
+                </Flex>
+              </Box>
+            ))
+            )}
+          </VStack>
 
-                  <Text fontSize="xs" color={textMuted} mb={3} noOfLines={2}>
-                    {item.message}
-                  </Text>
-
-                  <Divider my={2} borderColor={borderCol} />
-
-                  <Flex justify="space-between" align="center" flexWrap="wrap" gap={1.5}>
-                    <HStack spacing={1.5}>
-                      <MerchantBadge tone="soft" textTransform="capitalize">
-                        {item.category}
-                      </MerchantBadge>
-                      <MerchantBadge
-                        tone={
-                          item.priority === "high"
-                            ? "danger"
-                            : item.priority === "medium"
-                            ? "warning"
-                            : "accent"
-                        }
-                        textTransform="capitalize"
-                      >
-                        {item.priority}
-                      </MerchantBadge>
-                    </HStack>
-
-                    <MerchantBadge tone="success">
-                      Delivered
-                    </MerchantBadge>
-                  </Flex>
-                </Box>
-              ))}
-            </VStack>
+          {totalPages > 1 && (
+            <Flex
+              mt={4}
+              px={4}
+              py={3}
+              borderRadius="14px"
+              border="1px solid"
+              borderColor={borderCol}
+              bg={surfaceBg}
+              justify="space-between"
+              align="center"
+              flexWrap="wrap"
+              gap={3}
+            >
+              <Text fontSize="xs" fontWeight="600" color={textMuted}>
+                Page {page} of {totalPages} ({totalFiltered} records)
+              </Text>
+              <HStack spacing={2}>
+                <Button
+                  size="xs"
+                  {...merchantGhostButtonProps}
+                  borderRadius="10px"
+                  isDisabled={page <= 1 || historyLoading}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="xs"
+                  {...merchantGhostButtonProps}
+                  borderRadius="10px"
+                  isDisabled={page >= totalPages || historyLoading}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                </Button>
+              </HStack>
+            </Flex>
           )}
-        </Box>
-      </MerchantPanel>
+        </>
+      )}
 
-      {/* Form Drawer (BottomSheetDrawer on mobile, CustomDrawer on desktop) */}
       {isMobile ? (
         <BottomSheetDrawer
           isOpen={isComposeOpen}
           onClose={onComposeClose}
-          title="Compose Notification"
-          size="full"
+          title="New Broadcast"
         >
           {renderComposeForm()}
         </BottomSheetDrawer>
@@ -1109,31 +1386,25 @@ const NotificationPage = () => {
         <CustomDrawer
           open={isComposeOpen}
           close={onComposeClose}
-          title="Compose Notification"
+          title="New Business Sahayata Broadcast"
           width="540px"
         >
           {renderComposeForm()}
         </CustomDrawer>
       )}
 
-      {/* Confirmation Modal for removing history log */}
-      {recordToDelete && (
-        <ConfirmationModal
-          isOpen={Boolean(recordToDelete)}
-          onClose={() => setRecordToDelete(null)}
-          onConfirm={handleDeleteHistory}
-          title="Remove Notification Log"
-          message={
-            <Text>
-              Are you sure you want to remove the log entry for{" "}
-              <strong>{recordToDelete.title}</strong>?
-            </Text>
-          }
-          confirmText="Yes, Remove"
-        />
-      )}
+      <ConfirmationModal
+        isOpen={Boolean(recordToDelete)}
+        onClose={() => setRecordToDelete(null)}
+        onConfirm={handleDeleteHistory}
+        title="Delete Broadcast"
+        message={
+          recordToDelete
+            ? `Delete "${recordToDelete.title}"? This removes it from broadcast history and user notification inboxes.`
+            : ""
+        }
+        confirmText={deleting ? "Deleting..." : "Delete"}
+      />
     </MerchantPageShell>
   );
-};
-
-export default NotificationPage;
+}

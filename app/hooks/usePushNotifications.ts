@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useToast } from "@chakra-ui/react";
 import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import axios from "axios";
@@ -11,6 +12,8 @@ import stores from "../store/stores";
  * when running inside Capacitor on Android/iOS.
  */
 export function usePushNotifications() {
+  const toast = useToast();
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -46,7 +49,19 @@ export function usePushNotifications() {
     const receivedListener = PushNotifications.addListener(
       "pushNotificationReceived",
       (notification) => {
-        console.log("[PushNotifications] Received:", notification);
+        const title = String(notification?.title || "Business Sahayata").trim();
+        const body = String(notification?.body || "").trim();
+        const rawActionUrl = String(notification?.data?.actionUrl || "").trim();
+        const isSafeUrl = /^(https?:\/\/|\/(?!\/))/i.test(rawActionUrl);
+
+        toast({
+          title,
+          description: isSafeUrl && body ? `${body} (Tap notification to open)` : body,
+          status: "info",
+          duration: 5000,
+          isClosable: true,
+          position: "top",
+        });
       }
     );
 
@@ -70,7 +85,7 @@ export function usePushNotifications() {
       receivedListener.then((l) => l.remove()).catch(() => {});
       actionListener.then((l) => l.remove()).catch(() => {});
     };
-  }, []);
+  }, [toast]);
 
   const authToken = stores.auth?.token;
   useEffect(() => {
