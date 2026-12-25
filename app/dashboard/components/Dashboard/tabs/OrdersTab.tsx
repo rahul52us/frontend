@@ -54,9 +54,10 @@ const OrderCard = ({ order, onClick, bg, borderColor, textColor, textMuted, getS
   const initials = (order.user?.name || "U K").split(" ").map((n: string) => n[0]).slice(0, 2).join("");
 
   const addressStr = [
-    order.shippingAddress?.addressLine1,
     order.shippingAddress?.city,
-  ].filter(Boolean).join(", ") || "No address provided";
+    order.shippingAddress?.state,
+    order.shippingAddress?.postalCode,
+  ].filter(Boolean).join(", ") || "Location hidden";
 
   return (
     <Box
@@ -533,7 +534,12 @@ const OrdersTab = observer(() => {
                   {orderStore.companyOrders.map((o: any) => {
                     const meta = getOrderStatusMeta(o.orderStatus);
                     const initials = (o.user?.name || "U K").split(" ").map((n: string) => n[0]).slice(0, 2).join("");
-                    const addressStr = [o.shippingAddress?.addressLine1, o.shippingAddress?.city].filter(Boolean).join(", ") || "No address provided";
+                    const addressStr = [
+                      o.shippingAddress?.addressLine1,
+                      o.shippingAddress?.city,
+                      o.shippingAddress?.state,
+                      o.shippingAddress?.postalCode,
+                    ].filter(Boolean).join(", ") || "Location hidden";
 
                     return (
                       <Tr key={o._id} onClick={() => handleRowClick(o)} cursor="pointer" borderBottom="1px solid" borderColor={borderColor} transition="all 0.2s" _hover={{ bg: tableRowHoverBg }} _last={{ borderBottom: "none" }}>

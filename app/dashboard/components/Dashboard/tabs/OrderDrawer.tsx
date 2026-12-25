@@ -199,7 +199,7 @@ const buildOrderInvoiceHtml = ({
 
   const subtotal = normalizedItems.reduce((sum, item) => sum + item.lineTotal, 0);
   const customerName = order?.user?.name || "Unknown";
-  const customerPhone = order?.user?.phone || "-";
+  const customerPhone = order?.user?.phone || "";
   const orderDate = formatPrintableDateTime(order?.createdAt);
   const paymentMethod = isOnline ? "Online" : order?.paymentMethod || "COD";
   const paymentState = isPaid ? "Paid" : "Pending";
@@ -411,7 +411,7 @@ const buildOrderInvoiceHtml = ({
         <div class="grid">
           <div class="card">
             <p class="label">Customer</p>
-            <p class="value">${escapeHtml(customerName)}\n${escapeHtml(customerPhone)}</p>
+            <p class="value">${escapeHtml(customerName)}${customerPhone ? `\n${escapeHtml(customerPhone)}` : ""}</p>
           </div>
           <div class="card">
             <p class="label">Shipping address</p>
@@ -538,13 +538,22 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const isOnline      = order.paymentMethod?.toLowerCase() === "online";
   const isPaid        = order.paymentStatus === "paid";
 
-  const addressStr = [
-    order.shippingAddress?.addressLine1,
-    order.shippingAddress?.addressLine2,
-    order.shippingAddress?.city,
-    order.shippingAddress?.state,
-    order.shippingAddress?.postalCode,
-  ].filter(Boolean).join(", ");
+  const isSuperAdmin  = auth?.user?.type === "superAdmin";
+  const addressStr = (
+    isSuperAdmin
+      ? [
+          order.shippingAddress?.addressLine1,
+          order.shippingAddress?.addressLine2,
+          order.shippingAddress?.city,
+          order.shippingAddress?.state,
+          order.shippingAddress?.postalCode,
+        ]
+      : [
+          order.shippingAddress?.city,
+          order.shippingAddress?.state,
+          order.shippingAddress?.postalCode,
+        ]
+  ).filter(Boolean).join(", ");
 
   const companyName =
     (typeof order.company === "object" &&
@@ -865,10 +874,12 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
             <Text fontSize="14px" fontWeight="700" color={text} isTruncated>
               {order.user?.name ?? "Unknown"}
             </Text>
-            <Flex align="center" gap={1.5} mt={0.5}>
-              <Icon as={FiPhone} boxSize={3} color={sub} />
-              <Text fontSize="12px" color={muted}>{order.user?.phone ?? "—"}</Text>
-            </Flex>
+            {isSuperAdmin && order.user?.phone && (
+              <Flex align="center" gap={1.5} mt={0.5}>
+                <Icon as={FiPhone} boxSize={3} color={sub} />
+                <Text fontSize="12px" color={muted}>{order.user.phone}</Text>
+              </Flex>
+            )}
           </Box>
         </Flex>
         {addressStr && (

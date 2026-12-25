@@ -1234,18 +1234,20 @@ const MapComponent = () => {
           Visit Store
         </Button>
 
-        <IconButton
-          aria-label="Get directions"
-          icon={<FiNavigation size={13} />}
-          size="xs"
-          h="29px"
-          w="29px"
-          minW="29px"
-          rounded="md"
-          variant="outline"
-          colorScheme="brand"
-          onClick={(e) => handleGetDirections(selectedShop, e)}
-        />
+        {selectedShop.mapPoint && (
+          <IconButton
+            aria-label="Get directions"
+            icon={<FiNavigation size={13} />}
+            size="xs"
+            h="29px"
+            w="29px"
+            minW="29px"
+            rounded="md"
+            variant="outline"
+            colorScheme="brand"
+            onClick={(e) => handleGetDirections(selectedShop, e)}
+          />
+        )}
 
         {selectedShop.contactInfo?.phone && (
           <IconButton
@@ -1337,18 +1339,20 @@ const MapComponent = () => {
                           </Box>
 
                           <HStack spacing={1}>
-                            <IconButton
-                              aria-label="Directions"
-                              icon={<FiNavigation size={12} />}
-                              size="xs"
-                              w="26px"
-                              h="26px"
-                              minW="26px"
-                              rounded="lg"
-                              bg="gray.100"
-                              color="gray.700"
-                              onClick={(e) => handleGetDirections(shop, e)}
-                            />
+                            {shop.mapPoint && (
+                              <IconButton
+                                aria-label="Directions"
+                                icon={<FiNavigation size={12} />}
+                                size="xs"
+                                w="26px"
+                                h="26px"
+                                minW="26px"
+                                rounded="lg"
+                                bg="gray.100"
+                                color="gray.700"
+                                onClick={(e) => handleGetDirections(shop, e)}
+                              />
+                            )}
                             <IconButton
                               aria-label="Visit Shop"
                               icon={<FiArrowUpRight size={13} />}
