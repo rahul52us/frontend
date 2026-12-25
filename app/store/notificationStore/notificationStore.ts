@@ -221,6 +221,11 @@ class NotificationStore {
     }
 
     try {
+      const targetItem = this.items.find((item) => item._id === id);
+      const broadcastId = String((targetItem as any)?.meta?.broadcastId || "").trim();
+      if (broadcastId && targetItem?.actionUrl) {
+        axios.post("/notifications/track-click", { broadcastId }).catch(() => {});
+      }
       const response = await axios.patch(`/notifications/${id}/read`);
       const unreadCountFromApi = response?.data?.data?.unreadCount;
 

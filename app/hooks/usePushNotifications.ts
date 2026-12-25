@@ -68,6 +68,10 @@ export function usePushNotifications() {
     const actionListener = PushNotifications.addListener(
       "pushNotificationActionPerformed",
       (action) => {
+        const broadcastId = String(action?.notification?.data?.broadcastId || "").trim();
+        if (broadcastId) {
+          axios.post("/notifications/track-click", { broadcastId }).catch(() => {});
+        }
         const rawActionUrl = String(action?.notification?.data?.actionUrl || "").trim();
         const isSafeUrl = /^(https?:\/\/|\/(?!\/))/i.test(rawActionUrl);
         if (isSafeUrl && typeof window !== "undefined") {

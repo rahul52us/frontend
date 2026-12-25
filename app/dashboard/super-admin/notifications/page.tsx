@@ -159,6 +159,7 @@ interface BroadcastHistoryRecord {
   roles: string[];
   recipientCount: number;
   readCount: number;
+  clickCount?: number;
   pushSentCount: number;
   pushTokenCount: number;
   pushStatus?: "queued" | "sent" | "none";
@@ -526,6 +527,7 @@ export default function SuperAdminNotificationsPage() {
         category,
         priority,
         actionUrl: actionUrl.trim() || "/account?tab=wallet",
+        ...(imageUrl.trim() ? { imageUrl: imageUrl.trim() } : {}),
       });
       const pushResult = data?.data?.pushResult;
       const pushMsg = pushResult?.configured
@@ -659,8 +661,11 @@ export default function SuperAdminNotificationsPage() {
               row.recipientCount > 0
                 ? Math.round((row.readCount / row.recipientCount) * 100)
                 : 0;
+            const clicks = Number(row.clickCount || 0);
+            const ctrPct =
+              row.recipientCount > 0 ? Math.round((clicks / row.recipientCount) * 100) : 0;
             return (
-              <VStack align="start" spacing={1} minW="150px">
+              <VStack align="start" spacing={1} minW="165px">
                 <HStack justify="space-between" w="full" spacing={2}>
                   <Text fontSize="xs" fontWeight="700" color={textCol}>
                     {row.recipientCount} sent · {row.readCount} read
@@ -677,15 +682,20 @@ export default function SuperAdminNotificationsPage() {
                     borderRadius="full"
                   />
                 </Box>
-                <Text fontSize="11px" color={textMuted}>
-                  {row.pushStatus === "queued"
-                    ? "FCM: Sending..."
-                    : row.pushTokenCount > 0
-                    ? `FCM: ${row.pushSentCount}/${row.pushTokenCount} devices`
-                    : row.firebaseConfigured
-                    ? "FCM: 0 device tokens"
-                    : "In-app only"}
-                </Text>
+                <HStack justify="space-between" w="full" fontSize="11px" color={textMuted}>
+                  <Text>
+                    {row.pushStatus === "queued"
+                      ? "FCM: Sending..."
+                      : row.pushTokenCount > 0
+                      ? `FCM: ${row.pushSentCount}/${row.pushTokenCount}`
+                      : row.firebaseConfigured
+                      ? "FCM: 0 tokens"
+                      : "In-app only"}
+                  </Text>
+                  <Text fontWeight="700" color={clicks > 0 ? dashboardPalette.success : textMuted}>
+                    {clicks} click{clicks === 1 ? "" : "s"} ({ctrPct}% CTR)
+                  </Text>
+                </HStack>
               </VStack>
             );
           },
@@ -1171,24 +1181,47 @@ export default function SuperAdminNotificationsPage() {
 
         <Divider borderColor={borderCol} />
 
-        <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}>
-          <Button
-            size="sm"
-            variant="outline"
-            borderColor={borderCol}
-            borderRadius="12px"
-            leftIcon={<FiSmartphone />}
-            isLoading={testing}
-            loadingText="Testing..."
-            onClick={handleSendTest}
-          >
-            Test to Me
-          </Button>
-          <HStack spacing={2.5}>
-            <Button {...merchantGhostButtonProps} borderRadius="14px" onClick={onComposeClose}>
+        <Flex
+          direction={{ base: "column-reverse", md: "row" }}
+          justify="space-between"
+          align={{ base: "stretch", md: "center" }}
+          gap={2.5}
+        >
+          <Flex gap={2.5} w={{ base: "full", md: "auto" }}>
+            <Button
+              size={{ base: "md", md: "sm" }}
+              flex={{ base: 1, md: "initial" }}
+              variant="outline"
+              borderColor={borderCol}
+              borderRadius="12px"
+              leftIcon={<FiSmartphone />}
+              isLoading={testing}
+              loadingText="Testing..."
+              onClick={handleSendTest}
+            >
+              Test to Me
+            </Button>
+            <Button
+              display={{ base: "inline-flex", md: "none" }}
+              flex={1}
+              {...merchantGhostButtonProps}
+              borderRadius="12px"
+              onClick={onComposeClose}
+            >
+              Cancel
+            </Button>
+          </Flex>
+          <HStack spacing={2.5} w={{ base: "full", md: "auto" }}>
+            <Button
+              display={{ base: "none", md: "inline-flex" }}
+              {...merchantGhostButtonProps}
+              borderRadius="14px"
+              onClick={onComposeClose}
+            >
               Cancel
             </Button>
             <Button
+              w={{ base: "full", md: "auto" }}
               leftIcon={scheduleEnabled ? <FiCalendar /> : <FiSend />}
               isLoading={submitting}
               loadingText={scheduleEnabled ? "Scheduling..." : "Sending..."}
@@ -1671,6 +1704,29 @@ export default function SuperAdminNotificationsPage() {
                 </Text>
               </Box>
               <Box p={3} borderRadius="14px" border="1px solid" borderColor={borderCol} bg={surfaceBg}>
+                <Text fontSize="11px" color={textMuted} fontWeight="700">
+                  Clicks & CTR
+                </Text>
+                <Text fontSize="lg" fontWeight="800" color={dashboardPalette.accentStrong}>
+                  {Number(selectedBroadcast.clickCount || 0)} (
+                  {selectedBroadcast.recipientCount > 0
+                    ? Math.round(
+                        (Number(selectedBroadcast.clickCount || 0) /
+                          selectedBroadcast.recipientCount) *
+                          100
+                      )
+                    : 0}
+                  %)
+                </Text>
+              </Box>
+              <Box
+                p={3}
+                borderRadius="14px"
+                border="1px solid"
+                borderColor={borderCol}
+                bg={surfaceBg}
+                gridColumn="span 2"
+              >
                 <Text fontSize="11px" color={textMuted} fontWeight="700">
                   {selectedBroadcast.status === "scheduled" ? "Scheduled For" : "Sent At"}
                 </Text>

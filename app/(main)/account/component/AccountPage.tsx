@@ -14,11 +14,13 @@ import {
   Icon,
   IconButton,
   SimpleGrid,
+  Switch,
   Text,
   VStack,
   useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
+import axios from "axios";
 import { motion } from "framer-motion";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -33,7 +35,8 @@ import {
   FaUser,
   FaWallet,
 } from "react-icons/fa";
-import { FiArrowLeft, FiChevronRight, FiEdit2, FiRefreshCw } from "react-icons/fi";
+import { FiArrowLeft, FiBell, FiChevronRight, FiEdit2, FiRefreshCw } from "react-icons/fi";
+import { notifyError, notifySuccess } from "../../../config/utils/notification";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
 import stores from "../../../store/stores";
 import { ThemeModeSwitcher } from "../../../theme/ThemeModeSwitcher";
@@ -177,6 +180,51 @@ const AccountPage = observer(() => {
       })
       .finally(() => setFollowedLoading(false));
   }, [authUser, shopStore]);
+
+  const [notifPrefs, setNotifPrefs] = useState({ pushEnabled: true, offersEnabled: true });
+  const [notifPrefSaving, setNotifPrefSaving] = useState(false);
+
+  useEffect(() => {
+    if (!authUser) return;
+    axios
+      .get("/notifications/preferences")
+      .then((res) => {
+        if (res?.data?.data) {
+          setNotifPrefs({
+            pushEnabled: res.data.data.pushEnabled !== false,
+            offersEnabled: res.data.data.offersEnabled !== false,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [authUser]);
+
+  const handleToggleNotifPref = useCallback(
+    async (field: "pushEnabled" | "offersEnabled", nextVal: boolean) => {
+      const prev = { ...notifPrefs };
+      setNotifPrefs((curr) => ({ ...curr, [field]: nextVal }));
+      try {
+        setNotifPrefSaving(true);
+        await axios.patch("/notifications/preferences", { [field]: nextVal });
+        notifySuccess(
+          field === "pushEnabled"
+            ? nextVal
+              ? "Push notifications turned ON"
+              : "Push notifications muted"
+            : nextVal
+            ? "Offer & deal alerts turned ON"
+            : "Offer & deal alerts muted",
+          { duration: 2500 }
+        );
+      } catch {
+        setNotifPrefs(prev);
+        notifyError("Failed to update notification preference.");
+      } finally {
+        setNotifPrefSaving(false);
+      }
+    },
+    [notifPrefs]
+  );
 
   const handleLogout = useCallback(() => {
     logout();
@@ -565,6 +613,52 @@ const AccountPage = observer(() => {
                 Appearance
               </Text>
               <ThemeModeSwitcher size="sm" />
+            </Card>
+
+            <Card
+              bg={cardBg}
+              borderRadius="2xl"
+              p={4}
+              boxShadow={cardShadow}
+              border="1px solid"
+              borderColor={borderColor}
+            >
+              <Text
+                fontSize="xs"
+                fontWeight="700"
+                color={mutedText}
+                textTransform="uppercase"
+                letterSpacing="wider"
+                mb={3}
+              >
+                Notifications
+              </Text>
+              <VStack spacing={3} align="stretch">
+                <Flex align="center" justify="space-between" gap={2}>
+                  <Text fontSize="xs" fontWeight="600" color={textColor}>
+                    Push Notifications
+                  </Text>
+                  <Switch
+                    size="sm"
+                    colorScheme="purple"
+                    isChecked={notifPrefs.pushEnabled}
+                    isDisabled={notifPrefSaving}
+                    onChange={(e) => handleToggleNotifPref("pushEnabled", e.target.checked)}
+                  />
+                </Flex>
+                <Flex align="center" justify="space-between" gap={2}>
+                  <Text fontSize="xs" fontWeight="600" color={textColor}>
+                    Offers & Deals
+                  </Text>
+                  <Switch
+                    size="sm"
+                    colorScheme="purple"
+                    isChecked={notifPrefs.offersEnabled}
+                    isDisabled={notifPrefSaving || !notifPrefs.pushEnabled}
+                    onChange={(e) => handleToggleNotifPref("offersEnabled", e.target.checked)}
+                  />
+                </Flex>
+              </VStack>
             </Card>
           </VStack>
 
@@ -1173,6 +1267,59 @@ const AccountPage = observer(() => {
                       </Box>
                     </HStack>
                     <Icon as={FiChevronRight} color={mutedText} boxSize={4} />
+                  </Flex>
+                )}
+
+                <Flex align="center" justify="space-between" px={4} py={3.5} wrap="wrap" gap={2}>
+                  <HStack spacing={3}>
+                    <Flex
+                      w="34px"
+                      h="34px"
+                      rounded="xl"
+                      bg={iconTileIndigoBg}
+                      color={iconColorIndigo}
+                      align="center"
+                      justify="center"
+                    >
+                      <Icon as={FiBell} boxSize={3.5} />
+                    </Flex>
+                    <Box>
+                      <Text fontWeight="700" fontSize="sm" color={textColor}>
+                        Push Notifications
+                      </Text>
+                      <Text fontSize="11px" color={mutedText}>
+                        {notifPrefs.pushEnabled
+                          ? "Receive order, wallet & alert pushes"
+                          : "Mobile push notifications muted"}
+                      </Text>
+                    </Box>
+                  </HStack>
+                  <Switch
+                    size="md"
+                    colorScheme="purple"
+                    isChecked={notifPrefs.pushEnabled}
+                    isDisabled={notifPrefSaving}
+                    onChange={(e) => handleToggleNotifPref("pushEnabled", e.target.checked)}
+                  />
+                </Flex>
+
+                {notifPrefs.pushEnabled && (
+                  <Flex align="center" justify="space-between" px={4} py={3} wrap="wrap" gap={2}>
+                    <Box pl={11}>
+                      <Text fontWeight="600" fontSize="xs" color={textColor}>
+                        Offers & Deals Alerts
+                      </Text>
+                      <Text fontSize="11px" color={mutedText}>
+                        Promotional broadcasts & cashback deals
+                      </Text>
+                    </Box>
+                    <Switch
+                      size="sm"
+                      colorScheme="purple"
+                      isChecked={notifPrefs.offersEnabled}
+                      isDisabled={notifPrefSaving}
+                      onChange={(e) => handleToggleNotifPref("offersEnabled", e.target.checked)}
+                    />
                   </Flex>
                 )}
 
