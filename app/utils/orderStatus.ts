@@ -2,7 +2,6 @@ export const ORDER_STATUS_ALIAS_MAP: Record<string, string> = {
   pending: "created",
   confirmed: "created",
   "in-progress": "processing",
-  returned: "cancelled",
 };
 
 export const ORDER_ITEM_STATUS_ALIAS_MAP: Record<string, string> = {

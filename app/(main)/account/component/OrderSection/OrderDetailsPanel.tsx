@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { Badge, Box, HStack, Icon, Image, SimpleGrid, Text, Wrap, WrapItem } from "@chakra-ui/react";
+import { Badge, Box, Button, Flex, HStack, Icon, Image, SimpleGrid, Text, Wrap, WrapItem } from "@chakra-ui/react";
 import { FiClock, FiKey, FiMapPin, FiRotateCcw, FiShoppingBag, FiTruck } from "react-icons/fi";
 import { INR_FORMATTER } from "./utils/orderTracking";
 
@@ -224,6 +224,45 @@ const OrderDetailsPanel = ({
               <Text fontSize="11px" color="var(--color-text-muted)" mt={1}>
                 Seller Note: {order.returnRequest.reviewNote}
               </Text>
+            )}
+            {(order.returnRequest.courierName || order.returnRequest.awbNumber) && (
+              <Flex
+                mt={2}
+                p={2.5}
+                borderRadius="lg"
+                bg="var(--color-surface)"
+                borderWidth="1px"
+                borderColor="var(--color-border)"
+                justify="space-between"
+                align="center"
+                flexWrap="wrap"
+                gap={2}
+              >
+                <Box>
+                  <Text fontSize="11px" fontWeight="800" color="var(--color-text-primary)">
+                    Reverse Pickup: {order.returnRequest.courierName || "Courier Partner"}
+                  </Text>
+                  {order.returnRequest.awbNumber && (
+                    <Text fontSize="11px" color="var(--color-text-secondary)" fontWeight="600">
+                      AWB / Tracking #: {order.returnRequest.awbNumber}
+                    </Text>
+                  )}
+                </Box>
+                {order.returnRequest.trackingUrl && /^https?:\/\//i.test(order.returnRequest.trackingUrl) && (
+                  <Button
+                    as="a"
+                    href={order.returnRequest.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="xs"
+                    colorScheme="purple"
+                    variant="outline"
+                    borderRadius="full"
+                  >
+                    Track Pickup
+                  </Button>
+                )}
+              </Flex>
             )}
             {Array.isArray(order.returnRequest.proofImages) && order.returnRequest.proofImages.length > 0 && (
               <Wrap spacing={2} mt={2}>

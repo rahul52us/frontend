@@ -8,6 +8,7 @@ import {
   Grid,
   Heading,
   Icon,
+  Image,
   Input,
   Select,
   Spinner,
@@ -110,17 +111,41 @@ const OrderCard = ({ order, onClick, bg, borderColor, textColor, textMuted, getS
       </Flex>
 
       <Flex mt={1} align="flex-end" justify="space-between" gap={3} borderTop="1px dashed" borderColor={borderColor} pt={3}>
-        <Flex align="center" gap={3} fontSize="xs">
-          <Flex align="center" gap={1} borderRadius="full" bg={itemChipBg} px={2} py={1} fontWeight="medium" color={textColor}>
-            <Icon as={FiPackage} boxSize={3} />
-            {order.items?.length || 0} {(order.items?.length === 1) ? "item" : "items"}
-          </Flex>
-          <Flex align="center" gap={1} color={textMuted}>
-            <Icon as={order.paymentMethod?.toLowerCase() === "online" ? FiCreditCard : FiDollarSign} boxSize={3.5} />
-            {order.paymentMethod || "COD"}
-          </Flex>
+        <Flex align="center" gap={2.5} fontSize="xs" minW={0} flex={1}>
+          {order.items?.[0]?.productImage ? (
+            <Image
+              src={order.items[0].productImage}
+              alt={order.items[0].productName || "Product"}
+              boxSize="32px"
+              borderRadius="lg"
+              objectFit="cover"
+              flexShrink={0}
+              border="1px solid"
+              borderColor={borderColor}
+            />
+          ) : (
+            <Flex
+              boxSize="32px"
+              borderRadius="lg"
+              bg={itemChipBg}
+              align="center"
+              justify="center"
+              flexShrink={0}
+            >
+              <Icon as={FiPackage} boxSize={3.5} color={textMuted} />
+            </Flex>
+          )}
+          <Box minW={0} flex={1}>
+            <Text fontWeight="semibold" color={textColor} noOfLines={1}>
+              {order.items?.[0]?.productName || order.items?.[0]?.product?.name || "Order Item"}
+            </Text>
+            <Text fontSize="11px" color={textMuted}>
+              {order.items?.length || 0} {order.items?.length === 1 ? "item" : "items"} ·{" "}
+              {order.paymentMethod || "COD"}
+            </Text>
+          </Box>
         </Flex>
-        <Flex align="center" gap={1}>
+        <Flex align="center" gap={1} flexShrink={0}>
           <Text fontFamily="heading" fontSize="lg" fontWeight="bold" letterSpacing="tight" color={textColor}>
             {formatCurrency(order.quote?.price?.value || order.total)}
           </Text>
@@ -592,7 +617,14 @@ const OrdersTab = observer(() => {
                       <Tr key={o._id} onClick={() => handleRowClick(o)} cursor="pointer" borderBottom="1px solid" borderColor={borderColor} transition="all 0.2s" _hover={{ bg: tableRowHoverBg }} _last={{ borderBottom: "none" }}>
                         <Td px={5} py={4}>
                           <Text fontWeight="semibold" color={textColor}>{o.orderId}</Text>
-                          <Text mt={0.5} fontSize="xs" color={textMuted} textTransform="capitalize">{o.paymentMethod || "COD"}</Text>
+                          <Flex align="center" gap={1.5} mt={0.5}>
+                            <Text fontSize="xs" color={textMuted} textTransform="capitalize">{o.paymentMethod || "COD"}</Text>
+                            {o.isReplacementOrder && (
+                              <Badge colorScheme="purple" borderRadius="full" fontSize="9px" px={1.5}>
+                                Exchange
+                              </Badge>
+                            )}
+                          </Flex>
                         </Td>
                         <Td px={5} py={4}>
                           <Flex align="center" gap={3}>
@@ -608,8 +640,41 @@ const OrdersTab = observer(() => {
                         <Td px={5} py={4} fontSize="sm" color={textMuted}>
                           {o.createdAt ? format(new Date(o.createdAt), "MMM d, yyyy") : ""}
                         </Td>
-                        <Td px={5} py={4} fontSize="sm" color={textColor} opacity={0.8}>
-                          {o.items?.length || 0} {(o.items?.length === 1) ? "item" : "items"}
+                        <Td px={5} py={4}>
+                          <Flex align="center" gap={2.5} maxW="230px">
+                            {o.items?.[0]?.productImage ? (
+                              <Image
+                                src={o.items[0].productImage}
+                                alt={o.items[0].productName || "Product"}
+                                boxSize="38px"
+                                borderRadius="lg"
+                                objectFit="cover"
+                                flexShrink={0}
+                                border="1px solid"
+                                borderColor={borderColor}
+                              />
+                            ) : (
+                              <Flex
+                                boxSize="38px"
+                                borderRadius="lg"
+                                bg={tableRowHoverBg}
+                                align="center"
+                                justify="center"
+                                flexShrink={0}
+                              >
+                                <Icon as={FiPackage} boxSize={4} color={textMuted} />
+                              </Flex>
+                            )}
+                            <Box minW={0}>
+                              <Text fontSize="sm" fontWeight="semibold" color={textColor} noOfLines={1}>
+                                {o.items?.[0]?.productName || o.items?.[0]?.product?.name || "Order Item"}
+                              </Text>
+                              <Text fontSize="xs" color={textMuted}>
+                                {o.items?.length || 0} {o.items?.length === 1 ? "item" : "items"}
+                                {(o.items?.length || 0) > 1 ? ` (+${o.items.length - 1} more)` : ""}
+                              </Text>
+                            </Box>
+                          </Flex>
                         </Td>
                         <Td px={5} py={4}>
                           <Badge colorScheme={meta.colorScheme} borderRadius="full" px={2.5} py={1} fontSize="11px" fontWeight="semibold" display="inline-flex" alignItems="center" gap={1.5} textTransform="capitalize">

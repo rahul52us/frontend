@@ -4,25 +4,35 @@ import {
   Avatar,
   Badge,
   Box,
+  Button,
   Flex,
   Heading,
   HStack,
   Icon,
+  Image,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalOverlay,
   Progress,
   SimpleGrid,
   Skeleton,
   Text,
   useColorModeValue,
   VStack,
+  Wrap,
+  WrapItem,
 } from "@chakra-ui/react";
 import axios from "axios";
 import React, { memo, useEffect, useMemo, useState } from "react";
 import { FaStar } from "react-icons/fa";
-import { FiCheckCircle, FiMessageSquare } from "react-icons/fi";
+import { FiCamera, FiCheckCircle, FiMessageSquare } from "react-icons/fi";
 
 interface ReviewItem {
   rating: number;
   review: string;
+  reviewImages?: string[];
   ratedAt: string;
   userName: string;
   verifiedPurchase?: boolean;
@@ -31,6 +41,8 @@ interface ReviewItem {
 const ProductReviewsSection = memo(({ product }: { product: any }) => {
   const productId = product?._id || product?.productId || product?.id;
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [reviewFilter, setReviewFilter] = useState<"all" | "photos" | "5" | "4" | "low">("all");
+  const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ average: number; count: number }>({
     average: Number(product?.ratings?.average || 0),
     count: Number(product?.ratings?.count || 0),
@@ -81,6 +93,21 @@ const ProductReviewsSection = memo(({ product }: { product: any }) => {
   }, [reviews]);
 
   const totalBase = Math.max(reviews.length, 1);
+
+  const photoReviewCount = useMemo(
+    () => reviews.filter((r) => Array.isArray(r.reviewImages) && r.reviewImages.length > 0).length,
+    [reviews]
+  );
+
+  const filteredReviews = useMemo(() => {
+    if (reviewFilter === "all") return reviews;
+    if (reviewFilter === "photos") {
+      return reviews.filter((r) => Array.isArray(r.reviewImages) && r.reviewImages.length > 0);
+    }
+    if (reviewFilter === "5") return reviews.filter((r) => Math.round(r.rating) === 5);
+    if (reviewFilter === "4") return reviews.filter((r) => Math.round(r.rating) === 4);
+    return reviews.filter((r) => Math.round(r.rating) <= 3);
+  }, [reviews, reviewFilter]);
 
   return (
     <Box w="full">
@@ -197,64 +224,147 @@ const ProductReviewsSection = memo(({ product }: { product: any }) => {
 
           {/* Verified Review Cards */}
           <VStack gridColumn={{ md: "span 2" }} spacing={3} align="stretch">
-            {reviews.map((item, idx) => (
+            <HStack spacing={2} flexWrap="wrap">
+              {[
+                { key: "all", label: `All (${reviews.length})` },
+                ...(photoReviewCount > 0
+                  ? [{ key: "photos", label: `With Photos (${photoReviewCount})` }]
+                  : []),
+                { key: "5", label: "5★" },
+                { key: "4", label: "4★" },
+                { key: "low", label: "3★ & below" },
+              ].map((pill) => {
+                const active = reviewFilter === pill.key;
+                return (
+                  <Button
+                    key={pill.key}
+                    size="xs"
+                    borderRadius="full"
+                    variant={active ? "solid" : "outline"}
+                    colorScheme={active ? "purple" : "gray"}
+                    leftIcon={pill.key === "photos" ? <FiCamera /> : undefined}
+                    onClick={() => setReviewFilter(pill.key as any)}
+                  >
+                    {pill.label}
+                  </Button>
+                );
+              })}
+            </HStack>
+
+            {filteredReviews.length === 0 ? (
               <Box
-                key={`${item.userName}-${idx}`}
-                p={4}
+                p={5}
                 borderRadius="xl"
                 bg={subCardBg}
-                border="1px solid"
+                border="1px dashed"
                 borderColor={borderColor}
+                textAlign="center"
               >
-                <Flex justify="space-between" align="center" mb={2} gap={2} flexWrap="wrap">
-                  <HStack spacing={2.5}>
-                    <Avatar size="xs" name={item.userName} bg="purple.500" color="white" />
-                    <Text fontSize="xs" fontWeight="800" color={titleColor}>
-                      {item.userName}
-                    </Text>
-                    {item.verifiedPurchase && (
-                      <HStack spacing={1} color="green.600" fontSize="10px" fontWeight="700">
-                        <Icon as={FiCheckCircle} boxSize={3} />
-                        <Text>Verified Purchase</Text>
-                      </HStack>
-                    )}
-                  </HStack>
-                  <HStack spacing={1}>
-                    <Badge
-                      colorScheme={item.rating >= 4 ? "green" : item.rating === 3 ? "orange" : "red"}
-                      borderRadius="md"
-                      px={1.5}
-                      py={0.5}
-                      fontSize="10px"
-                      fontWeight="800"
-                    >
-                      ★ {item.rating}.0
-                    </Badge>
-                    {item.ratedAt && (
-                      <Text fontSize="10px" color={mutedText}>
-                        {new Date(item.ratedAt).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </Text>
-                    )}
-                  </HStack>
-                </Flex>
-                {item.review ? (
-                  <Text fontSize="sm" color={titleColor} lineHeight="tall">
-                    {item.review}
-                  </Text>
-                ) : (
-                  <Text fontSize="xs" color={mutedText} fontStyle="italic">
-                    Rated {item.rating} out of 5 stars
-                  </Text>
-                )}
+                <Text fontSize="xs" color={mutedText}>
+                  No reviews match this filter.
+                </Text>
               </Box>
-            ))}
+            ) : (
+              filteredReviews.map((item, idx) => (
+                <Box
+                  key={`${item.userName}-${idx}`}
+                  p={4}
+                  borderRadius="xl"
+                  bg={subCardBg}
+                  border="1px solid"
+                  borderColor={borderColor}
+                >
+                  <Flex justify="space-between" align="center" mb={2} gap={2} flexWrap="wrap">
+                    <HStack spacing={2.5}>
+                      <Avatar size="xs" name={item.userName} bg="purple.500" color="white" />
+                      <Text fontSize="xs" fontWeight="800" color={titleColor}>
+                        {item.userName}
+                      </Text>
+                      {item.verifiedPurchase && (
+                        <HStack spacing={1} color="green.600" fontSize="10px" fontWeight="700">
+                          <Icon as={FiCheckCircle} boxSize={3} />
+                          <Text>Verified Purchase</Text>
+                        </HStack>
+                      )}
+                    </HStack>
+                    <HStack spacing={1}>
+                      <Badge
+                        colorScheme={item.rating >= 4 ? "green" : item.rating === 3 ? "orange" : "red"}
+                        borderRadius="md"
+                        px={1.5}
+                        py={0.5}
+                        fontSize="10px"
+                        fontWeight="800"
+                      >
+                        ★ {item.rating}.0
+                      </Badge>
+                      {item.ratedAt && (
+                        <Text fontSize="10px" color={mutedText}>
+                          {new Date(item.ratedAt).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </Text>
+                      )}
+                    </HStack>
+                  </Flex>
+                  {item.review ? (
+                    <Text fontSize="sm" color={titleColor} lineHeight="tall">
+                      {item.review}
+                    </Text>
+                  ) : !item.reviewImages || item.reviewImages.length === 0 ? (
+                    <Text fontSize="xs" color={mutedText} fontStyle="italic">
+                      Rated {item.rating} out of 5 stars
+                    </Text>
+                  ) : null}
+
+                  {Array.isArray(item.reviewImages) && item.reviewImages.length > 0 && (
+                    <Wrap spacing={2} mt={3}>
+                      {item.reviewImages.map((img, imgIdx) => (
+                        <WrapItem key={imgIdx}>
+                          <Image
+                            src={img}
+                            alt={`Customer photo ${imgIdx + 1}`}
+                            boxSize="68px"
+                            borderRadius="lg"
+                            objectFit="cover"
+                            border="1px solid"
+                            borderColor={borderColor}
+                            cursor="pointer"
+                            _hover={{ opacity: 0.85, transform: "scale(1.03)" }}
+                            transition="all 0.15s ease"
+                            onClick={() => setPreviewPhoto(img)}
+                          />
+                        </WrapItem>
+                      ))}
+                    </Wrap>
+                  )}
+                </Box>
+              ))
+            )}
           </VStack>
         </SimpleGrid>
       )}
+
+      {/* Review Photo Lightbox */}
+      <Modal isOpen={Boolean(previewPhoto)} onClose={() => setPreviewPhoto(null)} isCentered size="lg">
+        <ModalOverlay backdropFilter="blur(4px)" />
+        <ModalContent borderRadius="2xl" overflow="hidden" bg="black">
+          <ModalCloseButton color="white" zIndex={2} />
+          <ModalBody p={2} display="flex" justifyContent="center" alignItems="center">
+            {previewPhoto && (
+              <Image
+                src={previewPhoto}
+                alt="Customer review photo"
+                maxH="75vh"
+                objectFit="contain"
+                borderRadius="xl"
+              />
+            )}
+          </ModalBody>
+        </ModalContent>
+      </Modal>
     </Box>
   );
 });

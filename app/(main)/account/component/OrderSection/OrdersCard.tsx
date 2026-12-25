@@ -90,13 +90,38 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   const [ratingItem, setRatingItem] = useState<OrderItem | null>(null);
   const [selectedRating, setSelectedRating] = useState<number>(5);
   const [reviewText, setReviewText] = useState<string>("");
+  const [reviewImages, setReviewImages] = useState<string[]>([]);
   const [submittingRating, setSubmittingRating] = useState<boolean>(false);
 
   const openRatingModal = useCallback((item: OrderItem) => {
     setRatingItem(item);
     setSelectedRating(Number(item.rating || 5));
     setReviewText(String(item.review || ""));
+    setReviewImages(Array.isArray((item as any).reviewImages) ? (item as any).reviewImages : []);
   }, []);
+
+  const handleReviewPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, Math.max(0, 4 - reviewImages.length));
+    files.forEach((file) => {
+      if (!file.type.startsWith("image/") || file.size > 1.5 * 1024 * 1024) {
+        toast({
+          title: "Invalid photo",
+          description: "Please upload JPG/PNG/WebP images under 1.5MB.",
+          status: "warning",
+          duration: 2500,
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setReviewImages((prev) => (prev.length < 4 ? [...prev, reader.result as string] : prev));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+  };
 
   const handleSubmitRating = useCallback(async () => {
     if (!ratingItem || submittingRating) return;
@@ -109,6 +134,7 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
         productId,
         rating: selectedRating,
         review: reviewText,
+        reviewImages,
       });
       toast({
         title: res.data?.message || "Thank you for your rating!",
@@ -118,7 +144,13 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
       });
       const updatedItems = (order?.items || []).map((it: any) =>
         String(it.product?._id || it.product) === productId
-          ? { ...it, rating: selectedRating, review: reviewText, ratedAt: new Date().toISOString() }
+          ? {
+              ...it,
+              rating: selectedRating,
+              review: reviewText,
+              reviewImages,
+              ratedAt: new Date().toISOString(),
+            }
           : it
       );
       onOrderUpdated?.({ ...order, items: updatedItems });
@@ -134,7 +166,7 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
     } finally {
       setSubmittingRating(false);
     }
-  }, [order, onOrderUpdated, ratingItem, reviewText, selectedRating, submittingRating, toast]);
+  }, [order, onOrderUpdated, ratingItem, reviewImages, reviewText, selectedRating, submittingRating, toast]);
 
   const canCancel = BUYER_CANCELLABLE_STATUSES.includes(
     String(order?.orderStatus || "").toLowerCase() as any
@@ -149,10 +181,10 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   const handleProofUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).slice(0, Math.max(0, 4 - proofImages.length));
     files.forEach((file) => {
-      if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) {
+      if (!file.type.startsWith("image/") || file.size > 1.5 * 1024 * 1024) {
         toast({
           title: "Invalid photo",
-          description: "Please upload JPG/PNG/WebP images under 2MB.",
+          description: "Please upload JPG/PNG/WebP images under 1.5MB.",
           status: "warning",
           duration: 2500,
         });
@@ -303,6 +335,11 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                 >
                   Order #{order?.orderId}
                 </Text>
+                {order?.isReplacementOrder && (
+                  <Badge colorScheme="purple" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
+                    Exchange Replacement
+                  </Badge>
+                )}
                 {companyName && (
                   <Badge
                     fontSize="2xs"
@@ -666,6 +703,80 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                   maxLength={1000}
                   borderRadius="xl"
                 />
+              </Box>
+
+              {/* Product Photo Feedback */}
+              <Box>
+                <Flex justify="space-between" align="center" mb={1.5}>
+                  <Text fontSize="xs" fontWeight="700" color="var(--color-text-secondary)">
+                    Add product photos (optional, max 4)
+                  </Text>
+                  <Text fontSize="11px" color="var(--color-text-secondary)">
+                    {reviewImages.length}/4
+                  </Text>
+                </Flex>
+                <Wrap spacing={2.5} align="center">
+                  {reviewImages.map((img, idx) => (
+                    <WrapItem key={idx} position="relative">
+                      <Image
+                        src={img}
+                        alt={`Review photo ${idx + 1}`}
+                        boxSize="60px"
+                        borderRadius="lg"
+                        objectFit="cover"
+                        borderWidth="1px"
+                        borderColor="var(--color-border)"
+                      />
+                      <IconButton
+                        aria-label="Remove review photo"
+                        icon={<FiX size={10} />}
+                        size="xs"
+                        colorScheme="red"
+                        borderRadius="full"
+                        position="absolute"
+                        top="-6px"
+                        right="-6px"
+                        minW="18px"
+                        h="18px"
+                        onClick={() =>
+                          setReviewImages((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                      />
+                    </WrapItem>
+                  ))}
+                  {reviewImages.length < 4 && (
+                    <WrapItem>
+                      <Box
+                        as="label"
+                        cursor="pointer"
+                        w="60px"
+                        h="60px"
+                        borderRadius="lg"
+                        borderWidth="1.5px"
+                        borderStyle="dashed"
+                        borderColor="var(--color-border)"
+                        bg="var(--color-surface-soft)"
+                        display="flex"
+                        flexDirection="column"
+                        alignItems="center"
+                        justifyContent="center"
+                        _hover={{ borderColor: "purple.400" }}
+                      >
+                        <Icon as={FiCamera} boxSize={4} color="var(--color-text-secondary)" />
+                        <Text fontSize="9px" fontWeight="700" color="var(--color-text-secondary)" mt={0.5}>
+                          Photo
+                        </Text>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          hidden
+                          onChange={handleReviewPhotoUpload}
+                        />
+                      </Box>
+                    </WrapItem>
+                  )}
+                </Wrap>
               </Box>
             </VStack>
           </ModalBody>

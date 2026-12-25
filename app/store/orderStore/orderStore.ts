@@ -389,13 +389,17 @@ class OrderStore {
   reviewOrderReturn = async (
     orderId: string,
     decision: "approve" | "reject",
-    note?: string
+    note?: string,
+    courier?: { courierName?: string; awbNumber?: string; trackingUrl?: string }
   ) => {
     try {
       const { data } = await axios.post("/order/review-return", {
         orderId,
         decision,
         ...(note ? { note } : {}),
+        ...(courier?.courierName ? { courierName: courier.courierName } : {}),
+        ...(courier?.awbNumber ? { awbNumber: courier.awbNumber } : {}),
+        ...(courier?.trackingUrl ? { trackingUrl: courier.trackingUrl } : {}),
       });
       if (data.success && data.data) {
         const orderIndex = this.companyOrders.findIndex((o) => o._id === orderId);

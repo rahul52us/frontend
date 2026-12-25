@@ -497,6 +497,9 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const [pickupCodeInput, setPickupCodeInput] = useState("");
   const [showPickupPrompt, setShowPickupPrompt] = useState(false);
   const [returnReviewNote, setReturnReviewNote] = useState("");
+  const [returnCourierName, setReturnCourierName] = useState("");
+  const [returnAwbNumber, setReturnAwbNumber] = useState("");
+  const [returnTrackingUrl, setReturnTrackingUrl] = useState("");
   const [reviewingReturn, setReviewingReturn] = useState(false);
   const toast = useToast();
 
@@ -601,7 +604,18 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const handleReviewReturn = async (decision: "approve" | "reject") => {
     setReviewingReturn(true);
     try {
-      const res = await orderStore.reviewOrderReturn(order._id, decision, returnReviewNote.trim() || undefined);
+      const res = await orderStore.reviewOrderReturn(
+        order._id,
+        decision,
+        returnReviewNote.trim() || undefined,
+        decision === "approve"
+          ? {
+              courierName: returnCourierName.trim() || undefined,
+              awbNumber: returnAwbNumber.trim() || undefined,
+              trackingUrl: returnTrackingUrl.trim() || undefined,
+            }
+          : undefined
+      );
       if (res?.success) {
         toast({
           title: decision === "approve" ? "Return Approved" : "Return Rejected",
@@ -609,6 +623,9 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
           duration: 2500,
         });
         setReturnReviewNote("");
+        setReturnCourierName("");
+        setReturnAwbNumber("");
+        setReturnTrackingUrl("");
         onOrderUpdated?.();
       }
     } catch (e: any) {
@@ -750,6 +767,26 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const renderOrderContent = () => (
     <Box>
       <Box px={4} py={4}>
+        {order?.isReplacementOrder && (
+          <Flex
+            align="center"
+            justify="space-between"
+            bg="purple.50"
+            border="1px solid"
+            borderColor="purple.200"
+            borderRadius="xl"
+            px={3.5}
+            py={2.5}
+            mb={3}
+          >
+            <Text fontSize="xs" fontWeight="800" color="purple.700">
+              Exchange Replacement Order (₹0 — Dispatch New Item)
+            </Text>
+            <Badge colorScheme="purple" borderRadius="full" fontSize="10px">
+              Exchange
+            </Badge>
+          </Flex>
+        )}
         <SectionLabel muted={muted}>Fulfillment</SectionLabel>
         {cancelled ? (
           <Flex align="center" gap={3} bg="red.50" borderRadius="xl" px={3.5} py={3} color="red.600">
@@ -789,23 +826,25 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
           </Box>
         )}
 
-        <Flex align="center" gap={2.5} mt={4}>
-          <Text fontSize="12px" fontWeight="600" color={muted} flexShrink={0}>Update to</Text>
-          <Select value={currentStatusValue} onChange={(e) => doStatusChange(e.target.value)}
-            isDisabled={isUpdating} bg={inputBg} border="1px solid" borderColor={border}
-            borderRadius="xl" h="38px" fontSize="13px" fontWeight="600" color={text} flex={1}
-            _focus={{ boxShadow: `0 0 0 3px ${accent}25`, borderColor: accent }}>
-            {selectableStatuses.map((statusOption) => {
-              const isCurrent = statusOption === currentStatusValue;
-              const isAllowed = isCurrent || canTransitionOrderStatus(curStatus, statusOption);
-              return (
-                <option key={statusOption} value={statusOption} disabled={!isAllowed}>
-                  {SELECTABLE_STATUS_LABELS[statusOption] || statusOption}
-                </option>
-              );
-            })}
-          </Select>
-        </Flex>
+        {!["cancelled", "return_requested", "return_approved", "return_picked_up", "return_rejected", "returned"].includes(curStatus) && (
+          <Flex align="center" gap={2.5} mt={4}>
+            <Text fontSize="12px" fontWeight="600" color={muted} flexShrink={0}>Update to</Text>
+            <Select value={currentStatusValue} onChange={(e) => doStatusChange(e.target.value)}
+              isDisabled={isUpdating} bg={inputBg} border="1px solid" borderColor={border}
+              borderRadius="xl" h="38px" fontSize="13px" fontWeight="600" color={text} flex={1}
+              _focus={{ boxShadow: `0 0 0 3px ${accent}25`, borderColor: accent }}>
+              {selectableStatuses.map((statusOption) => {
+                const isCurrent = statusOption === currentStatusValue;
+                const isAllowed = isCurrent || canTransitionOrderStatus(curStatus, statusOption);
+                return (
+                  <option key={statusOption} value={statusOption} disabled={!isAllowed}>
+                    {SELECTABLE_STATUS_LABELS[statusOption] || statusOption}
+                  </option>
+                );
+              })}
+            </Select>
+          </Flex>
+        )}
 
         {showPickupPrompt && (
           <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid" borderColor="purple.300">
@@ -880,8 +919,45 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                 ))}
               </Flex>
             )}
+            {(order.returnRequest.courierName || order.returnRequest.awbNumber) && (
+              <Box mt={2} p={2} borderRadius="lg" bg={inputBg} fontSize="11px">
+                <Text fontWeight="700" color={text}>
+                  Reverse Courier: {order.returnRequest.courierName || "Courier Partner"}
+                </Text>
+                {order.returnRequest.awbNumber && (
+                  <Text color={muted}>AWB / Tracking #: {order.returnRequest.awbNumber}</Text>
+                )}
+              </Box>
+            )}
             {curStatus === "return_requested" && (
               <Box mt={2}>
+                <Flex gap={2} mb={2} direction={{ base: "column", sm: "row" }}>
+                  <Input
+                    size="xs"
+                    placeholder="Courier (e.g. Delhivery, Shiprocket)"
+                    value={returnCourierName}
+                    onChange={(e) => setReturnCourierName(e.target.value)}
+                    bg={inputBg}
+                    borderRadius="lg"
+                  />
+                  <Input
+                    size="xs"
+                    placeholder="Reverse AWB / Tracking #"
+                    value={returnAwbNumber}
+                    onChange={(e) => setReturnAwbNumber(e.target.value)}
+                    bg={inputBg}
+                    borderRadius="lg"
+                  />
+                </Flex>
+                <Input
+                  size="xs"
+                  placeholder="Courier Tracking URL (optional, https://...)"
+                  value={returnTrackingUrl}
+                  onChange={(e) => setReturnTrackingUrl(e.target.value)}
+                  bg={inputBg}
+                  borderRadius="lg"
+                  mb={2}
+                />
                 <Input
                   size="xs"
                   placeholder="Optional review note for buyer..."
@@ -910,6 +986,47 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                     Reject
                   </Button>
                 </Flex>
+              </Box>
+            )}
+            {curStatus === "return_approved" && (
+              <Box mt={2.5} pt={2.5} borderTop="1px dashed" borderColor="orange.200">
+                <Text fontSize="11px" color={muted} mb={2}>
+                  Step 2: Mark once the item is picked up from the buyer.
+                </Text>
+                <Button
+                  size="xs"
+                  colorScheme="purple"
+                  isLoading={isUpdating}
+                  onClick={() => doStatusChange("return_picked_up", "Return item picked up from buyer")}
+                >
+                  Mark Return Picked Up
+                </Button>
+              </Box>
+            )}
+            {curStatus === "return_picked_up" && (
+              <Box mt={2.5} pt={2.5} borderTop="1px dashed" borderColor="orange.200">
+                <Text fontSize="11px" color={muted} mb={2}>
+                  {order.returnRequest.requestType === "replacement"
+                    ? "Step 3: Mark once replacement is completed."
+                    : "Step 3: Mark once item is received back to process refund & restore stock."}
+                </Text>
+                <Button
+                  size="xs"
+                  colorScheme="teal"
+                  isLoading={isUpdating}
+                  onClick={() =>
+                    doStatusChange(
+                      "returned",
+                      order.returnRequest.requestType === "replacement"
+                        ? "Exchange completed"
+                        : "Return item received; refund initiated"
+                    )
+                  }
+                >
+                  {order.returnRequest.requestType === "replacement"
+                    ? "Complete Exchange"
+                    : "Mark Returned & Process Refund"}
+                </Button>
               </Box>
             )}
           </Box>
@@ -983,7 +1100,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                 ))}
               </Box>
             )}
-            {cancelled && isOnline && isPaid && (
+            {cancelled && isOnline && isPaid && order.returnRequest?.requestType !== "replacement" && (
               <Button
                 mt={2}
                 size="xs"
@@ -1288,7 +1405,13 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
           <Flex mt={3} align="center" justify="space-between"
             bg={isPaid ? greenBg : warnBg} borderRadius="xl" px={3} py={2.5}>
             <Text fontSize="12.5px" fontWeight="700" color={isPaid ? greenTxt : warnTxt}>
-              {isPaid ? "✓ Payment received" : "⏳ Payment pending"}
+              {order.paymentStatus === "refunded"
+                ? "↩ Payment refunded"
+                : order.paymentStatus === "refund_initiated"
+                ? "⏳ Refund initiated"
+                : isPaid
+                ? "✓ Payment received"
+                : "⏳ Payment pending"}
             </Text>
             <Text fontSize="10px" fontWeight="700" color={isPaid ? greenTxt : warnTxt}
               textTransform="uppercase" letterSpacing="0.08em">
@@ -1388,7 +1511,18 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
         {[
           { icon: FiPackage, label: `${order.items?.length ?? 0} items`, warn: false },
           { icon: isOnline ? FiCreditCard : FiDollarSign, label: isOnline ? "Online" : "Cash on delivery", warn: false },
-          { icon: isPaid ? FiCheck : FiClock, label: isPaid ? "Payment received" : "Payment pending", warn: !isPaid },
+          {
+            icon: isPaid ? FiCheck : FiClock,
+            label:
+              order.paymentStatus === "refunded"
+                ? "Refunded"
+                : order.paymentStatus === "refund_initiated"
+                ? "Refund initiated"
+                : isPaid
+                ? "Payment received"
+                : "Payment pending",
+            warn: !isPaid,
+          },
         ].map((c, i) => (
           <Flex key={i} align="center" gap={1.5}
             bg={c.warn ? warnBg : accentBg}
