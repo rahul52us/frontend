@@ -10,6 +10,10 @@ import {
   HStack,
   Icon,
   IconButton,
+  Image,
+  Input,
+  InputGroup,
+  InputLeftElement,
   SimpleGrid,
   Spinner,
   Switch,
@@ -23,13 +27,17 @@ import axios from "axios";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiBell,
+  FiCalendar,
   FiCheckCircle,
   FiClock,
   FiExternalLink,
+  FiEye,
   FiGlobe,
+  FiImage,
   FiPlusCircle,
   FiRefreshCw,
   FiRepeat,
+  FiSearch,
   FiSend,
   FiShoppingBag,
   FiSmartphone,
@@ -144,6 +152,9 @@ interface BroadcastHistoryRecord {
   category: string;
   priority: "low" | "medium" | "high";
   actionUrl?: string;
+  imageUrl?: string;
+  status?: "sent" | "scheduled" | "cancelled";
+  scheduledAt?: string | null;
   targetMode: string;
   roles: string[];
   recipientCount: number;
@@ -191,7 +202,12 @@ export default function SuperAdminNotificationsPage() {
   const borderCol = dashboardPalette.border;
   const textCol = dashboardPalette.text;
   const textMuted = dashboardPalette.textMuted;
-  const [historyFilter, setHistoryFilter] = useState<"all" | "broadcast" | "buyers" | "sellers" | "user">("all");
+  const [historyFilter, setHistoryFilter] = useState<
+    "all" | "broadcast" | "buyers" | "sellers" | "user" | "scheduled"
+  >("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedBroadcast, setSelectedBroadcast] = useState<BroadcastHistoryRecord | null>(null);
 
   // Compose Form State
   const [audience, setAudience] = useState<AudiencePreset>("all");
@@ -201,6 +217,9 @@ export default function SuperAdminNotificationsPage() {
   const [category, setCategory] = useState("announcement");
   const [priority, setPriority] = useState<"low" | "medium" | "high">("high");
   const [actionUrl, setActionUrl] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [scheduleEnabled, setScheduleEnabled] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState("");
   const [sendPush, setSendPush] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -222,6 +241,7 @@ export default function SuperAdminNotificationsPage() {
     buyers: 0,
     sellers: 0,
     user: 0,
+    scheduled: 0,
   });
   const [channelStatus, setChannelStatus] = useState<ChannelStatus>({
     firebaseConfigured: false,
@@ -235,6 +255,14 @@ export default function SuperAdminNotificationsPage() {
   const [recordToDelete, setRecordToDelete] = useState<BroadcastHistoryRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
   const loadBroadcastData = useCallback(async (options?: { silent?: boolean }) => {
     const isSilent = Boolean(options?.silent);
     try {
@@ -244,7 +272,12 @@ export default function SuperAdminNotificationsPage() {
       const [statusRes, historyRes] = await Promise.all([
         axios.get("/notifications/admin/status"),
         axios.get("/notifications/admin/history", {
-          params: { page, limit: 10, filter: historyFilter },
+          params: {
+            page,
+            limit: 10,
+            filter: historyFilter,
+            ...(debouncedSearch ? { search: debouncedSearch } : {}),
+          },
         }),
       ]);
 
@@ -279,7 +312,7 @@ export default function SuperAdminNotificationsPage() {
         setHistoryLoading(false);
       }
     }
-  }, [page, historyFilter]);
+  }, [page, historyFilter, debouncedSearch]);
 
   useEffect(() => {
     loadBroadcastData();
@@ -349,6 +382,9 @@ export default function SuperAdminNotificationsPage() {
     setTitle("");
     setMessage("");
     setActionUrl("");
+    setImageUrl("");
+    setScheduleEnabled(false);
+    setScheduledAt("");
     setSelectedUserIds([]);
     setRecipientSearch("");
     setCategory("announcement");
@@ -390,6 +426,8 @@ export default function SuperAdminNotificationsPage() {
       category,
       priority,
       actionUrl: actionUrl.trim() || undefined,
+      imageUrl: imageUrl.trim() || undefined,
+      ...(scheduleEnabled && scheduledAt ? { scheduledAt: new Date(scheduledAt).toISOString() } : {}),
       sendPush,
     };
   };
@@ -413,27 +451,55 @@ export default function SuperAdminNotificationsPage() {
       return;
     }
 
+    if (scheduleEnabled) {
+      if (!scheduledAt) {
+        notifyError("Select a date & time to schedule this broadcast.", {
+          title: "Missing Schedule Time",
+          duration: 3000,
+        });
+        return;
+      }
+      if (new Date(scheduledAt).getTime() <= Date.now()) {
+        notifyError("Scheduled time must be in the future.", {
+          title: "Invalid Schedule Time",
+          duration: 3000,
+        });
+        return;
+      }
+    }
+
     try {
       setSubmitting(true);
       const payload = buildPayload();
       const { data } = await axios.post("/notifications/send", payload);
+      const isScheduled = Boolean(data?.data?.scheduled);
       const insertedCount = data?.data?.insertedCount ?? 0;
       const pushResult = data?.data?.pushResult;
 
-      const isQueued = Boolean(data?.data?.queued);
-      const pushSummary = isQueued
-        ? " · Background streaming started"
-        : sendPush && pushResult?.configured
-        ? ` · ${pushResult.successCount || 0}/${pushResult.tokenCount || 0} mobile push sent`
-        : "";
+      if (isScheduled) {
+        notifySuccess(
+          `Broadcast scheduled for ${new Date(scheduledAt).toLocaleString("en-IN")}.`,
+          {
+            title: "Broadcast Scheduled",
+            duration: 4000,
+          }
+        );
+      } else {
+        const isQueued = Boolean(data?.data?.queued);
+        const pushSummary = isQueued
+          ? " · Background streaming started"
+          : sendPush && pushResult?.configured
+          ? ` · ${pushResult.successCount || 0}/${pushResult.tokenCount || 0} mobile push sent`
+          : "";
 
-      notifySuccess(
-        `Delivered in-app to ${insertedCount} user(s)${pushSummary}.`,
-        {
-          title: "Broadcast Dispatched",
-          duration: 4000,
-        }
-      );
+        notifySuccess(
+          `Delivered in-app to ${insertedCount} user(s)${pushSummary}.`,
+          {
+            title: "Broadcast Dispatched",
+            duration: 4000,
+          }
+        );
+      }
 
       resetForm();
       onComposeClose();
@@ -494,6 +560,9 @@ export default function SuperAdminNotificationsPage() {
     setCategory(row.category || "announcement");
     setPriority(row.priority || "high");
     setActionUrl(row.actionUrl || "");
+    setImageUrl(row.imageUrl || "");
+    setScheduleEnabled(false);
+    setScheduledAt("");
     onComposeOpen();
   };
 
@@ -532,18 +601,33 @@ export default function SuperAdminNotificationsPage() {
         metaData: {
           component: (row: BroadcastHistoryRecord) => (
             <VStack align="start" spacing={0.5} py={1}>
-              <Text fontWeight="700" fontSize="sm" color={textCol} noOfLines={1}>
-                {row.title}
-              </Text>
+              <HStack spacing={1.5}>
+                <Text fontWeight="700" fontSize="sm" color={textCol} noOfLines={1}>
+                  {row.title}
+                </Text>
+                {row.status === "scheduled" && (
+                  <Badge colorScheme="purple" borderRadius="full" fontSize="9px">
+                    Scheduled
+                  </Badge>
+                )}
+              </HStack>
               <Text fontSize="xs" color={textMuted} noOfLines={1} maxW="320px">
                 {row.message}
               </Text>
-              {row.actionUrl ? (
-                <HStack spacing={1} fontSize="11px" color={dashboardPalette.accentStrong}>
-                  <Icon as={FiExternalLink} boxSize={3} />
-                  <Text noOfLines={1}>{row.actionUrl}</Text>
-                </HStack>
-              ) : null}
+              <HStack spacing={2} fontSize="11px" color={dashboardPalette.accentStrong}>
+                {row.actionUrl ? (
+                  <HStack spacing={1}>
+                    <Icon as={FiExternalLink} boxSize={3} />
+                    <Text noOfLines={1}>{row.actionUrl}</Text>
+                  </HStack>
+                ) : null}
+                {row.imageUrl ? (
+                  <HStack spacing={1} color={textMuted}>
+                    <Icon as={FiImage} boxSize={3} />
+                    <Text>Banner</Text>
+                  </HStack>
+                ) : null}
+              </HStack>
             </VStack>
           ),
         },
@@ -660,6 +744,19 @@ export default function SuperAdminNotificationsPage() {
           component: (row: BroadcastHistoryRecord) => (
             <HStack spacing={1}>
               <IconButton
+                aria-label="View details"
+                icon={<Icon as={FiEye} />}
+                size="sm"
+                variant="ghost"
+                color={textMuted}
+                borderRadius="10px"
+                title="View broadcast details"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedBroadcast(row);
+                }}
+              />
+              <IconButton
                 aria-label="Reuse broadcast"
                 icon={<Icon as={FiRepeat} />}
                 size="sm"
@@ -693,7 +790,9 @@ export default function SuperAdminNotificationsPage() {
     [textCol, textMuted]
   );
 
-  const handleFilterChange = (nextFilter: "all" | "broadcast" | "buyers" | "sellers" | "user") => {
+  const handleFilterChange = (
+    nextFilter: "all" | "broadcast" | "buyers" | "sellers" | "user" | "scheduled"
+  ) => {
     setHistoryFilter(nextFilter);
     setPage(1);
   };
@@ -761,6 +860,17 @@ export default function SuperAdminNotificationsPage() {
               <Icon as={FiExternalLink} boxSize={3} />
               <Text noOfLines={1}>Opens: {actionUrl.trim()}</Text>
             </HStack>
+          ) : null}
+          {imageUrl.trim() && /^https?:\/\//i.test(imageUrl.trim()) ? (
+            <Box mt={2.5} borderRadius="10px" overflow="hidden" maxH="120px">
+              <Image
+                src={imageUrl.trim()}
+                alt="Notification banner preview"
+                w="full"
+                h="100px"
+                objectFit="cover"
+              />
+            </Box>
           ) : null}
         </Box>
 
@@ -968,6 +1078,59 @@ export default function SuperAdminNotificationsPage() {
           </HStack>
         </Box>
 
+        {/* Rich Media Banner Image URL */}
+        <CustomInput
+          type="text"
+          name="imageUrl"
+          label="Push Banner Image URL (Optional)"
+          placeholder="https://... (shows rich banner image in phone notification)"
+          value={imageUrl}
+          onChange={(e: any) => setImageUrl(e.target.value)}
+        />
+
+        {/* Schedule Send Later */}
+        <Box
+          p={3.5}
+          borderRadius="14px"
+          border="1px solid"
+          borderColor={borderCol}
+          bg={shellBg}
+        >
+          <Flex justify="space-between" align="center" gap={3}>
+            <HStack spacing={3}>
+              <Circle size="34px" bg="rgba(124, 58, 237, 0.12)" color="#7c3aed">
+                <Icon as={FiCalendar} boxSize={4} />
+              </Circle>
+              <Box>
+                <Text fontSize="xs" fontWeight="800" color={textCol}>
+                  Schedule for Later
+                </Text>
+                <Text fontSize="11px" color={textMuted}>
+                  Auto-send at a future date & time
+                </Text>
+              </Box>
+            </HStack>
+            <Switch
+              colorScheme="purple"
+              isChecked={scheduleEnabled}
+              onChange={(e) => setScheduleEnabled(e.target.checked)}
+            />
+          </Flex>
+          {scheduleEnabled && (
+            <Box mt={3}>
+              <Input
+                type="datetime-local"
+                size="sm"
+                borderRadius="10px"
+                bg={surfaceBg}
+                borderColor={borderCol}
+                value={scheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+              />
+            </Box>
+          )}
+        </Box>
+
         {/* FCM Mobile Push Toggle */}
         <Flex
           p={3.5}
@@ -1026,9 +1189,9 @@ export default function SuperAdminNotificationsPage() {
               Cancel
             </Button>
             <Button
-              leftIcon={<FiSend />}
+              leftIcon={scheduleEnabled ? <FiCalendar /> : <FiSend />}
               isLoading={submitting}
-              loadingText="Sending..."
+              loadingText={scheduleEnabled ? "Scheduling..." : "Sending..."}
               bg="var(--color-primary, #065F68)"
               _hover={{ bg: "var(--color-primary-hover, #044249)" }}
               color="white"
@@ -1036,7 +1199,7 @@ export default function SuperAdminNotificationsPage() {
               px={6}
               onClick={() => handleSubmit()}
             >
-              Send Broadcast
+              {scheduleEnabled ? "Schedule Broadcast" : "Send Broadcast"}
             </Button>
           </HStack>
         </Flex>
@@ -1140,7 +1303,7 @@ export default function SuperAdminNotificationsPage() {
         />
       </SimpleGrid>
 
-      {/* Filter & Count Summary Bar matching Offers, Shops & Users */}
+      {/* Filter, Search & Count Summary Bar */}
       <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
         <HStack spacing={2} flexWrap="wrap">
           {[
@@ -1149,6 +1312,7 @@ export default function SuperAdminNotificationsPage() {
             { key: "buyers", label: `Buyers (${filterCounts.buyers})` },
             { key: "sellers", label: `Sellers (${filterCounts.sellers})` },
             { key: "user", label: `Specific (${filterCounts.user})` },
+            { key: "scheduled", label: `Scheduled (${filterCounts.scheduled})` },
           ].map((tab) => {
             const active = historyFilter === tab.key;
             return (
@@ -1174,11 +1338,22 @@ export default function SuperAdminNotificationsPage() {
           })}
         </HStack>
 
-        <HStack spacing={2} flexWrap="wrap">
+        <HStack spacing={2.5} flexWrap="wrap">
+          <InputGroup size="sm" w={{ base: "full", sm: "230px" }}>
+            <InputLeftElement pointerEvents="none">
+              <Icon as={FiSearch} color={textMuted} />
+            </InputLeftElement>
+            <Input
+              placeholder="Search title or message..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              bg={surfaceBg}
+              borderColor={borderCol}
+              borderRadius="10px"
+              fontSize="xs"
+            />
+          </InputGroup>
           <MerchantBadge tone="soft">{totalFiltered} Matching</MerchantBadge>
-          <Text fontSize="xs" color={textMuted} fontWeight="600">
-            {filterCounts.all} total broadcasts logged
-          </Text>
         </HStack>
       </Flex>
 
@@ -1310,6 +1485,14 @@ export default function SuperAdminNotificationsPage() {
                   </HStack>
                   <HStack spacing={1}>
                     <IconButton
+                      aria-label="View details"
+                      icon={<Icon as={FiEye} />}
+                      size="xs"
+                      variant="ghost"
+                      color={textMuted}
+                      onClick={() => setSelectedBroadcast(row)}
+                    />
+                    <IconButton
                       aria-label="Reuse broadcast"
                       icon={<Icon as={FiRepeat} />}
                       size="xs"
@@ -1405,6 +1588,132 @@ export default function SuperAdminNotificationsPage() {
         }
         confirmText={deleting ? "Deleting..." : "Delete"}
       />
+
+      {/* Broadcast Details Drawer */}
+      <CustomDrawer
+        open={Boolean(selectedBroadcast)}
+        close={() => setSelectedBroadcast(null)}
+        title="Broadcast Details"
+        width="460px"
+      >
+        {selectedBroadcast && (
+          <VStack spacing={4} align="stretch" pb={4}>
+            <HStack justify="space-between" flexWrap="wrap" gap={2}>
+              <MerchantBadge tone="accent">
+                {formatAudienceLabel(selectedBroadcast.targetMode, selectedBroadcast.roles)}
+              </MerchantBadge>
+              <Badge
+                colorScheme={selectedBroadcast.status === "scheduled" ? "purple" : "green"}
+                borderRadius="full"
+                px={3}
+                py={0.5}
+                fontSize="11px"
+              >
+                {selectedBroadcast.status === "scheduled" ? "Scheduled" : "Sent"}
+              </Badge>
+            </HStack>
+
+            <Box p={4} borderRadius="16px" border="1px solid" borderColor={borderCol} bg={shellBg}>
+              <Text fontSize="md" fontWeight="800" color={textCol} mb={1.5}>
+                {selectedBroadcast.title}
+              </Text>
+              <Text fontSize="sm" color={textMuted} whiteSpace="pre-wrap">
+                {selectedBroadcast.message}
+              </Text>
+              {selectedBroadcast.imageUrl ? (
+                <Box mt={3} borderRadius="12px" overflow="hidden">
+                  <Image
+                    src={selectedBroadcast.imageUrl}
+                    alt={selectedBroadcast.title}
+                    w="full"
+                    maxH="180px"
+                    objectFit="cover"
+                  />
+                </Box>
+              ) : null}
+              {selectedBroadcast.actionUrl ? (
+                <HStack spacing={1.5} mt={3} fontSize="xs" color={dashboardPalette.accentStrong}>
+                  <Icon as={FiExternalLink} boxSize={3.5} />
+                  <Text>{selectedBroadcast.actionUrl}</Text>
+                </HStack>
+              ) : null}
+            </Box>
+
+            <SimpleGrid columns={2} spacing={3}>
+              <Box p={3} borderRadius="14px" border="1px solid" borderColor={borderCol} bg={surfaceBg}>
+                <Text fontSize="11px" color={textMuted} fontWeight="700">
+                  In-App Delivered
+                </Text>
+                <Text fontSize="lg" fontWeight="800" color={textCol}>
+                  {selectedBroadcast.recipientCount}
+                </Text>
+              </Box>
+              <Box p={3} borderRadius="14px" border="1px solid" borderColor={borderCol} bg={surfaceBg}>
+                <Text fontSize="11px" color={textMuted} fontWeight="700">
+                  Read Count
+                </Text>
+                <Text fontSize="lg" fontWeight="800" color={dashboardPalette.success}>
+                  {selectedBroadcast.readCount} (
+                  {selectedBroadcast.recipientCount > 0
+                    ? Math.round(
+                        (selectedBroadcast.readCount / selectedBroadcast.recipientCount) * 100
+                      )
+                    : 0}
+                  %)
+                </Text>
+              </Box>
+              <Box p={3} borderRadius="14px" border="1px solid" borderColor={borderCol} bg={surfaceBg}>
+                <Text fontSize="11px" color={textMuted} fontWeight="700">
+                  FCM Push Sent
+                </Text>
+                <Text fontSize="lg" fontWeight="800" color={textCol}>
+                  {selectedBroadcast.pushSentCount} / {selectedBroadcast.pushTokenCount}
+                </Text>
+              </Box>
+              <Box p={3} borderRadius="14px" border="1px solid" borderColor={borderCol} bg={surfaceBg}>
+                <Text fontSize="11px" color={textMuted} fontWeight="700">
+                  {selectedBroadcast.status === "scheduled" ? "Scheduled For" : "Sent At"}
+                </Text>
+                <Text fontSize="xs" fontWeight="700" color={textCol} mt={1}>
+                  {new Date(
+                    selectedBroadcast.scheduledAt || selectedBroadcast.createdAt
+                  ).toLocaleString("en-IN")}
+                </Text>
+              </Box>
+            </SimpleGrid>
+
+            <Divider borderColor={borderCol} />
+
+            <HStack justify="flex-end" spacing={2.5}>
+              <Button
+                {...merchantGhostButtonProps}
+                borderRadius="12px"
+                leftIcon={<FiRepeat />}
+                onClick={() => {
+                  const target = selectedBroadcast;
+                  setSelectedBroadcast(null);
+                  handleReuseBroadcast(target);
+                }}
+              >
+                Reuse
+              </Button>
+              <Button
+                colorScheme="red"
+                variant="outline"
+                borderRadius="12px"
+                leftIcon={<FiTrash2 />}
+                onClick={() => {
+                  const target = selectedBroadcast;
+                  setSelectedBroadcast(null);
+                  setRecordToDelete(target);
+                }}
+              >
+                Delete
+              </Button>
+            </HStack>
+          </VStack>
+        )}
+      </CustomDrawer>
     </MerchantPageShell>
   );
 }
