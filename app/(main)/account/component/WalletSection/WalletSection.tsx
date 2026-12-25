@@ -44,8 +44,13 @@ interface WalletSummary {
   referralCode: string;
   hasReferrer: boolean;
   referredCount: number;
+  referralEnabled?: boolean;
+  cashbackEnabled?: boolean;
+  walletRedemptionEnabled?: boolean;
   rewardAmount: number;
   cashbackRatePercent: number;
+  maxCashbackPerOrder?: number;
+  minOrderForCashback?: number;
   transactions: WalletTx[];
 }
 
@@ -56,13 +61,19 @@ export const WalletSection = memo(
   observer(() => {
     const toast = useToast();
     const [loading, setLoading] = useState(true);
+    const [fetchError, setFetchError] = useState("");
     const [summary, setSummary] = useState<WalletSummary>({
       balance: 0,
       referralCode: "",
       hasReferrer: false,
       referredCount: 0,
+      referralEnabled: true,
+      cashbackEnabled: true,
+      walletRedemptionEnabled: true,
       rewardAmount: 50,
       cashbackRatePercent: 2,
+      maxCashbackPerOrder: 100,
+      minOrderForCashback: 50,
       transactions: [],
     });
     const [referralInput, setReferralInput] = useState("");
@@ -76,13 +87,17 @@ export const WalletSection = memo(
 
     const fetchSummary = useCallback(async () => {
       setLoading(true);
+      setFetchError("");
       try {
         const res = await axios.get("/wallet/summary");
         if (res.data?.data) {
           setSummary(res.data.data);
         }
-      } catch {
-        // Keep defaults
+      } catch (err: any) {
+        setFetchError(
+          err?.response?.data?.message ||
+            "Unable to load wallet details right now. Please make sure the backend server is running."
+        );
       } finally {
         setLoading(false);
       }
@@ -146,12 +161,38 @@ export const WalletSection = memo(
             Wallet &amp; Referrals
           </Heading>
           <Text fontSize="xs" color={mutedCol} mt={0.5}>
-            Earn {summary.cashbackRatePercent}% loyalty cashback on every delivered order &amp; ₹
-            {summary.rewardAmount} per friend invite. 1 Point = ₹1 at checkout.
+            {summary.cashbackEnabled !== false && summary.referralEnabled !== false
+              ? `Earn ${summary.cashbackRatePercent}% loyalty cashback on every delivered order & ₹${summary.rewardAmount} per friend invite. 1 Point = ₹1 at checkout.`
+              : summary.cashbackEnabled !== false
+              ? `Earn ${summary.cashbackRatePercent}% loyalty cashback on every delivered order. 1 Point = ₹1 at checkout.`
+              : summary.referralEnabled !== false
+              ? `Earn ₹${summary.rewardAmount} per friend invite. 1 Point = ₹1 at checkout.`
+              : "1 Wallet Point = ₹1 at checkout."}
           </Text>
         </Box>
 
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+        {fetchError && (
+          <Flex
+            p={3}
+            borderRadius="12px"
+            bg="red.50"
+            _dark={{ bg: "rgba(239, 68, 68, 0.14)" }}
+            border="1px solid"
+            borderColor="red.200"
+            align="center"
+            justify="space-between"
+            gap={3}
+          >
+            <Text fontSize="xs" color="red.600" _dark={{ color: "red.300" }} fontWeight="600">
+              {fetchError}
+            </Text>
+            <Button size="xs" colorScheme="red" variant="outline" onClick={() => void fetchSummary()}>
+              Retry
+            </Button>
+          </Flex>
+        )}
+
+        <SimpleGrid columns={{ base: 1, md: summary.referralEnabled !== false ? 2 : 1 }} spacing={4}>
           {/* Balance Card */}
           <Box
             p={5}
@@ -193,81 +234,86 @@ export const WalletSection = memo(
             </Text>
           </Box>
 
-          {/* Invite & Earn Card */}
-          <Box
-            p={5}
-            borderRadius="20px"
-            bg={cardBg}
-            border="1px solid"
-            borderColor={borderCol}
-          >
-            <HStack justify="space-between" mb={2.5}>
-              <HStack spacing={2}>
-                <Flex
-                  w="34px"
-                  h="34px"
-                  borderRadius="10px"
-                  bg="rgba(16, 185, 129, 0.14)"
-                  color="green.500"
-                  align="center"
-                  justify="center"
-                >
-                  <Icon as={FiGift} boxSize={4} />
-                </Flex>
-                <Box>
-                  <Text fontSize="sm" fontWeight="800" color={titleCol}>
-                    Invite a Friend, Get ₹{summary.rewardAmount}
-                  </Text>
-                  <Text fontSize="11px" color={mutedCol}>
-                    {summary.referredCount} {summary.referredCount === 1 ? "friend" : "friends"} invited
-                  </Text>
-                </Box>
+          {/* Invite & Earn Card (hidden when referral program is paused) */}
+          {summary.referralEnabled !== false && (
+            <Box
+              p={5}
+              borderRadius="20px"
+              bg={cardBg}
+              border="1px solid"
+              borderColor={borderCol}
+            >
+              <HStack justify="space-between" mb={2.5}>
+                <HStack spacing={2}>
+                  <Flex
+                    w="34px"
+                    h="34px"
+                    borderRadius="10px"
+                    bg="rgba(16, 185, 129, 0.14)"
+                    color="green.500"
+                    align="center"
+                    justify="center"
+                  >
+                    <Icon as={FiGift} boxSize={4} />
+                  </Flex>
+                  <Box>
+                    <Text fontSize="sm" fontWeight="800" color={titleCol}>
+                      Invite a Friend, Get ₹{summary.rewardAmount}
+                    </Text>
+                    <Text fontSize="11px" color={mutedCol}>
+                      {summary.referredCount} {summary.referredCount === 1 ? "friend" : "friends"} invited
+                    </Text>
+                  </Box>
+                </HStack>
               </HStack>
-            </HStack>
 
-            <Flex
-              align="center"
-              justify="space-between"
-              px={3}
-              py={2}
-              mt={2}
-              mb={3}
-              borderRadius="12px"
-              bg={subBg}
-              border="1px dashed"
-              borderColor="purple.400"
-            >
-              <Text fontSize="sm" fontWeight="800" letterSpacing="0.08em" color="purple.500">
-                {loading ? "••••••" : summary.referralCode || "—"}
-              </Text>
-              <Button
-                size="xs"
-                variant="ghost"
-                colorScheme="purple"
-                leftIcon={<Icon as={FiCopy} boxSize={3} />}
-                onClick={() => void handleCopyCode()}
+              <Flex
+                align="center"
+                justify="space-between"
+                px={3}
+                py={2}
+                mt={2}
+                mb={3}
+                borderRadius="12px"
+                bg={subBg}
+                border="1px dashed"
+                borderColor="purple.400"
               >
-                Copy
-              </Button>
-            </Flex>
+                <Text fontSize="sm" fontWeight="800" letterSpacing="0.08em" color="purple.500">
+                  {loading ? "••••••" : summary.referralCode || "—"}
+                </Text>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  colorScheme="purple"
+                  leftIcon={<Icon as={FiCopy} boxSize={3} />}
+                  onClick={() => void handleCopyCode()}
+                >
+                  Copy
+                </Button>
+              </Flex>
 
-            <Button
-              w="full"
-              size="sm"
-              h="38px"
-              borderRadius="12px"
-              colorScheme="purple"
-              leftIcon={<Icon as={FiShare2} boxSize={3.5} />}
-              isDisabled={!summary.referralCode}
-              onClick={handleInviteFriends}
-            >
-              Invite Friends &amp; Earn ₹{summary.rewardAmount}
-            </Button>
-          </Box>
+              <Button
+                w="full"
+                size="sm"
+                h="38px"
+                borderRadius="12px"
+                colorScheme="purple"
+                leftIcon={<Icon as={FiShare2} boxSize={3.5} />}
+                isDisabled={!summary.referralCode}
+                onClick={handleInviteFriends}
+              >
+                Invite Friends &amp; Earn ₹{summary.rewardAmount}
+              </Button>
+              <Text fontSize="11px" color={mutedCol} mt={2} textAlign="center">
+                ₹{summary.rewardAmount} each is credited when your friend&apos;s 1st order is delivered.
+              </Text>
+            </Box>
+          )}
         </SimpleGrid>
 
-        {/* Apply Friend's Referral Code (only if not yet referred) */}
-        {!loading && !summary.hasReferrer && (
+        {/* Apply Friend's Referral Code (only if referral is active and not yet referred) */}
+        {!loading && !summary.hasReferrer && summary.referralEnabled !== false && (
           <Box
             as="form"
             onSubmit={handleApplyReferral}

@@ -182,9 +182,9 @@ export const Header = observer(() => {
     );
   }, [isMounted, user?.location, guestLocation, setGuestLocation]);
 
-  // Memoized delivery location
-  const userLocation = user?.location || guestLocation;
-  const userAddresses = user?.addresses || stores.auth.addresses || [];
+  // Memoized delivery location (gated on isMounted to prevent SSR hydration mismatch)
+  const userLocation = isMounted ? (user?.location || guestLocation) : null;
+  const userAddresses = isMounted ? (user?.addresses || stores.auth.addresses || []) : [];
   const defaultAddress = userAddresses.find((a: any) => a.isDefault) || userAddresses[0];
 
   const cleanLocality = useMemo(() => {

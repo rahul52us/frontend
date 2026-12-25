@@ -23,7 +23,7 @@ import {
   DrawerBody,
   DrawerContent,
   DrawerOverlay,
-  useBreakpointValue,
+  useMediaQuery,
   Tooltip,
   useTheme,
 } from "@chakra-ui/react";
@@ -520,7 +520,8 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
     } = stores;
     const router = useRouter();
     const pathname = usePathname();
-    const isMobile = useBreakpointValue({ base: true, lg: false }) ?? false;
+    const [isDesktopViewport] = useMediaQuery("(min-width: 1020px)", { ssr: true, fallback: false });
+    const isMobile = !isDesktopViewport;
     const theme = useTheme();
     const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
     const activeCompany = (stores.companyStore as any)?.companyDetails || (stores.companyStore as any)?.getActiveCompany?.();
@@ -648,8 +649,10 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
     };
 
     useEffect(() => {
-      if (!isMobile) setOpenMobileSideDrawer(false);
-    }, [isMobile, setOpenMobileSideDrawer]);
+      if (isDesktopViewport) {
+        setOpenMobileSideDrawer(false);
+      }
+    }, [isDesktopViewport, setOpenMobileSideDrawer]);
 
     const expandedPath =
       activeItemId !== null

@@ -26,7 +26,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { startTransition, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { FiArrowLeft, FiCheck, FiCheckCircle, FiChevronRight, FiPhone, FiShoppingBag } from "react-icons/fi";
+import { FiArrowLeft, FiCheck, FiCheckCircle, FiChevronRight, FiPhone, FiShield, FiShoppingBag } from "react-icons/fi";
 import { getStatusType } from "../../component/config/utils/function";
 import stores from "../../store/stores";
 import RegisterInput from "../signUp/components/RegisterInput";
@@ -45,7 +45,7 @@ const stepMeta: Record<string, {
 }> = {
   "Welcome back": {
     bg: "#EFF6FF",
-    accent: "#3B82F6",
+    accent: "var(--color-primary)",
     softAccent: "#BFDBFE",
     tagline: "Reconnect with your business.",
     points: [
@@ -64,9 +64,9 @@ const stepMeta: Record<string, {
     ),
   },
   "Verify OTP": {
-    bg: "#F0FDF4",
-    accent: "#16A34A",
-    softAccent: "#BBF7D0",
+    bg: "#EFF6FF",
+    accent: "var(--color-primary)",
+    softAccent: "#BFDBFE",
     tagline: "Just one more step.",
     points: [
       { icon: FiCheck, text: "One-time verification" },
@@ -75,12 +75,12 @@ const stepMeta: Record<string, {
     ],
     illustration: (
       <svg viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg" width="100%">
-        <circle cx="130" cy="100" r="72" fill="#DCFCE7" />
-        <circle cx="130" cy="100" r="50" fill="#BBF7D0" />
-        <circle cx="130" cy="100" r="32" fill="#16A34A" />
+        <circle cx="130" cy="100" r="72" fill="#EFF6FF" />
+        <circle cx="130" cy="100" r="50" fill="#BFDBFE" />
+        <circle cx="130" cy="100" r="32" fill="#3B82F6" />
         <path d="M114 100 L124 110 L146 88" stroke="white" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="60" y="178" width="140" height="12" rx="6" fill="#BBF7D0" />
-        <rect x="90" y="196" width="80" height="10" rx="5" fill="#DCFCE7" />
+        <rect x="60" y="178" width="140" height="12" rx="6" fill="#BFDBFE" />
+        <rect x="90" y="196" width="80" height="10" rx="5" fill="#DBEAFE" />
       </svg>
     ),
   },
@@ -147,14 +147,16 @@ const LoginFormContent = observer(() => {
   const otpTextColor = useColorModeValue("gray.900", "white");
   const otpFocusBgColor = useColorModeValue("white", "var(--color-surface-elevated)");
   const changeNumberColor = useColorModeValue("gray.600", "gray.300");
+  const progressTrackBg = useColorModeValue("gray.100", "whiteAlpha.200");
 
   useEffect(() => {
     const savedInfo = sessionStorage.getItem("loginInfo");
     const savedStep = sessionStorage.getItem("step");
+    let parsedInfo: LoginInfo | null = null;
 
     if (savedInfo) {
       try {
-        const parsedInfo = JSON.parse(savedInfo) as LoginInfo;
+        parsedInfo = JSON.parse(savedInfo) as LoginInfo;
         setLoginInfo(parsedInfo);
         setPhone(parsedInfo?.phone || "");
       } catch {
@@ -165,7 +167,12 @@ const LoginFormContent = observer(() => {
     if (savedStep) {
       const parsedStep = parseInt(savedStep, 10);
       if (Number.isFinite(parsedStep)) {
-        setStep(parsedStep);
+        if (parsedStep === 2 && !parsedInfo?.token) {
+          setStep(1);
+          sessionStorage.setItem("step", "1");
+        } else {
+          setStep(parsedStep);
+        }
       }
     }
   }, []);
@@ -557,7 +564,7 @@ const LoginFormContent = observer(() => {
           bg={formPanelBg}
           display="flex"
           flexDirection="column"
-          alignItems="center"
+          alignItems="stretch"
           justifyContent="flex-start"
           position="relative"
           sx={{
@@ -565,20 +572,21 @@ const LoginFormContent = observer(() => {
             scrollbarWidth: "none",
           }}
         >
-          {/* ─── Mobile Header ─── */}
+          {/* ─── Sticky Header (Mobile + Desktop, matching SignUp) ─── */}
           <Box
-            display={{ base: "block", md: "none" }}
             w="full"
             bg={formPanelBg}
             position="sticky"
             top={0}
             zIndex={20}
-            pt="calc(env(safe-area-inset-top, 0px) + 8px)"
-            px={5}
-            pb={2}
+            borderBottom="1px solid"
+            borderColor={useColorModeValue("gray.100", "var(--color-border)")}
+            px={{ base: 4, md: 8 }}
+            py={{ base: 3, md: 4 }}
+            pt={{ base: "calc(env(safe-area-inset-top, 0px) + 12px)", md: 4 }}
           >
-            <Flex justify="space-between" align="center" mb={2}>
-              <Box>
+            <Flex justify="space-between" align="center" gap={3}>
+              <HStack spacing={3} align="center" minW={0}>
                 {step > 1 && (
                   <IconButton
                     aria-label="Go back"
@@ -587,60 +595,97 @@ const LoginFormContent = observer(() => {
                     size="sm"
                     borderRadius="full"
                     onClick={handleStepBack}
-                    bg="gray.50"
+                    bg={backBtnBg}
+                    _hover={{ bg: "var(--color-surface-alt)" }}
+                    flexShrink={0}
                   />
                 )}
-              </Box>
-              <Text fontSize="xs" fontWeight="700" color="gray.500" textTransform="uppercase" letterSpacing="0.05em" ml="auto">
-                Step {step} of {loginSteps.length}
-              </Text>
+                <Flex
+                  w={{ base: "34px", md: "40px" }}
+                  h={{ base: "34px", md: "40px" }}
+                  borderRadius="12px"
+                  bg="var(--color-primary-soft, #EFF6FF)"
+                  color={meta.accent}
+                  align="center"
+                  justify="center"
+                  flexShrink={0}
+                >
+                  <Icon as={activeStep.icon} boxSize={{ base: 4, md: 5 }} />
+                </Flex>
+                <Heading fontSize={{ base: "lg", md: "xl" }} color={textHeading} fontWeight="800" letterSpacing="-0.02em" noOfLines={1}>
+                  {activeStep.title}
+                </Heading>
+              </HStack>
+              <Badge
+                bg="var(--color-primary-soft, #EFF6FF)"
+                color={meta.accent}
+                borderRadius="full"
+                px={2.5}
+                py={1}
+                fontSize="10px"
+                fontWeight="700"
+                textTransform="uppercase"
+                letterSpacing="0.05em"
+                flexShrink={0}
+                whiteSpace="nowrap"
+              >
+                Step {step}/{loginSteps.length}
+              </Badge>
             </Flex>
             <Progress
+              display={{ base: "block", md: "none" }}
+              mt={2.5}
               value={progress}
               size="xs"
               borderRadius="full"
               colorScheme="brand"
-              bg="gray.100"
+              bg={progressTrackBg}
             />
           </Box>
 
           <Box
+            flex={1}
             w="full"
-            maxW={{ base: "full", md: "520px", xl: "600px" }}
+            maxW={{ base: "full", md: "560px", xl: "640px" }}
+            mx="auto"
             display="flex"
             flexDirection="column"
-            pt={{ base: 4, md: 20 }}
-            pb={{ base: "140px", md: 12 }}
+            justifyContent={{ base: "flex-start", md: "center" }}
+            pt={{ base: 6, md: 8 }}
+            pb={{ base: "140px", md: "12vh" }}
             px={{ base: 5, md: 8 }}
-            my={{ md: "auto" }}
           >
             <form onSubmit={handleFormSubmit} style={{ width: "100%" }}>
-              <VStack align="stretch" spacing={{ base: 6, md: 8 }}>
-              
-              {/* Header */}
-              <HStack align="flex-start" spacing={3}>
-                <IconButton
-                  aria-label="Go back"
-                  icon={<ArrowBackIcon />}
-                  variant="ghost"
-                  size="md"
-                  borderRadius="full"
-                  onClick={handleStepBack}
-                  bg={backBtnBg}
-                  _hover={{ bg: "var(--color-surface-alt)" }}
-                  mt={1.5}
-                  flexShrink={0}
-                  display={{ base: "none", md: step > 1 ? "flex" : "none" }}
-                />
-                <Box>
-                  <Heading fontSize={{ base: "2xl", md: "3xl", xl: "4xl" }} color={textHeading} fontWeight="800" letterSpacing="-0.02em" mb={2}>
-                    {activeStep.title}
-                  </Heading>
-                  <Text color={textSub} fontSize={{ base: "sm", md: "md" }} fontWeight="500">
-                    {step === 1 ? activeStep.subtitle : `We sent a 6-digit code to ${maskedPhone}.`}
-                  </Text>
-                </Box>
-              </HStack>
+              <VStack align="stretch" spacing={{ base: 5, md: 6 }}>
+              <Box textAlign="center" mb={1}>
+                <Flex
+                  w="56px"
+                  h="56px"
+                  mx="auto"
+                  mb={3.5}
+                  borderRadius="18px"
+                  bg="var(--color-primary-soft, #EFF6FF)"
+                  border="1px solid"
+                  borderColor={useColorModeValue("blue.100", "whiteAlpha.200")}
+                  align="center"
+                  justify="center"
+                  boxShadow="0 8px 20px rgba(59, 130, 246, 0.12)"
+                >
+                  <Image
+                    src="/images/business-sahayata-logo.svg"
+                    alt="Business Sahayata"
+                    w="32px"
+                    h="32px"
+                    objectFit="contain"
+                  />
+                </Flex>
+                <Heading fontSize={{ base: "xl", md: "2xl" }} color={textHeading} fontWeight="800" letterSpacing="-0.02em" mb={1.5}>
+                  {step === 1 ? "Sign in to Business Sahayata" : "Enter verification code"}
+                </Heading>
+                <Text color={textSub} fontSize={{ base: "sm", md: "md" }} fontWeight="500">
+                  {step === 1 ? activeStep.subtitle : `We sent a 6-digit code to ${maskedPhone}.`}
+                </Text>
+              </Box>
 
               {/* Form Content */}
               <AnimatePresence mode="wait">
@@ -686,6 +731,9 @@ const LoginFormContent = observer(() => {
                           >
                             <PinInputField
                               ref={otpInputRef}
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              autoComplete="one-time-code"
                               h={{ base: "46px", sm: "52px" }}
                               w={{ base: "46px", sm: "52px" }}
                               borderRadius="14px"
@@ -826,12 +874,14 @@ const LoginFormContent = observer(() => {
                         </Button>
                       </Stack>
 
-                      <Text fontSize="sm" color={textSub} textAlign="center">
-                        OTP expires in{" "}
-                        <Text as="span" color={meta.accent} fontWeight="700">
-                          {otpTimer}s
+                      {otpTimer > 0 && (
+                        <Text fontSize="sm" color={textSub} textAlign="center">
+                          Resend OTP available in{" "}
+                          <Text as="span" color={meta.accent} fontWeight="700">
+                            {otpTimer}s
+                          </Text>
                         </Text>
-                      </Text>
+                      )}
                     </VStack>
                   )}
                 </MotionBox>
@@ -866,11 +916,23 @@ const LoginFormContent = observer(() => {
                     fontWeight="700"
                     fontSize="sm"
                     isDisabled={isRouteTransitioning}
-                    onClick={() => navigateWithAnimation("/register")}
+                    onClick={() => navigateWithAnimation("/signUp")}
                   >
                     Register
                   </Button>
                 </Text>
+
+                <HStack spacing={4} pt={2} justify="center" flexWrap="wrap" color={textSub} fontSize="xs" fontWeight="600">
+                  <HStack spacing={1.5}>
+                    <Icon as={FiShield} color={meta.accent} boxSize={3.5} />
+                    <Text>Encrypted OTP</Text>
+                  </HStack>
+                  <Text opacity={0.4}>•</Text>
+                  <HStack spacing={1.5}>
+                    <Icon as={FiCheckCircle} color={meta.accent} boxSize={3.5} />
+                    <Text>No Password Needed</Text>
+                  </HStack>
+                </HStack>
               </VStack>
 
             </VStack>
@@ -889,7 +951,7 @@ const LoginFormContent = observer(() => {
             borderColor={useColorModeValue("gray.100", "var(--color-border)")}
             px={5}
             pt={3}
-            pb={3}
+            pb="calc(env(safe-area-inset-bottom, 0px) + 12px)"
             zIndex={30}
             boxShadow="0 -4px 20px rgba(0,0,0,0.05)"
           >
@@ -922,7 +984,7 @@ const LoginFormContent = observer(() => {
                   color={meta.accent}
                   fontWeight="700"
                   fontSize="xs"
-                  onClick={() => navigateWithAnimation("/register")}
+                  onClick={() => navigateWithAnimation("/signUp")}
                 >
                   Register
                 </Button>

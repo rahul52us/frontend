@@ -1094,6 +1094,39 @@ const AccountPage = observer(() => {
                   px={4}
                   py={3.5}
                   _active={{ bg: menuActiveBg }}
+                  onClick={() => handleMobileSelectTab("wallet")}
+                  textAlign="left"
+                >
+                  <HStack spacing={3}>
+                    <Flex w="34px" h="34px" rounded="xl" bg={iconTileBg} color={iconColorPurple} align="center" justify="center">
+                      <Icon as={FaWallet} boxSize={3.5} />
+                    </Flex>
+                    <Box>
+                      <HStack spacing={2}>
+                        <Text fontWeight="700" fontSize="sm" color={textColor}>
+                          Wallet &amp; Referrals
+                        </Text>
+                        <Badge colorScheme="purple" borderRadius="full" px={2} fontSize="10px">
+                          ₹{Number((authUser as any)?.wallet || 0).toLocaleString("en-IN")}
+                        </Badge>
+                      </HStack>
+                      <Text fontSize="11px" color={mutedText}>
+                        Cashback points &amp; invite friends for ₹50
+                      </Text>
+                    </Box>
+                  </HStack>
+                  <Icon as={FiChevronRight} color={mutedText} />
+                </Flex>
+
+                <Flex
+                  as="button"
+                  type="button"
+                  w="full"
+                  align="center"
+                  justify="space-between"
+                  px={4}
+                  py={3.5}
+                  _active={{ bg: menuActiveBg }}
                   onClick={() => handleMobileSelectTab("details")}
                   textAlign="left"
                 >

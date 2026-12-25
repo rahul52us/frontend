@@ -1,4 +1,5 @@
 "use client";
+import axios from "axios";
 import { ArrowBackIcon } from "@chakra-ui/icons";
 import {
   Badge,
@@ -48,6 +49,7 @@ import {
   FiPhone,
   FiShoppingBag,
   FiShoppingCart,
+  FiTag,
   FiUser
 } from "react-icons/fi";
 import { LiaStoreAltSolid } from "react-icons/lia";
@@ -217,12 +219,12 @@ const stepMeta: Record<string, {
     ],
     illustration: (
       <svg viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg" width="100%">
-        <circle cx="130" cy="100" r="72" fill="#DCFCE7" />
-        <circle cx="130" cy="100" r="50" fill="#BBF7D0" />
-        <circle cx="130" cy="100" r="32" fill="#16A34A" />
+        <circle cx="130" cy="100" r="72" fill="#EFF6FF" />
+        <circle cx="130" cy="100" r="50" fill="#BFDBFE" />
+        <circle cx="130" cy="100" r="32" fill="#3B82F6" />
         <path d="M114 100 L124 110 L146 88" stroke="white" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="60" y="178" width="140" height="12" rx="6" fill="#BBF7D0" />
-        <rect x="90" y="196" width="80" height="10" rx="5" fill="#DCFCE7" />
+        <rect x="60" y="178" width="140" height="12" rx="6" fill="#BFDBFE" />
+        <rect x="90" y="196" width="80" height="10" rx="5" fill="#DBEAFE" />
       </svg>
     ),
   },
@@ -424,6 +426,37 @@ const SignUpForm = observer(() => {
   const [loading, setLoading] = useState(false);
   const [token, setToken] = useState("");
   const [otp, setOtp] = useState("");
+  const [otpTimer, setOtpTimer] = useState(60);
+  const [referralCode, setReferralCode] = useState("");
+  const [referralConfig, setReferralConfig] = useState<{ enabled: boolean; rewardAmount: number }>({
+    enabled: true,
+    rewardAmount: 50,
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const urlRef = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase();
+    if (urlRef) {
+      setReferralCode(urlRef);
+      sessionStorage.setItem("signup_referral_code", urlRef);
+    } else {
+      const savedRef = sessionStorage.getItem("signup_referral_code")?.trim().toUpperCase();
+      if (savedRef) setReferralCode(savedRef);
+    }
+
+    axios
+      .get("/wallet/config")
+      .then((res) => {
+        const d = res.data?.data;
+        if (d) {
+          setReferralConfig({
+            enabled: d.referralEnabled !== false,
+            rewardAmount: Number(d.referralRewardRupees ?? 50),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [geocoding, setGeocoding] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -494,6 +527,15 @@ const SignUpForm = observer(() => {
   const activeStep = steps[stepIndex];
   const progress = ((stepIndex + 1) / steps.length) * 100;
   const isOtpStep = stepIndex === steps.length - 1;
+
+  useEffect(() => {
+    if (isOtpStep && otpTimer > 0) {
+      const timer = window.setInterval(() => {
+        setOtpTimer((prev) => prev - 1);
+      }, 1000);
+      return () => window.clearInterval(timer);
+    }
+  }, [isOtpStep, otpTimer]);
   const isSellerPhotosStep = intent === "seller" && activeStep.title === "Show your shop";
   const selectedCoordinates = sellerData.location.coordinates;
   const selectedPoint = hasPickedCoordinates(selectedCoordinates)
@@ -1047,20 +1089,25 @@ const SignUpForm = observer(() => {
   const submitRegistration = async () => {
     setLoading(true);
     try {
-      const urlRefCode =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase() || undefined
-          : undefined;
+      const activeRefCode = referralConfig.enabled
+        ? referralCode.trim().toUpperCase() ||
+          (typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase() || undefined
+            : undefined)
+        : undefined;
       const payload = {
         name: userData.name.trim() || undefined,
         phone: userData.phone.trim(),
         email: userData.email.trim() || undefined,
-        ...(urlRefCode ? { referralCode: urlRefCode } : {}),
+        ...(activeRefCode ? { referralCode: activeRefCode } : {}),
       };
 
       const data = await auth.register(payload);
       if (data?.token) {
         setToken(data.token);
+        setOtp("");
+        otpAutoSubmitRef.current = "";
+        setOtpTimer(60);
         setStepIndex(steps.length - 1);
         focusOtpInput(260);
         toast({
@@ -1176,6 +1223,10 @@ const SignUpForm = observer(() => {
         otp: normalizedOtp,
       });
 
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("signup_referral_code");
+      }
+
       if (intent === "seller") {
         setIsSellerAccountVerified(true);
         await finishSellerCompanyCreation();
@@ -1287,6 +1338,32 @@ const roleOptions :any= [
         hint="We'll send important updates here"
         autoComplete="email"
       />
+
+      {/* ── Referral Code Input ── */}
+      {referralConfig.enabled && (
+        <RegisterInput
+          label="Referral Code"
+          name="referralCode"
+          type="text"
+          value={referralCode}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+            const val = e.target.value.trim().toUpperCase();
+            setReferralCode(val);
+            if (typeof window !== "undefined") {
+              if (val) sessionStorage.setItem("signup_referral_code", val);
+              else sessionStorage.removeItem("signup_referral_code");
+            }
+          }}
+          placeholder="Optional friend's code (e.g. BS3CFE95)"
+          accentColor={PRIMARY_COLOR}
+          leftIcon={<FiTag size={15} />}
+          hint={
+            referralCode
+              ? `Code ${referralCode} applied — get ₹${referralConfig.rewardAmount} wallet bonus on your 1st delivered order!`
+              : `Have a friend's invite code? Enter it to earn ₹${referralConfig.rewardAmount} on your 1st delivered order`
+          }
+        />
+      )}
     </VStack>
   );
 
@@ -1847,6 +1924,29 @@ const roleOptions :any= [
         </PinInput>
       </HStack>
       <FieldError message={errors.otp} />
+      <HStack justify="space-between" w="full" maxW="340px" pt={1}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          color={headerSub}
+          onClick={handleBack}
+          isDisabled={loading}
+        >
+          Change number
+        </Button>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          color={PRIMARY_COLOR}
+          fontWeight="700"
+          isDisabled={otpTimer > 0 || loading}
+          onClick={() => void submitRegistration()}
+        >
+          Resend {otpTimer > 0 ? `in ${otpTimer}s` : "now"}
+        </Button>
+      </HStack>
       <Text fontSize="xs" color={headerSub} textAlign="center">
         You can go back if you want to change the phone number or signup details.
       </Text>
@@ -2088,9 +2188,9 @@ const roleOptions :any= [
             py={{ base: 3, md: 4 }}
             pt={{ base: "calc(env(safe-area-inset-top, 0px) + 12px)", md: 4 }}
           >
-            <Flex justify="space-between" align="center">
-              <HStack spacing={{ base: 2, md: 3 }}>
-                {stepIndex > 0 ? (
+            <Flex justify="space-between" align="flex-start" gap={3}>
+              <HStack spacing={3} align="flex-start" minW={0}>
+                {stepIndex > 0 && (
                   <IconButton
                     aria-label="Go back"
                     icon={<ArrowBackIcon />}
@@ -2100,22 +2200,46 @@ const roleOptions :any= [
                     onClick={handleBack}
                     bg={backBtnBg}
                     _hover={{ bg: "var(--color-surface-alt)" }}
+                    mt={0.5}
+                    flexShrink={0}
                   />
-                ) : (
-                  <Box w="32px" h="32px" />
                 )}
-                <Box>
-                  <Heading fontSize={{ base: "md", md: "xl" }} color={headerText} fontWeight="800" letterSpacing="-0.02em">
+                <Flex
+                  w={{ base: "38px", md: "42px" }}
+                  h={{ base: "38px", md: "42px" }}
+                  borderRadius="12px"
+                  bg={SOFT_PRIMARY_COLOR}
+                  color={PRIMARY_COLOR}
+                  align="center"
+                  justify="center"
+                  flexShrink={0}
+                >
+                  <Icon as={meta.points?.[0]?.icon || FiPhone} boxSize={{ base: 4, md: 5 }} />
+                </Flex>
+                <Box minW={0}>
+                  <Heading fontSize={{ base: "lg", md: "xl" }} color={headerText} fontWeight="800" letterSpacing="-0.02em" lineHeight="1.2">
                     {activeStep.title}
                   </Heading>
-                  <Text color={headerSub} fontSize={{ base: "xs", md: "sm" }} fontWeight="500" mt={0.5}>
+                  <Text color={headerSub} fontSize={{ base: "xs", md: "sm" }} fontWeight="500" mt={1} lineHeight="1.35">
                     {activeStep.subtitle}
                   </Text>
                 </Box>
               </HStack>
-              <Text fontSize="xs" fontWeight="700" color="gray.400" textTransform="uppercase" letterSpacing="0.05em">
-                Step {stepIndex + 1} of {steps.length}
-              </Text>
+              <Badge
+                bg={SOFT_PRIMARY_COLOR}
+                color={PRIMARY_COLOR}
+                borderRadius="full"
+                px={2.5}
+                py={1}
+                fontSize="10px"
+                fontWeight="700"
+                textTransform="uppercase"
+                letterSpacing="0.05em"
+                flexShrink={0}
+                whiteSpace="nowrap"
+              >
+                Step {stepIndex + 1}/{steps.length}
+              </Badge>
             </Flex>
           </Box>
 
@@ -2200,7 +2324,7 @@ const roleOptions :any= [
             bg={panelBg}
             px={5}
             pt={3}
-            pb={3}
+            pb="calc(env(safe-area-inset-bottom, 0px) + 12px)"
             zIndex={30}
             borderTop="1px solid"
             borderColor={headerBorder}

@@ -98,7 +98,7 @@ const MobileBottomNav = observer(() => {
       bottom={0}
       left={0}
       right={0}
-      zIndex={1000}
+      zIndex={1200}
       display={{ base: 'block', md: 'none' }}
       bg="rgba(255, 255, 255, 0.94)"
       _dark={{ bg: 'rgba(11, 17, 32, 0.94)', borderColor: 'rgba(255, 255, 255, 0.1)' }}
@@ -134,9 +134,11 @@ const MobileBottomNav = observer(() => {
                 justify="center"
                 position="relative"
                 h="full"
+                as="button"
+                type="button"
                 cursor="pointer"
+                sx={{ touchAction: 'manipulation' }}
                 onClick={() => handleNavClick(item)}
-                role="button"
                 aria-label="Home"
                 _focus={{ outline: 'none' }}
               >
@@ -196,6 +198,8 @@ const MobileBottomNav = observer(() => {
           return (
             <Flex
               key={item.label}
+              as="button"
+              type="button"
               flex="1"
               h="50px"
               direction="column"
@@ -203,11 +207,11 @@ const MobileBottomNav = observer(() => {
               justify="center"
               position="relative"
               cursor="pointer"
+              sx={{ touchAction: 'manipulation' }}
               borderRadius="xl"
               onClick={() => handleNavClick(item)}
               _active={{ transform: 'scale(0.92)' }}
               transition="transform 0.15s ease"
-              role="button"
               aria-label={item.label}
             >
               {/* Icon Wrapper with Cart Badge & CSS Spring Animation */}

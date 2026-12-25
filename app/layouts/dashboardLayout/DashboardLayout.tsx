@@ -3,7 +3,7 @@
 import { Alert, AlertIcon, Box, Flex, HStack, Icon, IconButton, Spinner, Text, useBreakpointValue, useColorModeValue, useMediaQuery, useTheme } from '@chakra-ui/react';
 import { observer } from 'mobx-react-lite';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import stores from '../../store/stores';
 // import { authenticastion } from '../../config/utils/routes';
@@ -125,9 +125,9 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   const textColor = useColorModeValue("gray.800", dashboardPalette.text);
   const pageBg = useColorModeValue("#FFFFFF", dashboardPalette.page);
 
-  const closeDrawerModel = () => {
+  const closeDrawerModel = useCallback(() => {
     setOpenMobileSideDrawer(false);
-  };
+  }, [setOpenMobileSideDrawer]);
 
   // Register dashboard side drawer for native back button dismissal
   useRegisterOverlay(openMobileSideDrawer, closeDrawerModel, 'dashboard_side_drawer');
@@ -301,7 +301,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
             isCollapsed={isCallapse}
             onLeafItemClick={handleSidebarItemClick}
             openMobileSideDrawer={openMobileSideDrawer}
-            setOpenMobileSideDrawer={closeDrawerModel}
+            setOpenMobileSideDrawer={setOpenMobileSideDrawer}
           />
         </Box>
         <Container $fullScreenMode={fullScreenMode} $sidebarOffset={sidebarOffset}>

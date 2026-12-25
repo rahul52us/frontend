@@ -243,6 +243,19 @@ const CheckoutClient = memo(
     const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
     const [couponLoading, setCouponLoading] = useState(false);
     const [walletBalance, setWalletBalance] = useState<number>(0);
+    const [walletConfig, setWalletConfig] = useState<{
+      walletRedemptionEnabled: boolean;
+      cashbackEnabled: boolean;
+      cashbackRatePercent: number;
+      maxCashbackPerOrder: number;
+      minOrderForCashback: number;
+    }>({
+      walletRedemptionEnabled: true,
+      cashbackEnabled: true,
+      cashbackRatePercent: 2,
+      maxCashbackPerOrder: 100,
+      minOrderForCashback: 50,
+    });
     const [useWallet, setUseWallet] = useState<boolean>(false);
     const useWalletRef = useRef<boolean>(false);
     const couponStorageKey = useMemo(
@@ -274,8 +287,18 @@ const CheckoutClient = memo(
       axios
         .get("/wallet/summary")
         .then((res) => {
-          const bal = Number(res.data?.data?.balance || 0);
+          const d = res.data?.data;
+          const bal = Number(d?.balance || 0);
           setWalletBalance(Number.isFinite(bal) ? bal : 0);
+          if (d) {
+            setWalletConfig({
+              walletRedemptionEnabled: d.walletRedemptionEnabled !== false,
+              cashbackEnabled: d.cashbackEnabled !== false,
+              cashbackRatePercent: Number(d.cashbackRatePercent ?? 2),
+              maxCashbackPerOrder: Number(d.maxCashbackPerOrder ?? 100),
+              minOrderForCashback: Number(d.minOrderForCashback ?? 50),
+            });
+          }
         })
         .catch(() => {});
     }, [auth.token]);
@@ -741,6 +764,8 @@ const CheckoutClient = memo(
               const res = await orderStore.initializeOrder({
                 items: itemsPayload,
                 shippingAddress: address,
+                ...(appliedCouponCodeRef.current ? { couponCode: appliedCouponCodeRef.current } : {}),
+                useWallet: useWalletRef.current,
               });
               if (res?.success && res.data) {
                 setInitializedOrder(res.data);
@@ -1956,7 +1981,7 @@ const CheckoutClient = memo(
                 </Box>
 
                 {/* Wallet Points Redemption */}
-                {walletBalance > 0 && (
+                {walletBalance > 0 && walletConfig.walletRedemptionEnabled && (
                   <Flex
                     mb={4}
                     p={3.5}
@@ -2025,7 +2050,10 @@ const CheckoutClient = memo(
                     </Flex>
                   )}
 
-                  {pricing.total >= 50 && (
+                  {walletConfig.cashbackEnabled &&
+                    walletConfig.cashbackRatePercent > 0 &&
+                    walletConfig.maxCashbackPerOrder > 0 &&
+                    pricing.total >= walletConfig.minOrderForCashback && (
                     <Flex
                       align="center"
                       justify="space-between"
@@ -2036,10 +2064,10 @@ const CheckoutClient = memo(
                       _dark={{ bg: "rgba(34, 197, 94, 0.12)" }}
                     >
                       <Text fontSize="11px" fontWeight="700" color="green.700" _dark={{ color: "green.300" }}>
-                        Loyalty Cashback on Delivery (2%)
+                        Loyalty Cashback on Delivery ({walletConfig.cashbackRatePercent}%)
                       </Text>
                       <Text fontSize="11px" fontWeight="800" color="green.700" _dark={{ color: "green.300" }}>
-                        +₹{Math.min(100, Math.max(1, Math.round(pricing.total * 0.02)))}
+                        +₹{Math.min(walletConfig.maxCashbackPerOrder, Math.max(1, Math.round(pricing.total * (walletConfig.cashbackRatePercent / 100))))}
                       </Text>
                     </Flex>
                   )}

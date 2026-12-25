@@ -23,16 +23,23 @@ const basePlaceholderSuggestions = [
 const SearchInput = observer(() => {
   const [query, setQuery] = useState("");
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { layout, auth } = stores;
-  const userCity =
-    auth?.user?.location?.area ||
-    auth?.user?.location?.city ||
-    auth?.guestLocation?.area ||
-    auth?.guestLocation?.city ||
-    "";
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const userCity = isMounted
+    ? auth?.user?.location?.area ||
+      auth?.user?.location?.city ||
+      auth?.guestLocation?.area ||
+      auth?.guestLocation?.city ||
+      ""
+    : "";
   const placeholderSuggestions = useMemo(() => {
     const localPrompt = userCity
       ? `Search products in ${userCity}...`

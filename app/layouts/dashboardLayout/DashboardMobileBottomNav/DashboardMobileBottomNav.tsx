@@ -223,6 +223,7 @@ const DashboardMobileBottomNav = observer(() => {
       return (
         pathname.startsWith('/dashboard/super-admin/offers') ||
         pathname.startsWith('/dashboard/super-admin/notifications') ||
+        pathname.startsWith('/dashboard/super-admin/wallet') ||
         pathname.startsWith('/profile')
       );
     }
@@ -543,6 +544,38 @@ const DashboardMobileBottomNav = observer(() => {
                       </Text>
                       <Text fontSize="xs" color={inactiveColor}>
                         Manage platform campaigns & discounts
+                      </Text>
+                    </Box>
+                  </Flex>
+
+                  <Flex
+                    as="button"
+                    onClick={() => handleDrawerNavigate('/dashboard/super-admin/wallet', 108)}
+                    align="center"
+                    gap={3}
+                    p={3}
+                    borderRadius="16px"
+                    _hover={{ bg: drawerItemHoverBg }}
+                    transition="all 0.15s ease"
+                    textAlign="left"
+                  >
+                    <Flex
+                      w="40px"
+                      h="40px"
+                      borderRadius="12px"
+                      bg="rgba(124, 58, 237, 0.12)"
+                      color="purple.400"
+                      align="center"
+                      justify="center"
+                    >
+                      <Icon as={FiGift} boxSize={5} />
+                    </Flex>
+                    <Box flex="1">
+                      <Text fontSize="sm" fontWeight="700">
+                        Wallet &amp; Referral Rules
+                      </Text>
+                      <Text fontSize="xs" color={inactiveColor}>
+                        Start, pause or tune cashback &amp; invites
                       </Text>
                     </Box>
                   </Flex>

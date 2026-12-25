@@ -81,6 +81,13 @@ const sidebarDatas: SidebarItem[] = [
     role: ["superAdmin"],
   },
   {
+    id: 108,
+    name: "Wallet Rules",
+    icon: <FaWallet />,
+    url: "/dashboard/super-admin/wallet",
+    role: ["superAdmin"],
+  },
+  {
     id: 2,
     name: "Shops",
     icon: <BsShop />,

@@ -482,6 +482,7 @@ const SuperAdminDashboard = observer(() => {
         { label: "Products", icon: FiBox, href: "/dashboard/super-admin/products" },
         { label: "Categories", icon: FiLayers, href: "/dashboard/super-admin/categories" },
         { label: "Offers", icon: FiGift, href: "/dashboard/super-admin/offers" },
+        { label: "Wallet Rules", icon: FiGift, href: "/dashboard/super-admin/wallet" },
         { label: "Broadcasts", icon: FiSend, href: "/dashboard/super-admin/notifications" },
         { label: "Reviews", icon: FiCheckCircle, href: "/dashboard/super-admin/shops" },
     ];
