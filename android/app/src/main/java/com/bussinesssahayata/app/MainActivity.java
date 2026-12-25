@@ -1,5 +1,6 @@
 package com.bussinesssahayata.app;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +27,33 @@ public class MainActivity extends BridgeActivity {
                 }, "AndroidSystemBars");
             }
         } catch (Exception ignored) {}
+        handleNotificationIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent(intent);
+    }
+
+    private void handleNotificationIntent(Intent intent) {
+        if (intent == null) return;
+        final String actionUrl = intent.getStringExtra("actionUrl");
+        if (actionUrl != null && !actionUrl.trim().isEmpty() && (actionUrl.startsWith("/") || actionUrl.startsWith("http"))) {
+            intent.removeExtra("actionUrl");
+            runOnUiThread(() -> {
+                try {
+                    if (getBridge() != null && getBridge().getWebView() != null) {
+                        String safe = actionUrl.replace("'", "\\'");
+                        getBridge().getWebView().evaluateJavascript(
+                            "window.location.href='" + safe + "';",
+                            null
+                        );
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
     }
 
     private void applySystemBars(boolean isDark) {
@@ -54,6 +82,33 @@ public class MainActivity extends BridgeActivity {
                 getBridge().getWebView().setBackgroundColor(bgColor);
             }
         } catch (Exception ignored) {}
+        handleNotificationIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent(intent);
+    }
+
+    private void handleNotificationIntent(Intent intent) {
+        if (intent == null) return;
+        final String actionUrl = intent.getStringExtra("actionUrl");
+        if (actionUrl != null && !actionUrl.trim().isEmpty() && (actionUrl.startsWith("/") || actionUrl.startsWith("http"))) {
+            intent.removeExtra("actionUrl");
+            runOnUiThread(() -> {
+                try {
+                    if (getBridge() != null && getBridge().getWebView() != null) {
+                        String safe = actionUrl.replace("'", "\\'");
+                        getBridge().getWebView().evaluateJavascript(
+                            "window.location.href='" + safe + "';",
+                            null
+                        );
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
     }
 }
 

@@ -3,6 +3,7 @@ import { Box, Skeleton, useColorModeValue, VStack } from "@chakra-ui/react";
 import dynamic from "next/dynamic";
 import { memo, useEffect, useRef, useState, ReactNode } from "react";
 import CategoryFilter from "../../component/common/CategoryFilter/CategoryFilter";
+import FlashDealsBanner from "../../component/common/FlashDealsBanner/FlashDealsBanner";
 import ProductBanner from "../../component/common/ProductBanner/ProductBanner";
 import HeroSection from "../../component/HeroSection/HeroSection";
 import ProductsListSection from "../products/components/ProductCard/ProductsListSection";
@@ -78,6 +79,9 @@ const Page = memo(() => {
         <Box>
           <CategoryFilter />
         </Box>
+
+        {/* 1.5 Live Flash Deals & Countdown Banners */}
+        <FlashDealsBanner />
 
         {/* 2. Featured Products & Deals Grid (Actual Products Above the Fold) */}
         <Box borderTop="1px solid" borderColor={dividerColor}>

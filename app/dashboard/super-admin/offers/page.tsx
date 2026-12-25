@@ -33,6 +33,7 @@ import stores from "../../../store/stores";
 import CustomTable from "../../../component/config/component/CustomTable/CustomTable";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
 import OfferForm from "./components/OfferForm";
+import FlashDealsAdminPanel from "./FlashDealsAdminPanel";
 import { dashboardPalette } from "../../../layouts/dashboardLayout/dashboardPalette";
 import {
   getMerchantTableProps,
@@ -45,6 +46,8 @@ import {
 
 const OffersPage = () => {
   const { offerStore } = stores;
+  const [activeSection, setActiveSection] = useState<"offers" | "flashDeals">("offers");
+  const [flashDealCreateTrigger, setFlashDealCreateTrigger] = useState(0);
   const { isOpen, onOpen, onClose } = useDisclosure();
   const {
     isOpen: isDeleteOpen,
@@ -213,7 +216,11 @@ const OffersPage = () => {
         actions={
           <Button
             leftIcon={<FiPlusCircle />}
-            onClick={handleAddClick}
+            onClick={() =>
+              activeSection === "flashDeals"
+                ? setFlashDealCreateTrigger((n) => n + 1)
+                : handleAddClick()
+            }
             bg="var(--color-primary, #065F68)"
             _hover={{
               bg: "var(--color-primary-hover, #044249)",
@@ -230,7 +237,7 @@ const OffersPage = () => {
             boxShadow="0 2px 6px rgba(6, 95, 104, 0.2)"
             transition="all 0.15s ease"
           >
-            Add Offer
+            {activeSection === "flashDeals" ? "New Flash Deal" : "Add Offer"}
           </Button>
         }
         mobileActions={
@@ -241,13 +248,73 @@ const OffersPage = () => {
             color="white"
             borderRadius="full"
             leftIcon={<FiPlusCircle />}
-            onClick={handleAddClick}
+            onClick={() =>
+              activeSection === "flashDeals"
+                ? setFlashDealCreateTrigger((n) => n + 1)
+                : handleAddClick()
+            }
           >
-            New Offer
+            {activeSection === "flashDeals" ? "New Deal" : "New Offer"}
           </Button>
         }
       />
 
+      {/* Section Switcher: Clean single-row segmented control on mobile & desktop */}
+      <Flex
+        mb={{ base: 4, md: 5 }}
+        p={1}
+        bg={dashboardPalette.surface}
+        border="1px solid"
+        borderColor={dashboardPalette.border}
+        borderRadius="14px"
+        w={{ base: "full", sm: "fit-content" }}
+        gap={1}
+      >
+        <Button
+          size="sm"
+          flex={{ base: 1, sm: "initial" }}
+          onClick={() => setActiveSection("offers")}
+          bg={activeSection === "offers" ? "var(--color-primary, #065F68)" : "transparent"}
+          color={activeSection === "offers" ? "white" : dashboardPalette.textMuted}
+          _hover={{
+            bg:
+              activeSection === "offers"
+                ? "var(--color-primary-hover, #044249)"
+                : dashboardPalette.surfaceSoft,
+          }}
+          borderRadius="10px"
+          px={{ base: 3, md: 4 }}
+          fontSize={{ base: "xs", md: "sm" }}
+          fontWeight="700"
+        >
+          Platform Offers
+        </Button>
+        <Button
+          size="sm"
+          flex={{ base: 1, sm: "initial" }}
+          onClick={() => setActiveSection("flashDeals")}
+          bg={activeSection === "flashDeals" ? "var(--color-primary, #065F68)" : "transparent"}
+          color={activeSection === "flashDeals" ? "white" : dashboardPalette.textMuted}
+          _hover={{
+            bg:
+              activeSection === "flashDeals"
+                ? "var(--color-primary-hover, #044249)"
+                : dashboardPalette.surfaceSoft,
+          }}
+          borderRadius="10px"
+          px={{ base: 3, md: 4 }}
+          fontSize={{ base: "xs", md: "sm" }}
+          fontWeight="700"
+          whiteSpace="nowrap"
+        >
+          Flash Deals
+        </Button>
+      </Flex>
+
+      {activeSection === "flashDeals" ? (
+        <FlashDealsAdminPanel openCreateTrigger={flashDealCreateTrigger} />
+      ) : (
+        <>
       {/* Top Stats Grid */}
       <SimpleGrid
         columns={{ base: 2, lg: 4 }}
@@ -294,29 +361,30 @@ const OffersPage = () => {
         justify="space-between"
         align="center"
         mb={4}
-        flexWrap="wrap"
-        gap={3}
+        gap={2}
       >
-        <HStack spacing={2} align="center">
-          <Badge
-            bg="var(--color-primary, #065F68)"
-            color="white"
-            borderRadius="10px"
-            px={3.5}
-            py={1.5}
-            fontSize="xs"
-            fontWeight="700"
-            boxShadow="0 2px 8px rgba(0, 0, 0, 0.25)"
-          >
-            All Offers ({totalOffers})
-          </Badge>
-        </HStack>
+        <Badge
+          bg="var(--color-primary, #065F68)"
+          color="white"
+          borderRadius="10px"
+          px={3}
+          py={1.5}
+          fontSize="xs"
+          fontWeight="700"
+          boxShadow="0 2px 8px rgba(0, 0, 0, 0.25)"
+          whiteSpace="nowrap"
+        >
+          All Offers ({totalOffers})
+        </Badge>
 
-        <HStack spacing={2} flexWrap="wrap">
-          <MerchantBadge tone={totalOffers > 0 ? "soft" : "soft"}>
-            {totalOffers} In View
-          </MerchantBadge>
-          <Text fontSize="xs" color="var(--merchant-text-muted)" fontWeight="600">
+        <HStack spacing={2} flexWrap="wrap" justify="flex-end">
+          <MerchantBadge tone="soft">{totalOffers} In View</MerchantBadge>
+          <Text
+            display={{ base: "none", sm: "block" }}
+            fontSize="xs"
+            color="var(--merchant-text-muted)"
+            fontWeight="600"
+          >
             {totalOffers} total offers recorded
           </Text>
         </HStack>
@@ -529,6 +597,8 @@ const OffersPage = () => {
           confirmText="Yes, Delete"
           isLoading={offerStore.loading}
         />
+      )}
+        </>
       )}
     </MerchantPageShell>
   );
