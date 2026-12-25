@@ -46,7 +46,7 @@ const HeaderContainer = styled.div<{
   $borderColor: string;
   $sidebarOffset: string;
 }>`
-  z-index: 99;
+  z-index: 120;
   height: calc(${({ $isMobile }) => ($isMobile ? '52px' : headerHeight)} + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
   box-sizing: border-box;
@@ -172,6 +172,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   }, []);
 
   useEffect(() => {
+    if (isMobile || isCallapse) return;
     const handleClickOutside = (event: MouseEvent) => {
       if (sidebarRef.current && !sidebarRef.current.contains(event.target as Node)) {
         openDashSidebarFun(true);
@@ -182,7 +183,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isCallapse, openDashSidebarFun]);
+  }, [isMobile, isCallapse, openDashSidebarFun]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

@@ -234,9 +234,16 @@ export default function CashbackShopsDrawer({
           </VStack>
         </DrawerBody>
 
-        <DrawerFooter borderTopWidth="1px" borderColor={dashboardPalette.border} justifyContent="space-between">
-          {shopPagination.totalPages > 1 ? (
-            <HStack spacing={2}>
+        <DrawerFooter
+          borderTopWidth="1px"
+          borderColor={dashboardPalette.border}
+          flexDirection={{ base: "column", sm: "row" }}
+          gap={2.5}
+          justifyContent="space-between"
+          alignItems="stretch"
+        >
+          {shopPagination.totalPages > 1 && (
+            <HStack spacing={2} justify={{ base: "space-between", sm: "flex-start" }}>
               <Button
                 size="xs"
                 variant="outline"
@@ -247,7 +254,7 @@ export default function CashbackShopsDrawer({
                 Prev
               </Button>
               <Text fontSize="xs" color={mutedCol}>
-                {shopPagination.page} / {shopPagination.totalPages}
+                Page {shopPagination.page} / {shopPagination.totalPages}
               </Text>
               <Button
                 size="xs"
@@ -259,15 +266,16 @@ export default function CashbackShopsDrawer({
                 Next
               </Button>
             </HStack>
-          ) : (
-            <Box />
           )}
           <Button
-            size="sm"
+            size="md"
+            w={{ base: "full", sm: shopPagination.totalPages > 1 ? "auto" : "full" }}
+            px={6}
             borderRadius="12px"
             bg="var(--color-primary)"
             _hover={{ bg: "var(--color-primary-hover)" }}
             color="white"
+            fontWeight="700"
             onClick={onClose}
           >
             Done

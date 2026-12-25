@@ -52,7 +52,10 @@ const HeaderNavbar = observer(() => {
             transform: "scale(1.05)",
           }}
           _active={{ bg: iconBtnHoverBg, transform: "scale(0.96)" }}
-          onClick={() => setOpenMobileSideDrawer(true)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpenMobileSideDrawer(true);
+          }}
           icon={<FaBars />}
           transition="all 0.2s ease"
         />
