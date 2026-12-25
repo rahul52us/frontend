@@ -64,13 +64,14 @@ class AuthStore {
         const requestUrl = String(error?.config?.url || "");
         const isAuthChallengeEndpoint =
           requestUrl.includes("/auth/login") ||
-          requestUrl.includes("/auth/admin/signup");
+          requestUrl.includes("/auth/admin/signup") ||
+          requestUrl.includes("/auth/logout");
         const hasSessionToken = Boolean(
           this.token || (typeof window !== "undefined" && localStorage.getItem(AUTH_TOKEN))
         );
 
         if (error.response && error.response.status === 401 && !isAuthChallengeEndpoint && hasSessionToken) {
-          this.logout(); // Logout on 401 only when an authenticated session existed
+          this.logout(true); // Logout on 401 only when an authenticated session existed
         }
         return Promise.reject(error);
       }
@@ -315,7 +316,19 @@ class AuthStore {
   };
 
   // Logout user
-  logout = () => {
+  logout = (skipServerRevoke = false) => {
+    const activeToken =
+      this.token ||
+      (typeof window !== "undefined" ? localStorage.getItem(AUTH_TOKEN as string) : null);
+    if (activeToken && !skipServerRevoke) {
+      void axios
+        .post(
+          "/auth/logout",
+          {},
+          { headers: { Authorization: `Bearer ${activeToken}` } }
+        )
+        .catch(() => {});
+    }
     // Clear in-memory cart before removing AUTH_TOKEN so guest_cart is not wiped
     stores.cartStore.clearCart();
     stores.notificationStore?.dispose?.();

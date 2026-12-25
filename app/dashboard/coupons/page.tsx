@@ -314,7 +314,7 @@ const SellerCouponsPage = observer(() => {
           form.discountType === "percentage" ? Number(form.maxDiscountAmount || 0) : 0,
         minOrderAmount: Number(form.minOrderAmount || 0),
         usageLimit: Number(form.usageLimit || 0),
-        perUserLimit: Number(form.perUserLimit || 1),
+        perUserLimit: form.perUserLimit === "" ? 1 : Number(form.perUserLimit),
         firstOrderOnly: Boolean(form.firstOrderOnly),
         applicableProducts: form.applicableProducts,
         applicableCategories: form.applicableCategories,

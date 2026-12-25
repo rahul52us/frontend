@@ -22,6 +22,7 @@ import {
   Radio,
   RadioGroup,
   Spinner,
+  Switch,
   Text,
   useColorModeValue,
   useDisclosure,
@@ -241,8 +242,15 @@ const CheckoutClient = memo(
     } | null>(null);
     const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
     const [couponLoading, setCouponLoading] = useState(false);
+    const [walletBalance, setWalletBalance] = useState<number>(0);
+    const [useWallet, setUseWallet] = useState<boolean>(false);
+    const useWalletRef = useRef<boolean>(false);
     const couponStorageKey = useMemo(
       () => `checkout_coupon_${isBuyNow && buyNowId ? `buynow_${buyNowId}` : "cart"}`,
+      [buyNowId, isBuyNow]
+    );
+    const walletStorageKey = useMemo(
+      () => `checkout_wallet_${isBuyNow && buyNowId ? `buynow_${buyNowId}` : "cart"}`,
       [buyNowId, isBuyNow]
     );
     const appliedCouponCodeRef = useRef<string>("");
@@ -254,10 +262,26 @@ const CheckoutClient = memo(
         appliedCouponCodeRef.current = savedCode;
         setCouponInput(savedCode);
       }
-    }, [couponStorageKey]);
+      const savedWallet = sessionStorage.getItem(walletStorageKey) === "true";
+      if (savedWallet) {
+        useWalletRef.current = true;
+        setUseWallet(true);
+      }
+    }, [couponStorageKey, walletStorageKey]);
+
+    useEffect(() => {
+      if (!auth.token) return;
+      axios
+        .get("/wallet/summary")
+        .then((res) => {
+          const bal = Number(res.data?.data?.balance || 0);
+          setWalletBalance(Number.isFinite(bal) ? bal : 0);
+        })
+        .catch(() => {});
+    }, [auth.token]);
 
     // Initialize Order
-    const initOrder = useCallback(async (couponOverride?: string) => {
+    const initOrder = useCallback(async (couponOverride?: string, walletOverride?: boolean) => {
       if (!auth.token) return;
 
       setIsInitializing(true);
@@ -315,6 +339,8 @@ const CheckoutClient = memo(
           if (effectiveCoupon) {
             payload.couponCode = effectiveCoupon;
           }
+          payload.useWallet =
+            walletOverride !== undefined ? walletOverride : useWalletRef.current;
 
           const res = await orderStore.initializeOrder(payload);
           if (res?.success) {
@@ -644,8 +670,10 @@ const CheckoutClient = memo(
           await stores.orderStore.confirmOrder(payload);
 
           appliedCouponCodeRef.current = "";
+          useWalletRef.current = false;
           if (typeof window !== "undefined") {
             sessionStorage.removeItem(couponStorageKey);
+            sessionStorage.removeItem(walletStorageKey);
           }
 
           toast({
@@ -776,8 +804,10 @@ const CheckoutClient = memo(
                     cartStore.clearCart();
                   }
                   appliedCouponCodeRef.current = "";
+                  useWalletRef.current = false;
                   if (typeof window !== "undefined") {
                     sessionStorage.removeItem(couponStorageKey);
+                    sessionStorage.removeItem(walletStorageKey);
                   }
                   router.push("/account?tab=orders");
                 } else {
@@ -1080,12 +1110,17 @@ const CheckoutClient = memo(
           ? serverCouponDiscount
           : appliedCoupon?.discountAmount || 0;
 
+      const walletDiscount = ordersList.reduce(
+        (sum: number, o: any) => sum + Number(o?.walletDiscount || 0),
+        0
+      );
+
       // Total
       const hasQuoteTotal = quote?.price?.value !== undefined && quote?.price?.value !== null;
       const quoteTotal = parseFloat(quote?.price?.value || "0");
       const total = hasQuoteTotal
         ? Math.max(0, quoteTotal)
-        : Math.max(0, subtotal + deliveryFee - couponDiscount);
+        : Math.max(0, subtotal + deliveryFee - couponDiscount - walletDiscount);
 
       return {
         subtotal,
@@ -1093,6 +1128,7 @@ const CheckoutClient = memo(
         deliveryFee,
         isFreeDelivery: deliveryFee === 0,
         couponDiscount,
+        walletDiscount,
         total,
       };
     }, [initializedOrder, displayItems, appliedCoupon?.discountAmount]);
@@ -1919,6 +1955,43 @@ const CheckoutClient = memo(
                   )}
                 </Box>
 
+                {/* Wallet Points Redemption */}
+                {walletBalance > 0 && (
+                  <Flex
+                    mb={4}
+                    p={3.5}
+                    borderRadius="14px"
+                    bg={cSurfaceElevated}
+                    border="1px solid"
+                    borderColor={useWallet ? "purple.400" : cBorder}
+                    align="center"
+                    justify="space-between"
+                    gap={3}
+                  >
+                    <Box minW={0}>
+                      <Text fontSize="13px" fontWeight="800" color={cText}>
+                        Use Wallet Balance
+                      </Text>
+                      <Text fontSize="11px" color={cTextMuted}>
+                        Available: <b>₹{formatINR(walletBalance)}</b> (combines with coupons)
+                      </Text>
+                    </Box>
+                    <Switch
+                      colorScheme="purple"
+                      isChecked={useWallet}
+                      onChange={(e) => {
+                        const next = e.target.checked;
+                        useWalletRef.current = next;
+                        setUseWallet(next);
+                        if (typeof window !== "undefined") {
+                          sessionStorage.setItem(walletStorageKey, String(next));
+                        }
+                        void initOrder(undefined, next);
+                      }}
+                    />
+                  </Flex>
+                )}
+
                 {/* Price Breakdown */}
                 <VStack spacing={3} align="stretch" mb={4}>
                   <Flex justify="space-between" align="center">
@@ -1937,6 +2010,36 @@ const CheckoutClient = memo(
                       </Text>
                       <Text fontSize="14px" fontWeight="800" color="green.600" _dark={{ color: "green.300" }}>
                         -₹{formatINR(pricing.couponDiscount)}
+                      </Text>
+                    </Flex>
+                  )}
+
+                  {pricing.walletDiscount > 0 && (
+                    <Flex justify="space-between" align="center">
+                      <Text fontSize="14px" color="purple.600" _dark={{ color: "purple.300" }} fontWeight="600">
+                        Wallet Points Redeemed
+                      </Text>
+                      <Text fontSize="14px" fontWeight="800" color="purple.600" _dark={{ color: "purple.300" }}>
+                        -₹{formatINR(pricing.walletDiscount)}
+                      </Text>
+                    </Flex>
+                  )}
+
+                  {pricing.total >= 50 && (
+                    <Flex
+                      align="center"
+                      justify="space-between"
+                      px={3}
+                      py={2}
+                      borderRadius="10px"
+                      bg="green.50"
+                      _dark={{ bg: "rgba(34, 197, 94, 0.12)" }}
+                    >
+                      <Text fontSize="11px" fontWeight="700" color="green.700" _dark={{ color: "green.300" }}>
+                        Loyalty Cashback on Delivery (2%)
+                      </Text>
+                      <Text fontSize="11px" fontWeight="800" color="green.700" _dark={{ color: "green.300" }}>
+                        +₹{Math.min(100, Math.max(1, Math.round(pricing.total * 0.02)))}
                       </Text>
                     </Flex>
                   )}

@@ -30,8 +30,12 @@ const ContactSection = memo(({ shopData }: any) => {
 
   const phone = shopData?.contactInfo?.phone;
   const email = shopData?.contactInfo?.email;
-  const website =
+  const rawWebsite =
     shopData?.contactInfo?.website || shopData?.socialLinks?.website;
+  const website =
+    rawWebsite && /^https?:\/\//i.test(String(rawWebsite).trim())
+      ? String(rawWebsite).trim()
+      : undefined;
 
   const socials = [
     {
@@ -58,7 +62,7 @@ const ContactSection = memo(({ shopData }: any) => {
         shopData?.socialLinks?.twitter,
       color: "#1DA1F2",
     },
-  ].filter((s) => s.link);
+  ].filter((s) => s.link && /^https?:\/\//i.test(String(s.link).trim()));
 
   return (
     <Box

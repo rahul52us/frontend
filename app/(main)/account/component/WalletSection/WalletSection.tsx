@@ -4,311 +4,393 @@ import {
   Badge,
   Box,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   Flex,
-  Grid,
   Heading,
   HStack,
   Icon,
-  IconButton,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-  Tabs,
+  Input,
+  SimpleGrid,
+  Skeleton,
   Text,
   useColorModeValue,
+  useToast,
   VStack,
 } from "@chakra-ui/react";
+import axios from "axios";
 import { observer } from "mobx-react-lite";
-import React, { memo, useMemo } from "react";
+import React, { memo, useCallback, useEffect, useState } from "react";
 import {
-  FaArrowDown,
-  FaArrowUp,
-  FaCreditCard,
-  FaEdit,
-  FaMobileAlt,
-  FaPlus,
-  FaWallet,
-} from "react-icons/fa";
-import { paymentMethods, transactions, walletBalance } from "./utils/constant";
+  FiArrowDownLeft,
+  FiArrowUpRight,
+  FiCopy,
+  FiGift,
+  FiShare2,
+  FiTag,
+} from "react-icons/fi";
+import { FaWallet } from "react-icons/fa";
+import { shareContent } from "../../../../utils/shareUtils";
 
-const formatRupees = (amount: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
+interface WalletTx {
+  _id: string;
+  type: "credit" | "debit";
+  source: string;
+  amount: number;
+  description: string;
+  createdAt?: string;
+}
 
-export const WalletSection = memo(observer(() => {
-  const cardBg = useColorModeValue("white", "gray.700");
-  const borderColor = useColorModeValue("gray.100", "gray.600");
-  const transactionBorder = useColorModeValue("gray.100", "gray.600");
+interface WalletSummary {
+  balance: number;
+  referralCode: string;
+  hasReferrer: boolean;
+  referredCount: number;
+  rewardAmount: number;
+  cashbackRatePercent: number;
+  transactions: WalletTx[];
+}
 
-  const creditTransactions = useMemo(
-    () => transactions.filter((t) => t.type === "credit"),
-    []
-  );
-  const debitTransactions = useMemo(
-    () => transactions.filter((t) => t.type === "debit"),
-    []
-  );
+const formatINR = (amount: number) =>
+  `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
-  return (
-    <Box>
-      <VStack align="stretch" spacing={6}>
+export const WalletSection = memo(
+  observer(() => {
+    const toast = useToast();
+    const [loading, setLoading] = useState(true);
+    const [summary, setSummary] = useState<WalletSummary>({
+      balance: 0,
+      referralCode: "",
+      hasReferrer: false,
+      referredCount: 0,
+      rewardAmount: 50,
+      cashbackRatePercent: 2,
+      transactions: [],
+    });
+    const [referralInput, setReferralInput] = useState("");
+    const [applying, setApplying] = useState(false);
+
+    const cardBg = useColorModeValue("white", "var(--color-surface)");
+    const subBg = useColorModeValue("gray.50", "whiteAlpha.50");
+    const borderCol = useColorModeValue("gray.200", "var(--color-border)");
+    const titleCol = useColorModeValue("gray.900", "white");
+    const mutedCol = useColorModeValue("gray.500", "gray.400");
+
+    const fetchSummary = useCallback(async () => {
+      setLoading(true);
+      try {
+        const res = await axios.get("/wallet/summary");
+        if (res.data?.data) {
+          setSummary(res.data.data);
+        }
+      } catch {
+        // Keep defaults
+      } finally {
+        setLoading(false);
+      }
+    }, []);
+
+    useEffect(() => {
+      void fetchSummary();
+    }, [fetchSummary]);
+
+    const handleCopyCode = async () => {
+      if (!summary.referralCode) return;
+      try {
+        await navigator.clipboard.writeText(summary.referralCode);
+        toast({ title: `Copied ${summary.referralCode}`, status: "success", duration: 2000 });
+      } catch {
+        toast({ title: "Unable to copy code", status: "warning", duration: 2000 });
+      }
+    };
+
+    const handleInviteFriends = () => {
+      if (!summary.referralCode) return;
+      void shareContent({
+        title: "Join Business Sahayata & Get ₹50!",
+        text: `Shop from verified local stores on Business Sahayata! Use my referral code ${summary.referralCode} on signup and earn ₹${summary.rewardAmount} wallet bonus on your first order.`,
+        path: `/signUp?ref=${encodeURIComponent(summary.referralCode)}`,
+        onCopied: () => toast({ title: "Invite link copied!", status: "success", duration: 2000 }),
+      });
+    };
+
+    const handleApplyReferral = async (e: React.FormEvent) => {
+      e.preventDefault();
+      const code = referralInput.trim().toUpperCase();
+      if (!code || applying) return;
+      setApplying(true);
+      try {
+        const res = await axios.post("/wallet/apply-referral", { referralCode: code });
+        toast({
+          title: "Referral Applied!",
+          description: res.data?.message || "Complete your first delivered order to unlock ₹50.",
+          status: "success",
+          duration: 3000,
+        });
+        setReferralInput("");
+        await fetchSummary();
+      } catch (err: any) {
+        toast({
+          title: "Could not apply code",
+          description: err?.response?.data?.message || "Invalid referral code",
+          status: "warning",
+          duration: 3000,
+        });
+      } finally {
+        setApplying(false);
+      }
+    };
+
+    return (
+      <VStack align="stretch" spacing={5}>
         <Box>
-          <Heading as="h2" size="lg" fontWeight="bold" mb={2}>
-            My Wallet
+          <Heading as="h2" fontSize={{ base: "lg", md: "xl" }} fontWeight="800" color={titleCol}>
+            Wallet &amp; Referrals
           </Heading>
-          <Text fontSize="lg" color="gray.500">
-            Manage your balance and payment methods
+          <Text fontSize="xs" color={mutedCol} mt={0.5}>
+            Earn {summary.cashbackRatePercent}% loyalty cashback on every delivered order &amp; ₹
+            {summary.rewardAmount} per friend invite. 1 Point = ₹1 at checkout.
           </Text>
         </Box>
 
-        <Grid templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }} gap={6}>
-          {/* Wallet Balance Card */}
-          <Card
-            borderRadius="2xl"
-            boxShadow="lg"
-            bgGradient="linear(to-br, purple.50, blue.50)"
-            position="relative"
-            overflow="hidden"
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+          {/* Balance Card */}
+          <Box
+            p={5}
+            borderRadius="20px"
+            bgGradient="linear(to-br, purple.600, brand.500)"
+            color="white"
+            boxShadow="0 10px 28px rgba(124, 58, 237, 0.24)"
           >
-            <Box
-              position="absolute"
-              top="-20px"
-              right="-20px"
-              w="100px"
-              h="100px"
-              bg="purple.100"
-              borderRadius="full"
-            />
-            <CardHeader pb={3}>
-              <Heading as="h3" size="md" fontWeight="bold" color="var(--color-primary)">
-                Wallet Balance
-              </Heading>
-              <Text color="var(--color-primary)" fontSize="sm">
-                Available for purchases &amp; withdrawals
-              </Text>
-            </CardHeader>
-            <CardBody>
-              <VStack align="stretch" justify="center" py={6}>
-                <Flex align="center" gap={3}>
-                  <Box
-                    p={3}
-                    borderRadius="full"
-                    bg="purple.100"
-                    color="var(--color-primary)"
-                  >
-                    <FaWallet size={24} />
-                  </Box>
-                  <Heading as="h4" size="2xl" fontWeight="bold">
-                    {formatRupees(walletBalance)}
-                  </Heading>
+            <HStack justify="space-between" mb={3}>
+              <HStack spacing={2}>
+                <Flex
+                  w="34px"
+                  h="34px"
+                  borderRadius="10px"
+                  bg="whiteAlpha.200"
+                  align="center"
+                  justify="center"
+                >
+                  <Icon as={FaWallet} boxSize={4} />
                 </Flex>
-                <HStack mt={6} spacing={3}>
-                  <Button
-                    colorScheme="brand"
-                    leftIcon={<FaPlus />}
-                    flex={1}
-                    borderRadius="lg"
-                  >
-                    Add Money
-                  </Button>
-                  <Button
-                    variant="outline"
-                    colorScheme="brand"
-                    flex={1}
-                    borderRadius="lg"
-                  >
-                    Withdraw
-                  </Button>
-                </HStack>
-              </VStack>
-            </CardBody>
-          </Card>
+                <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider">
+                  Wallet Balance
+                </Text>
+              </HStack>
+              <Badge bg="whiteAlpha.250" color="white" borderRadius="full" px={2.5} py={0.5} fontSize="10px">
+                Redeemable
+              </Badge>
+            </HStack>
 
-          {/* Payment Methods Card */}
-          <Card borderRadius="2xl" boxShadow="lg" bg={cardBg}>
-            <CardHeader pb={3}>
-              <Heading as="h3" size="md" fontWeight="bold">
-                Payment Methods
+            {loading ? (
+              <Skeleton h="38px" w="120px" borderRadius="lg" />
+            ) : (
+              <Heading fontSize="3xl" fontWeight="900" letterSpacing="-0.02em">
+                {formatINR(summary.balance)}
               </Heading>
-              <Text color="gray.500" fontSize="sm">Saved cards &amp; UPI IDs</Text>
-            </CardHeader>
-            <CardBody>
-              <VStack spacing={3} align="stretch">
-                {paymentMethods.map((method: any) => (
+            )}
+            <Text fontSize="xs" color="whiteAlpha.800" mt={1.5}>
+              Can be combined with promo coupons at checkout
+            </Text>
+          </Box>
+
+          {/* Invite & Earn Card */}
+          <Box
+            p={5}
+            borderRadius="20px"
+            bg={cardBg}
+            border="1px solid"
+            borderColor={borderCol}
+          >
+            <HStack justify="space-between" mb={2.5}>
+              <HStack spacing={2}>
+                <Flex
+                  w="34px"
+                  h="34px"
+                  borderRadius="10px"
+                  bg="rgba(16, 185, 129, 0.14)"
+                  color="green.500"
+                  align="center"
+                  justify="center"
+                >
+                  <Icon as={FiGift} boxSize={4} />
+                </Flex>
+                <Box>
+                  <Text fontSize="sm" fontWeight="800" color={titleCol}>
+                    Invite a Friend, Get ₹{summary.rewardAmount}
+                  </Text>
+                  <Text fontSize="11px" color={mutedCol}>
+                    {summary.referredCount} {summary.referredCount === 1 ? "friend" : "friends"} invited
+                  </Text>
+                </Box>
+              </HStack>
+            </HStack>
+
+            <Flex
+              align="center"
+              justify="space-between"
+              px={3}
+              py={2}
+              mt={2}
+              mb={3}
+              borderRadius="12px"
+              bg={subBg}
+              border="1px dashed"
+              borderColor="purple.400"
+            >
+              <Text fontSize="sm" fontWeight="800" letterSpacing="0.08em" color="purple.500">
+                {loading ? "••••••" : summary.referralCode || "—"}
+              </Text>
+              <Button
+                size="xs"
+                variant="ghost"
+                colorScheme="purple"
+                leftIcon={<Icon as={FiCopy} boxSize={3} />}
+                onClick={() => void handleCopyCode()}
+              >
+                Copy
+              </Button>
+            </Flex>
+
+            <Button
+              w="full"
+              size="sm"
+              h="38px"
+              borderRadius="12px"
+              colorScheme="purple"
+              leftIcon={<Icon as={FiShare2} boxSize={3.5} />}
+              isDisabled={!summary.referralCode}
+              onClick={handleInviteFriends}
+            >
+              Invite Friends &amp; Earn ₹{summary.rewardAmount}
+            </Button>
+          </Box>
+        </SimpleGrid>
+
+        {/* Apply Friend's Referral Code (only if not yet referred) */}
+        {!loading && !summary.hasReferrer && (
+          <Box
+            as="form"
+            onSubmit={handleApplyReferral}
+            p={4}
+            borderRadius="16px"
+            bg={subBg}
+            border="1px solid"
+            borderColor={borderCol}
+          >
+            <HStack spacing={2} mb={2}>
+              <Icon as={FiTag} color="purple.500" boxSize={4} />
+              <Text fontSize="xs" fontWeight="800" color={titleCol}>
+                Have a friend&apos;s referral code?
+              </Text>
+            </HStack>
+            <HStack spacing={2}>
+              <Input
+                value={referralInput}
+                onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
+                placeholder="Enter code (e.g. BS7F3A9C)"
+                size="sm"
+                h="38px"
+                borderRadius="12px"
+                bg={cardBg}
+                borderColor={borderCol}
+                fontSize="xs"
+                fontWeight="700"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                h="38px"
+                px={4}
+                colorScheme="purple"
+                borderRadius="12px"
+                isLoading={applying}
+                isDisabled={!referralInput.trim()}
+              >
+                Apply
+              </Button>
+            </HStack>
+          </Box>
+        )}
+
+        {/* Transaction History */}
+        <Box
+          p={4}
+          borderRadius="18px"
+          bg={cardBg}
+          border="1px solid"
+          borderColor={borderCol}
+        >
+          <Text fontSize="sm" fontWeight="800" color={titleCol} mb={3}>
+            Points &amp; Cashback History
+          </Text>
+          {loading ? (
+            <VStack spacing={2.5}>
+              <Skeleton h="46px" w="full" borderRadius="xl" />
+              <Skeleton h="46px" w="full" borderRadius="xl" />
+            </VStack>
+          ) : summary.transactions.length === 0 ? (
+            <Text fontSize="xs" color={mutedCol} py={4} textAlign="center">
+              No wallet transactions yet. Place an order or invite friends to earn cashback!
+            </Text>
+          ) : (
+            <VStack spacing={2.5} align="stretch">
+              {summary.transactions.map((tx) => {
+                const isCredit = tx.type === "credit";
+                return (
                   <Flex
-                    key={method.id}
+                    key={tx._id}
                     align="center"
                     justify="space-between"
                     p={3}
-                    borderWidth="1px"
-                    borderColor={borderColor}
-                    borderRadius="xl"
-                    _hover={{
-                      borderColor: "purple.300",
-                      boxShadow: "sm",
-                    }}
-                    transition="all 0.2s"
+                    borderRadius="12px"
+                    bg={subBg}
+                    gap={3}
                   >
-                    <Flex align="center" gap={3}>
-                      <Box
-                        p={2}
-                        borderRadius="lg"
-                        bg={method.isDefault ? "purple.100" : "gray.100"}
-                        color={method.isDefault ? "purple.600" : "gray.600"}
+                    <HStack spacing={3} minW={0}>
+                      <Flex
+                        w="32px"
+                        h="32px"
+                        borderRadius="full"
+                        bg={isCredit ? "rgba(16, 185, 129, 0.14)" : "rgba(239, 68, 68, 0.14)"}
+                        color={isCredit ? "green.500" : "red.500"}
+                        align="center"
+                        justify="center"
+                        flexShrink={0}
                       >
-                        {method.type === "upi" ? (
-                          <FaMobileAlt size={20} />
-                        ) : (
-                          <FaCreditCard size={20} />
+                        <Icon as={isCredit ? FiArrowDownLeft : FiArrowUpRight} boxSize={4} />
+                      </Flex>
+                      <Box minW={0}>
+                        <Text fontSize="xs" fontWeight="700" color={titleCol} noOfLines={1}>
+                          {tx.description}
+                        </Text>
+                        {tx.createdAt && (
+                          <Text fontSize="10px" color={mutedCol}>
+                            {new Date(tx.createdAt).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </Text>
                         )}
                       </Box>
-                      <Box>
-                        <Text fontWeight="medium">
-                          {method.type === "upi"
-                            ? method.upiId
-                            : `•••• ${method.last4}`}
-                          {method.isDefault && (
-                            <Badge
-                              colorScheme="brand"
-                              variant="subtle"
-                              ml={2}
-                              borderRadius="md"
-                            >
-                              Default
-                            </Badge>
-                          )}
-                        </Text>
-                        <Text fontSize="sm" color="gray.500">
-                          {method.type === "upi" ? "UPI ID" : `Exp ${method.expiry}`}
-                        </Text>
-                      </Box>
-                    </Flex>
-                    <IconButton
-                      icon={<FaEdit />}
-                      variant="ghost"
-                      aria-label="Edit payment method"
-                      colorScheme="gray"
-                    />
+                    </HStack>
+                    <Text
+                      fontSize="sm"
+                      fontWeight="800"
+                      color={isCredit ? "green.500" : "red.500"}
+                      flexShrink={0}
+                    >
+                      {isCredit ? "+" : "-"}
+                      {formatINR(tx.amount)}
+                    </Text>
                   </Flex>
-                ))}
-                <Button
-                  variant="ghost"
-                  colorScheme="brand"
-                  w="full"
-                  leftIcon={<FaPlus />}
-                  mt={2}
-                >
-                  Add New Method
-                </Button>
-              </VStack>
-            </CardBody>
-          </Card>
-        </Grid>
-
-        {/* Transaction History Card */}
-        <Card borderRadius="2xl" boxShadow="lg" bg={cardBg}>
-          <CardHeader>
-            <Heading as="h3" size="md" fontWeight="bold">
-              Transaction History
-            </Heading>
-            <Text color="gray.500" fontSize="sm">Last 30 days activity</Text>
-          </CardHeader>
-          <CardBody>
-            <Tabs variant="soft-rounded" colorScheme="brand">
-              <TabList gap={2}>
-                <Tab _selected={{ bg: "purple.100", color: "purple.600" }}>
-                  All
-                </Tab>
-                <Tab _selected={{ bg: "green.100", color: "green.600" }}>
-                  Credits
-                </Tab>
-                <Tab _selected={{ bg: "red.100", color: "red.600" }}>
-                  Debits
-                </Tab>
-              </TabList>
-              <TabPanels mt={4}>
-                {[
-                  { key: "all", list: transactions },
-                  { key: "credit", list: creditTransactions },
-                  { key: "debit", list: debitTransactions },
-                ].map(({ key, list }) => (
-                  <TabPanel key={key} p={0}>
-                    <VStack spacing={3} align="stretch">
-                      {list.map((transaction) => (
-                        <Flex
-                          key={transaction.id}
-                          align="center"
-                          justify="space-between"
-                          p={3}
-                          borderWidth="1px"
-                          borderColor={transactionBorder}
-                          borderRadius="xl"
-                        >
-                          <Flex align="center" gap={3}>
-                            <Box
-                              p={2}
-                              borderRadius="full"
-                              bg={
-                                transaction.type === "credit"
-                                  ? "green.100"
-                                  : "red.100"
-                              }
-                            >
-                              <Icon
-                                as={
-                                  transaction.type === "credit"
-                                    ? FaArrowDown
-                                    : FaArrowUp
-                                }
-                                color={
-                                  transaction.type === "credit"
-                                    ? "green.600"
-                                    : "red.600"
-                                }
-                              />
-                            </Box>
-                            <Box>
-                              <Text fontWeight="medium">
-                                {transaction.description}
-                              </Text>
-                              <Text fontSize="sm" color="gray.500">
-                                {new Date(transaction.date).toLocaleDateString("en-IN", {
-                                  day: "numeric",
-                                  month: "short",
-                                  year: "numeric",
-                                })}
-                              </Text>
-                            </Box>
-                          </Flex>
-                          <Text
-                            fontWeight="bold"
-                            color={
-                              transaction.type === "credit"
-                                ? "green.600"
-                                : "red.600"
-                            }
-                          >
-                            {transaction.type === "credit" ? "+" : "-"}
-                            {formatRupees(transaction.amount)}
-                          </Text>
-                        </Flex>
-                      ))}
-                    </VStack>
-                  </TabPanel>
-                ))}
-              </TabPanels>
-            </Tabs>
-          </CardBody>
-        </Card>
+                );
+              })}
+            </VStack>
+          )}
+        </Box>
       </VStack>
-    </Box>
-  );
-}));
-
+    );
+  })
+);
 WalletSection.displayName = "WalletSection";

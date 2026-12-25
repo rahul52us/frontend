@@ -72,19 +72,20 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
       await markRead(item._id);
     }
 
-    if (item?.actionUrl) {
+    const rawActionUrl = String(item?.actionUrl || "").trim();
+    if (rawActionUrl && /^(https?:\/\/|\/(?!\/))/i.test(rawActionUrl)) {
       const hasCompany = Boolean(user?.company?._id || user?.company);
       const rawRoles = Array.isArray(user?.role) ? user.role : [user?.role, user?.type].filter(Boolean);
       const isSuperAdmin = rawRoles.includes("superAdmin");
       const isSellerLike = user?.type === "seller" || rawRoles.includes("admin") || isSuperAdmin;
       const isBuyerLike = !isSellerLike && !hasCompany;
 
-      if (item.actionUrl === "/dashboard/orders" && isBuyerLike) {
+      if (rawActionUrl === "/dashboard/orders" && isBuyerLike) {
         router.push("/account?tab=orders");
         return;
       }
 
-      router.push(item.actionUrl);
+      router.push(rawActionUrl);
     }
   };
 

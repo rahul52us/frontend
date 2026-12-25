@@ -110,10 +110,10 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
               <Link href={`mailto:${shop.contactInfo.email}`}>{shop.contactInfo.email}</Link>
             </Text>
           )}
-          {shop.contactInfo.website && (
+          {shop.contactInfo.website && /^https?:\/\//i.test(String(shop.contactInfo.website).trim()) && (
             <Text>
               <strong>Website: </strong>
-              <Link href={shop.contactInfo.website} isExternal>
+              <Link href={String(shop.contactInfo.website).trim()} isExternal>
                 {shop.contactInfo.website}
               </Link>
             </Text>

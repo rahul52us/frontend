@@ -31,6 +31,7 @@ import {
   FaSignOutAlt,
   FaStore,
   FaUser,
+  FaWallet,
 } from "react-icons/fa";
 import { FiArrowLeft, FiChevronRight, FiEdit2, FiRefreshCw } from "react-icons/fi";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
@@ -46,7 +47,7 @@ import { WalletSection } from "./WalletSection/WalletSection";
 
 const MotionBox = motion(Box);
 
-const VALID_TABS = ["details", "cart", "orders", "addresses", "following"] as const;
+const VALID_TABS = ["details", "cart", "orders", "addresses", "following", "wallet"] as const;
 type TabType = (typeof VALID_TABS)[number];
 
 const SECTION_TITLES: Record<string, string> = {
@@ -288,6 +289,14 @@ const AccountPage = observer(() => {
         icon: FaHeart,
         iconColor: "pink.500",
         iconBg: iconTilePinkBg,
+      },
+      {
+        tab: "wallet",
+        label: "Wallet & Referrals",
+        subtitle: "Cashback points & invite friends for ₹50",
+        icon: FaWallet,
+        iconColor: "purple.600",
+        iconBg: iconTileBg,
       },
     ],
     [
@@ -607,6 +616,7 @@ const AccountPage = observer(() => {
                   {activeTab === "details" && <ProfileSection user={user} />}
                   {activeTab === "orders" && <OrdersSection />}
                   {activeTab === "addresses" && <AddressesSection />}
+                  {activeTab === "wallet" && <WalletSection />}
                   {activeTab === "following" && (
                     <VStack align="stretch" spacing={4}>
                       <Flex justify="space-between" align="center">

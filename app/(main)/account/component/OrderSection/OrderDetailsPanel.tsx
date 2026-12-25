@@ -131,10 +131,22 @@ const OrderDetailsPanel = ({
             <Text fontWeight="700">-₹{INR_FORMATTER.format(Number(order.couponDiscount))}</Text>
           </HStack>
         )}
+        {Number(order?.walletDiscount || 0) > 0 && (
+          <HStack justify="space-between" fontSize="xs" color="purple.500" mb={1}>
+            <Text>Wallet Points Redeemed:</Text>
+            <Text fontWeight="700">-₹{INR_FORMATTER.format(Number(order.walletDiscount))}</Text>
+          </HStack>
+        )}
         <HStack justify="space-between" fontSize="xs" color="var(--color-text-primary)">
           <Text fontWeight="700">Order Total:</Text>
           <Text fontWeight="700">₹{INR_FORMATTER.format(orderTotal)}</Text>
         </HStack>
+        {Number(order?.cashbackEarned || 0) > 0 && (
+          <HStack justify="space-between" fontSize="xs" color="green.500" mt={1}>
+            <Text>Loyalty Cashback Earned:</Text>
+            <Text fontWeight="700">+₹{INR_FORMATTER.format(Number(order.cashbackEarned))}</Text>
+          </HStack>
+        )}
       </Box>
     </SimpleGrid>
   );

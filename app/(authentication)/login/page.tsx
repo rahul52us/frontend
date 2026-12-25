@@ -293,7 +293,7 @@ const LoginFormContent = observer(() => {
   const handleLoginSubmit = async (phoneOverride?: string) => {
     const nextPhone = (phoneOverride ?? phone).trim();
 
-    if (!phoneRegex.test(nextPhone) || /^(\d)\1{9}$/.test(nextPhone)) {
+    if (!phoneRegex.test(nextPhone)) {
       setErrors({ phone: "Enter a valid 10-digit phone number." });
       return;
     }

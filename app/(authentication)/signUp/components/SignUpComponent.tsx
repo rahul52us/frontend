@@ -1047,10 +1047,15 @@ const SignUpForm = observer(() => {
   const submitRegistration = async () => {
     setLoading(true);
     try {
+      const urlRefCode =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase() || undefined
+          : undefined;
       const payload = {
         name: userData.name.trim() || undefined,
         phone: userData.phone.trim(),
         email: userData.email.trim() || undefined,
+        ...(urlRefCode ? { referralCode: urlRefCode } : {}),
       };
 
       const data = await auth.register(payload);

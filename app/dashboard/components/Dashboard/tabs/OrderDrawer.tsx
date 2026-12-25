@@ -533,6 +533,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
     0
   );
   const couponDiscountValue = Number(order?.couponDiscount ?? 0);
+  const walletDiscountValue = Number(order?.walletDiscount ?? 0);
   const hasFreebies   = breakup.some((b: any) => b.title_type === "item" && Number(b.price?.value) === 0);
   const isOnline      = order.paymentMethod?.toLowerCase() === "online";
   const isPaid        = order.paymentStatus === "paid";
@@ -1091,6 +1092,13 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                 )}
               </HStack>
               <Text fontSize="12.5px" fontWeight="700" color={greenTxt}>-{fmt(couponDiscountValue)}</Text>
+            </Flex>
+          )}
+
+          {walletDiscountValue > 0 && (
+            <Flex justify="space-between" align="center" py={2.5} borderBottom="1px solid" borderColor={border}>
+              <Text fontSize="12.5px" color={greenTxt}>Wallet Points Redeemed</Text>
+              <Text fontSize="12.5px" fontWeight="700" color={greenTxt}>-{fmt(walletDiscountValue)}</Text>
             </Flex>
           )}
 

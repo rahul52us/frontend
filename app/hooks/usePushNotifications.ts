@@ -53,9 +53,10 @@ export function usePushNotifications() {
     const actionListener = PushNotifications.addListener(
       "pushNotificationActionPerformed",
       (action) => {
-        const actionUrl = action?.notification?.data?.actionUrl;
-        if (actionUrl && typeof window !== "undefined") {
-          window.location.href = actionUrl;
+        const rawActionUrl = String(action?.notification?.data?.actionUrl || "").trim();
+        const isSafeUrl = /^(https?:\/\/|\/(?!\/))/i.test(rawActionUrl);
+        if (isSafeUrl && typeof window !== "undefined") {
+          window.location.href = rawActionUrl;
         }
       }
     );
