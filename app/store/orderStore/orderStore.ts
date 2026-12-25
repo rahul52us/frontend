@@ -26,7 +26,9 @@ class OrderStore {
     date: { startDate: null, endDate: null },
     minAmount: "",
     maxAmount: "",
-    paymentMethod: ""
+    paymentMethod: "",
+    fulfillmentMode: "",
+    slotId: ""
   };
 
   pagination: any = {
@@ -128,12 +130,13 @@ class OrderStore {
     }
   };
 
-  updateOrderStatus = async (orderId: string, status: string, reason?: string) => {
+  updateOrderStatus = async (orderId: string, status: string, reason?: string, pickupCode?: string) => {
     try {
       const { data } = await axios.post(`/order/update-status`, {
         orderId,
         status,
         ...(reason ? { reason } : {}),
+        ...(pickupCode ? { pickupCode } : {}),
       });
       if (data.success) {
         const orderIndex = this.companyOrders.findIndex((o) => o._id === orderId);
@@ -364,9 +367,49 @@ class OrderStore {
     }
   };
 
-  requestOrderReturn = async (orderId: string, reason: string) => {
+  requestOrderReturn = async (
+    orderId: string,
+    reason: string,
+    requestType: "return" | "replacement" = "return",
+    proofImages: string[] = []
+  ) => {
     try {
-      const { data } = await axios.post("/order/return", { orderId, reason });
+      const { data } = await axios.post("/order/return", {
+        orderId,
+        reason,
+        requestType,
+        proofImages,
+      });
+      return data;
+    } catch (err: any) {
+      return Promise.reject(err?.response?.data || err);
+    }
+  };
+
+  reviewOrderReturn = async (
+    orderId: string,
+    decision: "approve" | "reject",
+    note?: string
+  ) => {
+    try {
+      const { data } = await axios.post("/order/review-return", {
+        orderId,
+        decision,
+        ...(note ? { note } : {}),
+      });
+      if (data.success && data.data) {
+        const orderIndex = this.companyOrders.findIndex((o) => o._id === orderId);
+        if (orderIndex > -1) {
+          this.companyOrders[orderIndex] = {
+            ...this.companyOrders[orderIndex],
+            orderStatus: data.data.orderStatus,
+            returnRequest: data.data.returnRequest,
+            statusHistory: data.data.statusHistory || this.companyOrders[orderIndex].statusHistory,
+            updatedAt: data.data.updatedAt || this.companyOrders[orderIndex].updatedAt,
+          };
+          this.companyOrders = [...this.companyOrders];
+        }
+      }
       return data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err);

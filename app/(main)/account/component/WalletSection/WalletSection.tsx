@@ -39,11 +39,20 @@ interface WalletTx {
   createdAt?: string;
 }
 
+interface InvitedFriendItem {
+  id: string;
+  name: string;
+  status: "rewarded" | "pending";
+  bonusEarned: number;
+  joinedAt?: string;
+}
+
 interface WalletSummary {
   balance: number;
   referralCode: string;
   hasReferrer: boolean;
   referredCount: number;
+  invitedFriends?: InvitedFriendItem[];
   referralEnabled?: boolean;
   cashbackEnabled?: boolean;
   walletRedemptionEnabled?: boolean;
@@ -355,6 +364,81 @@ export const WalletSection = memo(
                 Apply
               </Button>
             </HStack>
+          </Box>
+        )}
+
+        {/* Invited Friends Status */}
+        {(loading ||
+          summary.referralEnabled !== false ||
+          (Array.isArray(summary.invitedFriends) && summary.invitedFriends.length > 0)) && (
+          <Box
+            p={4}
+            borderRadius="18px"
+            bg={cardBg}
+            border="1px solid"
+            borderColor={borderCol}
+          >
+            <HStack justify="space-between" mb={3}>
+              <Text fontSize="sm" fontWeight="800" color={titleCol}>
+                Your Invited Friends ({summary.referredCount})
+              </Text>
+              <Badge colorScheme="purple" borderRadius="full" px={2.5} py={0.5} fontSize="10px">
+                ₹{summary.rewardAmount} / 1st Delivery
+              </Badge>
+            </HStack>
+            {loading ? (
+              <VStack spacing={2.5}>
+                <Skeleton h="46px" w="full" borderRadius="xl" />
+              </VStack>
+            ) : !Array.isArray(summary.invitedFriends) || summary.invitedFriends.length === 0 ? (
+              <Text fontSize="xs" color={mutedCol} py={3} textAlign="center">
+                No friends invited yet. Share your referral code to earn ₹{summary.rewardAmount} when they complete their 1st delivered order!
+              </Text>
+            ) : (
+              <VStack spacing={2.5} align="stretch">
+                {summary.invitedFriends.map((friend) => {
+                  const isRewarded = friend.status === "rewarded";
+                  return (
+                    <Flex
+                      key={friend.id}
+                      align="center"
+                      justify="space-between"
+                      p={3}
+                      borderRadius="12px"
+                      bg={subBg}
+                      gap={3}
+                    >
+                      <Box minW={0}>
+                        <Text fontSize="xs" fontWeight="700" color={titleCol} noOfLines={1}>
+                          {friend.name}
+                        </Text>
+                        {friend.joinedAt && (
+                          <Text fontSize="10px" color={mutedCol}>
+                            Joined{" "}
+                            {new Date(friend.joinedAt).toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </Text>
+                        )}
+                      </Box>
+                      <HStack spacing={2} flexShrink={0}>
+                        <Badge
+                          colorScheme={isRewarded ? "green" : "purple"}
+                          borderRadius="full"
+                          px={2.5}
+                          py={0.5}
+                          fontSize="10px"
+                        >
+                          {isRewarded ? `Rewarded +₹${friend.bonusEarned || summary.rewardAmount}` : "Pending 1st Order"}
+                        </Badge>
+                      </HStack>
+                    </Flex>
+                  );
+                })}
+              </VStack>
+            )}
           </Box>
         )}
 

@@ -1,6 +1,6 @@
 import React, { memo } from "react";
-import { Badge, Box, HStack, Icon, SimpleGrid, Text } from "@chakra-ui/react";
-import { FiMapPin, FiTruck } from "react-icons/fi";
+import { Badge, Box, HStack, Icon, Image, SimpleGrid, Text, Wrap, WrapItem } from "@chakra-ui/react";
+import { FiClock, FiKey, FiMapPin, FiRotateCcw, FiShoppingBag, FiTruck } from "react-icons/fi";
 import { INR_FORMATTER } from "./utils/orderTracking";
 
 interface OrderDetailsPanelProps {
@@ -29,9 +29,11 @@ const OrderDetailsPanel = ({
     .filter(Boolean)
     .join(", ");
 
+  const isPickup = order?.fulfillmentMode === "pickup";
+
   return (
     <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
-      {deliveryAddress && (
+      {(deliveryAddress || isPickup) && (
         <Box
           p={3.5}
           borderRadius="xl"
@@ -40,21 +42,60 @@ const OrderDetailsPanel = ({
           borderColor="var(--color-border)"
         >
           <HStack spacing={2} color="var(--color-primary)" mb={1.5}>
-            <Icon as={FiMapPin} boxSize={3.5} />
+            <Icon as={isPickup ? FiShoppingBag : FiMapPin} boxSize={3.5} />
             <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.05em">
-              Delivery Address
+              {isPickup ? "Store Pickup Details" : "Delivery Address"}
             </Text>
           </HStack>
-          <Text fontSize="sm" fontWeight="700" color="var(--color-text-primary)">
-            {deliveryAddress.name || deliveryAddress.contactName || "Default Address"}
-          </Text>
-          <Text fontSize="xs" color="var(--color-text-secondary)" mt={0.5} lineHeight="tall">
-            {addressLine}
-          </Text>
-          {deliveryAddress.phone && (
-            <Text fontSize="xs" color="var(--color-text-secondary)" mt={1}>
-              Phone: {deliveryAddress.phone}
-            </Text>
+          {isPickup ? (
+            <>
+              <Text fontSize="sm" fontWeight="700" color="var(--color-text-primary)">
+                Self-Pickup from Store
+              </Text>
+              {order?.pickupCode && (
+                <HStack
+                  mt={2}
+                  p={2}
+                  borderRadius="lg"
+                  bg="purple.50"
+                  _dark={{ bg: "rgba(124, 58, 237, 0.14)" }}
+                  justify="space-between"
+                >
+                  <HStack spacing={1.5}>
+                    <Icon as={FiKey} color="purple.500" boxSize={3.5} />
+                    <Text fontSize="xs" fontWeight="700" color="purple.600" _dark={{ color: "purple.200" }}>
+                      Pickup Verification Code
+                    </Text>
+                  </HStack>
+                  <Badge colorScheme="purple" fontSize="sm" px={2.5} py={0.5} borderRadius="md" letterSpacing="0.14em">
+                    {order.pickupCode}
+                  </Badge>
+                </HStack>
+              )}
+            </>
+          ) : (
+            <>
+              <Text fontSize="sm" fontWeight="700" color="var(--color-text-primary)">
+                {deliveryAddress.name || deliveryAddress.contactName || "Default Address"}
+              </Text>
+              <Text fontSize="xs" color="var(--color-text-secondary)" mt={0.5} lineHeight="tall">
+                {addressLine}
+              </Text>
+              {deliveryAddress.phone && (
+                <Text fontSize="xs" color="var(--color-text-secondary)" mt={1}>
+                  Phone: {deliveryAddress.phone}
+                </Text>
+              )}
+            </>
+          )}
+          {order?.deliverySlot?.label && (
+            <HStack spacing={1.5} mt={2} fontSize="xs" color="var(--color-primary)" fontWeight="600">
+              <Icon as={FiClock} boxSize={3.5} />
+              <Text>
+                Slot: {order.deliverySlot.label} ({order.deliverySlot.window})
+                {order.deliverySlot.date ? ` · ${order.deliverySlot.date}` : ""}
+              </Text>
+            </HStack>
           )}
         </Box>
       )}
@@ -146,6 +187,62 @@ const OrderDetailsPanel = ({
             <Text>Loyalty Cashback Earned:</Text>
             <Text fontWeight="700">+₹{INR_FORMATTER.format(Number(order.cashbackEarned))}</Text>
           </HStack>
+        )}
+
+        {order?.returnRequest?.reason && (
+          <Box
+            mt={2.5}
+            pt={2.5}
+            borderTop="1px dashed"
+            borderColor="var(--color-border)"
+          >
+            <HStack justify="space-between" mb={1}>
+              <HStack spacing={1.5} color="orange.500">
+                <Icon as={FiRotateCcw} boxSize={3.5} />
+                <Text fontSize="xs" fontWeight="800" textTransform="uppercase">
+                  {order.returnRequest.requestType === "replacement" ? "Replacement" : "Return"} Request
+                </Text>
+              </HStack>
+              <Badge
+                colorScheme={
+                  order.returnRequest.status === "approved"
+                    ? "green"
+                    : order.returnRequest.status === "rejected"
+                    ? "red"
+                    : "orange"
+                }
+                borderRadius="full"
+                fontSize="10px"
+              >
+                {order.returnRequest.status || "pending"}
+              </Badge>
+            </HStack>
+            <Text fontSize="xs" color="var(--color-text-secondary)">
+              {order.returnRequest.reason}
+            </Text>
+            {order.returnRequest.reviewNote && (
+              <Text fontSize="11px" color="var(--color-text-muted)" mt={1}>
+                Seller Note: {order.returnRequest.reviewNote}
+              </Text>
+            )}
+            {Array.isArray(order.returnRequest.proofImages) && order.returnRequest.proofImages.length > 0 && (
+              <Wrap spacing={2} mt={2}>
+                {order.returnRequest.proofImages.map((img: string, idx: number) => (
+                  <WrapItem key={idx}>
+                    <Image
+                      src={img}
+                      alt={`Proof ${idx + 1}`}
+                      boxSize="48px"
+                      objectFit="cover"
+                      borderRadius="md"
+                      borderWidth="1px"
+                      borderColor="var(--color-border)"
+                    />
+                  </WrapItem>
+                ))}
+              </Wrap>
+            )}
+          </Box>
         )}
       </Box>
     </SimpleGrid>

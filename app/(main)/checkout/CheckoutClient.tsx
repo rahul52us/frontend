@@ -21,6 +21,7 @@ import {
   Link as ChakraLink,
   Radio,
   RadioGroup,
+  SimpleGrid,
   Spinner,
   Switch,
   Text,
@@ -57,6 +58,7 @@ import {
   FiAlertCircle,
   FiArrowLeft,
   FiCheckCircle,
+  FiClock,
   FiHeadphones,
   FiPackage,
   FiRefreshCw,
@@ -258,6 +260,18 @@ const CheckoutClient = memo(
     });
     const [useWallet, setUseWallet] = useState<boolean>(false);
     const useWalletRef = useRef<boolean>(false);
+    const DELIVERY_SLOTS = useMemo(
+      () => [
+        { id: "morning", label: "Morning", window: "9:00 AM - 12:00 PM" },
+        { id: "afternoon", label: "Afternoon", window: "12:00 PM - 4:00 PM" },
+        { id: "evening", label: "Evening", window: "4:00 PM - 8:00 PM" },
+      ],
+      []
+    );
+    const [fulfillmentMode, setFulfillmentMode] = useState<"delivery" | "pickup">("delivery");
+    const fulfillmentModeRef = useRef<"delivery" | "pickup">("delivery");
+    const [selectedSlotId, setSelectedSlotId] = useState<string>("morning");
+    const selectedSlotIdRef = useRef<string>("morning");
     const couponStorageKey = useMemo(
       () => `checkout_coupon_${isBuyNow && buyNowId ? `buynow_${buyNowId}` : "cart"}`,
       [buyNowId, isBuyNow]
@@ -304,7 +318,12 @@ const CheckoutClient = memo(
     }, [auth.token]);
 
     // Initialize Order
-    const initOrder = useCallback(async (couponOverride?: string, walletOverride?: boolean) => {
+    const initOrder = useCallback(async (
+      couponOverride?: string,
+      walletOverride?: boolean,
+      modeOverride?: "delivery" | "pickup",
+      slotIdOverride?: string
+    ) => {
       if (!auth.token) return;
 
       setIsInitializing(true);
@@ -364,6 +383,14 @@ const CheckoutClient = memo(
           }
           payload.useWallet =
             walletOverride !== undefined ? walletOverride : useWalletRef.current;
+          const activeMode =
+            modeOverride !== undefined ? modeOverride : fulfillmentModeRef.current;
+          const activeSlotId =
+            slotIdOverride !== undefined ? slotIdOverride : selectedSlotIdRef.current;
+          const activeSlot =
+            DELIVERY_SLOTS.find((s) => s.id === activeSlotId) || DELIVERY_SLOTS[0];
+          payload.fulfillmentMode = activeMode;
+          payload.deliverySlot = activeSlot;
 
           const res = await orderStore.initializeOrder(payload);
           if (res?.success) {
@@ -663,7 +690,7 @@ const CheckoutClient = memo(
         return;
       }
 
-      if (!selectedAddress) {
+      if (!selectedAddress && fulfillmentModeRef.current !== "pickup") {
         toast({
           title: "Delivery address required",
           description: "Please select or add a delivery address to proceed.",
@@ -761,11 +788,15 @@ const CheckoutClient = memo(
             }
 
             if (itemsPayload.length > 0) {
+              const activeSlot =
+                DELIVERY_SLOTS.find((s) => s.id === selectedSlotIdRef.current) || DELIVERY_SLOTS[0];
               const res = await orderStore.initializeOrder({
                 items: itemsPayload,
                 shippingAddress: address,
                 ...(appliedCouponCodeRef.current ? { couponCode: appliedCouponCodeRef.current } : {}),
                 useWallet: useWalletRef.current,
+                fulfillmentMode: fulfillmentModeRef.current,
+                deliverySlot: activeSlot,
               });
               if (res?.success && res.data) {
                 setInitializedOrder(res.data);
@@ -1558,6 +1589,130 @@ const CheckoutClient = memo(
                       </Button>
                     </Box>
                   )}
+                </Box>
+
+                {/* 1B. DELIVERY SLOT & STORE PICKUP */}
+                <Box
+                  bg={cSurface}
+                  borderRadius="20px"
+                  border="1px solid"
+                  borderColor={cBorderSubtle}
+                  p={{ base: 4, sm: 5 }}
+                  boxShadow="0 2px 10px rgba(0, 0, 0, 0.02)"
+                >
+                  <Flex align="center" justify="space-between" mb={3.5} flexWrap="wrap" gap={2}>
+                    <HStack spacing={2.5} align="center">
+                      <Flex
+                        w="32px"
+                        h="32px"
+                        borderRadius="full"
+                        bg={cPrimarySoft}
+                        color={cPrimary}
+                        align="center"
+                        justify="center"
+                      >
+                        <Icon as={FiClock} boxSize={3.5} />
+                      </Flex>
+                      <Box>
+                        <Text fontWeight="800" fontSize="16px" color={cText}>
+                          Delivery Mode &amp; Time Slot
+                        </Text>
+                        <Text fontSize="xs" color={cTextMuted}>
+                          Choose doorstep delivery or free verified store pickup
+                        </Text>
+                      </Box>
+                    </HStack>
+                  </Flex>
+
+                  <SimpleGrid columns={2} spacing={3} mb={4}>
+                    <Box
+                      as="button"
+                      type="button"
+                      textAlign="left"
+                      p={3.5}
+                      borderRadius="14px"
+                      border="1.5px solid"
+                      borderColor={fulfillmentMode === "delivery" ? cPrimary : cBorder}
+                      bg={fulfillmentMode === "delivery" ? cPrimarySoft : cSurfaceElevated}
+                      onClick={() => {
+                        fulfillmentModeRef.current = "delivery";
+                        setFulfillmentMode("delivery");
+                        void initOrder(undefined, undefined, "delivery", undefined);
+                      }}
+                    >
+                      <HStack justify="space-between" mb={1}>
+                        <Text fontSize="13px" fontWeight="800" color={cText}>
+                          Home Delivery
+                        </Text>
+                        <Icon as={FiTruck} color={fulfillmentMode === "delivery" ? cPrimary : cTextMuted} />
+                      </HStack>
+                      <Text fontSize="11px" color={cTextMuted}>
+                        Free above ₹500 (₹50 otherwise)
+                      </Text>
+                    </Box>
+
+                    <Box
+                      as="button"
+                      type="button"
+                      textAlign="left"
+                      p={3.5}
+                      borderRadius="14px"
+                      border="1.5px solid"
+                      borderColor={fulfillmentMode === "pickup" ? cPrimary : cBorder}
+                      bg={fulfillmentMode === "pickup" ? cPrimarySoft : cSurfaceElevated}
+                      onClick={() => {
+                        fulfillmentModeRef.current = "pickup";
+                        setFulfillmentMode("pickup");
+                        void initOrder(undefined, undefined, "pickup", undefined);
+                      }}
+                    >
+                      <HStack justify="space-between" mb={1}>
+                        <Text fontSize="13px" fontWeight="800" color={cText}>
+                          Store Pickup
+                        </Text>
+                        <Badge colorScheme="green" borderRadius="full" fontSize="10px">
+                          FREE
+                        </Badge>
+                      </HStack>
+                      <Text fontSize="11px" color={cTextMuted}>
+                        Get 6-digit pickup code after placing order
+                      </Text>
+                    </Box>
+                  </SimpleGrid>
+
+                  <Text fontSize="xs" fontWeight="700" color={cTextMuted} mb={2}>
+                    Preferred {fulfillmentMode === "pickup" ? "Pickup" : "Delivery"} Slot
+                  </Text>
+                  <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={2.5}>
+                    {DELIVERY_SLOTS.map((slot) => {
+                      const isSelected = selectedSlotId === slot.id;
+                      return (
+                        <Box
+                          key={slot.id}
+                          as="button"
+                          type="button"
+                          textAlign="left"
+                          p={3}
+                          borderRadius="12px"
+                          border="1.5px solid"
+                          borderColor={isSelected ? cPrimary : cBorder}
+                          bg={isSelected ? cPrimarySoft : cSurfaceElevated}
+                          onClick={() => {
+                            selectedSlotIdRef.current = slot.id;
+                            setSelectedSlotId(slot.id);
+                            void initOrder(undefined, undefined, undefined, slot.id);
+                          }}
+                        >
+                          <Text fontSize="xs" fontWeight="800" color={isSelected ? cPrimary : cText}>
+                            {slot.label}
+                          </Text>
+                          <Text fontSize="11px" color={cTextMuted}>
+                            {slot.window}
+                          </Text>
+                        </Box>
+                      );
+                    })}
+                  </SimpleGrid>
                 </Box>
 
                 {/* 2. PAYMENT METHOD SELECTION */}

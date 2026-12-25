@@ -6,6 +6,7 @@ import {
   HStack,
   Icon,
   Image,
+  Input,
   Select,
   Text,
   Textarea,
@@ -493,6 +494,10 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const [pendingCancelItemId, setPendingCancelItemId] = useState<string | null>(null);
   const [itemCancelReason, setItemCancelReason] = useState("");
   const [retryingRefund, setRetryingRefund] = useState(false);
+  const [pickupCodeInput, setPickupCodeInput] = useState("");
+  const [showPickupPrompt, setShowPickupPrompt] = useState(false);
+  const [returnReviewNote, setReturnReviewNote] = useState("");
+  const [reviewingReturn, setReviewingReturn] = useState(false);
   const toast = useToast();
 
   const isCompact = useBreakpointValue({ base: true, md: false });
@@ -566,18 +571,24 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const initials = (order.user?.name || "UK")
     .split(" ").map((n: string) => n[0]).slice(0, 2).join("").toUpperCase();
 
-  const doStatusChange = async (s: string, reason?: string) => {
+  const doStatusChange = async (s: string, reason?: string, pickupCode?: string) => {
     if (s === "cancelled" && !reason) {
       setShowCancelForm(true);
       return;
     }
+    if (s === "delivered" && order?.fulfillmentMode === "pickup" && !isSuperAdmin && !pickupCode) {
+      setShowPickupPrompt(true);
+      return;
+    }
     setIsUpdating(true);
     try {
-      const d = await orderStore.updateOrderStatus(order._id, s, reason);
+      const d = await orderStore.updateOrderStatus(order._id, s, reason, pickupCode);
       if (d.success) {
         toast({ title: "Status updated", status: "success", duration: 2000 });
         setShowCancelForm(false);
         setCancelReason("");
+        setShowPickupPrompt(false);
+        setPickupCodeInput("");
         onOrderUpdated?.();
       } else {
         toast({ title: "Failed", description: d.message, status: "error" });
@@ -585,6 +596,26 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
     } catch (e: any) {
       toast({ title: "Error", description: e?.message, status: "error" });
     } finally { setIsUpdating(false); }
+  };
+
+  const handleReviewReturn = async (decision: "approve" | "reject") => {
+    setReviewingReturn(true);
+    try {
+      const res = await orderStore.reviewOrderReturn(order._id, decision, returnReviewNote.trim() || undefined);
+      if (res?.success) {
+        toast({
+          title: decision === "approve" ? "Return Approved" : "Return Rejected",
+          status: decision === "approve" ? "success" : "info",
+          duration: 2500,
+        });
+        setReturnReviewNote("");
+        onOrderUpdated?.();
+      }
+    } catch (e: any) {
+      toast({ title: "Review failed", description: e?.message || "Try again", status: "error" });
+    } finally {
+      setReviewingReturn(false);
+    }
   };
 
   const handleRetryRefund = async () => {
@@ -776,6 +807,114 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
           </Select>
         </Flex>
 
+        {showPickupPrompt && (
+          <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid" borderColor="purple.300">
+            <Text fontSize="12px" fontWeight="700" color={text} mb={1}>
+              Store Pickup Verification
+            </Text>
+            <Text fontSize="11px" color={muted} mb={2}>
+              Ask the customer for their 6-digit pickup code to complete handover.
+            </Text>
+            <Flex gap={2}>
+              <Input
+                size="sm"
+                placeholder="6-digit code"
+                maxLength={6}
+                value={pickupCodeInput}
+                onChange={(e) => setPickupCodeInput(e.target.value.replace(/\D/g, ""))}
+                bg={inputBg}
+                borderRadius="lg"
+              />
+              <Button
+                size="sm"
+                colorScheme="purple"
+                isLoading={isUpdating}
+                isDisabled={pickupCodeInput.trim().length < 4}
+                onClick={() => doStatusChange("delivered", undefined, pickupCodeInput.trim())}
+              >
+                Verify
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setShowPickupPrompt(false)}>
+                Cancel
+              </Button>
+            </Flex>
+          </Box>
+        )}
+
+        {order.returnRequest?.reason && (
+          <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid" borderColor="orange.300">
+            <Flex justify="space-between" align="center" mb={1.5}>
+              <Text fontSize="12px" fontWeight="800" color="orange.500" textTransform="uppercase">
+                {order.returnRequest.requestType === "replacement" ? "Replacement" : "Return"} Request
+              </Text>
+              <Badge
+                colorScheme={
+                  order.returnRequest.status === "approved"
+                    ? "green"
+                    : order.returnRequest.status === "rejected"
+                    ? "red"
+                    : "orange"
+                }
+                borderRadius="full"
+                fontSize="10px"
+              >
+                {order.returnRequest.status || "pending"}
+              </Badge>
+            </Flex>
+            <Text fontSize="12px" color={text} mb={2}>
+              {order.returnRequest.reason}
+            </Text>
+            {Array.isArray(order.returnRequest.proofImages) && order.returnRequest.proofImages.length > 0 && (
+              <Flex gap={2} flexWrap="wrap" mb={2}>
+                {order.returnRequest.proofImages.map((img: string, idx: number) => (
+                  <Image
+                    key={idx}
+                    src={img}
+                    alt={`Proof ${idx + 1}`}
+                    boxSize="52px"
+                    objectFit="cover"
+                    borderRadius="lg"
+                    border="1px solid"
+                    borderColor={border}
+                  />
+                ))}
+              </Flex>
+            )}
+            {curStatus === "return_requested" && (
+              <Box mt={2}>
+                <Input
+                  size="xs"
+                  placeholder="Optional review note for buyer..."
+                  value={returnReviewNote}
+                  onChange={(e) => setReturnReviewNote(e.target.value)}
+                  bg={inputBg}
+                  borderRadius="lg"
+                  mb={2}
+                />
+                <Flex gap={2}>
+                  <Button
+                    size="xs"
+                    colorScheme="green"
+                    isLoading={reviewingReturn}
+                    onClick={() => handleReviewReturn("approve")}
+                  >
+                    Approve {order.returnRequest.requestType === "replacement" ? "Exchange" : "Return"}
+                  </Button>
+                  <Button
+                    size="xs"
+                    colorScheme="red"
+                    variant="outline"
+                    isLoading={reviewingReturn}
+                    onClick={() => handleReviewReturn("reject")}
+                  >
+                    Reject
+                  </Button>
+                </Flex>
+              </Box>
+            )}
+          </Box>
+        )}
+
         {showCancelForm && (
           <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid" borderColor="red.300">
             <Text fontSize="12px" fontWeight="700" color={text} mb={2}>
@@ -886,6 +1025,18 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
           <Flex align="start" gap={2} mt={3}>
             <Icon as={FiMapPin} boxSize={3.5} color={sub} mt="2px" flexShrink={0} />
             <Text fontSize="12.5px" color={muted} lineHeight="1.6">{addressStr}</Text>
+          </Flex>
+        )}
+        {(order.fulfillmentMode === "pickup" || order.deliverySlot?.label) && (
+          <Flex gap={2} flexWrap="wrap" mt={2.5}>
+            <Badge colorScheme={order.fulfillmentMode === "pickup" ? "purple" : "blue"} borderRadius="full" fontSize="10px" px={2.5} py={0.5}>
+              {order.fulfillmentMode === "pickup" ? "Store Pickup (Free)" : "Home Delivery"}
+            </Badge>
+            {order.deliverySlot?.label && (
+              <Badge colorScheme="teal" borderRadius="full" fontSize="10px" px={2.5} py={0.5}>
+                Slot: {order.deliverySlot.label} ({order.deliverySlot.window})
+              </Badge>
+            )}
           </Flex>
         )}
       </Box>

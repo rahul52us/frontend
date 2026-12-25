@@ -9,6 +9,7 @@ import {
   Heading,
   Icon,
   Input,
+  Select,
   Spinner,
   Table,
   TableContainer,
@@ -96,9 +97,16 @@ const OrderCard = ({ order, onClick, bg, borderColor, textColor, textMuted, getS
         </Badge>
       </Flex>
 
-      <Flex mt={2} align="center" gap={2} fontSize="xs" color={textMuted}>
-        <Icon as={FiMapPin} boxSize={3.5} flexShrink={0} />
-        <Text isTruncated>{addressStr}</Text>
+      <Flex mt={2} align="center" justify="space-between" gap={2} fontSize="xs" color={textMuted}>
+        <Flex align="center" gap={2} minW={0}>
+          <Icon as={FiMapPin} boxSize={3.5} flexShrink={0} />
+          <Text isTruncated>{order.fulfillmentMode === "pickup" ? "Store Pickup" : addressStr}</Text>
+        </Flex>
+        {order.deliverySlot?.label && (
+          <Badge colorScheme={order.fulfillmentMode === "pickup" ? "purple" : "blue"} borderRadius="full" fontSize="10px" px={2} flexShrink={0}>
+            {order.deliverySlot.label}
+          </Badge>
+        )}
       </Flex>
 
       <Flex mt={1} align="flex-end" justify="space-between" gap={3} borderTop="1px dashed" borderColor={borderColor} pt={3}>
@@ -461,6 +469,45 @@ const OrdersTab = observer(() => {
                 Clear dates
               </Button>
             ) : null}
+            <Select
+              value={orderStore.filters.fulfillmentMode || ""}
+              onChange={(e) => {
+                orderStore.filters.fulfillmentMode = e.target.value;
+                orderStore.pagination.page = 1;
+                if (companyId) void orderStore.fetchCompanyOrders(companyId);
+              }}
+              borderRadius="2xl"
+              bg={cardBg}
+              borderColor={borderColor}
+              h={{ base: "38px", md: "40px" }}
+              maxW={{ md: "165px" }}
+              fontSize="sm"
+              color={textColor}
+            >
+              <option value="">All Modes</option>
+              <option value="delivery">Home Delivery</option>
+              <option value="pickup">Store Pickup</option>
+            </Select>
+            <Select
+              value={orderStore.filters.slotId || ""}
+              onChange={(e) => {
+                orderStore.filters.slotId = e.target.value;
+                orderStore.pagination.page = 1;
+                if (companyId) void orderStore.fetchCompanyOrders(companyId);
+              }}
+              borderRadius="2xl"
+              bg={cardBg}
+              borderColor={borderColor}
+              h={{ base: "38px", md: "40px" }}
+              maxW={{ md: "175px" }}
+              fontSize="sm"
+              color={textColor}
+            >
+              <option value="">All Time Slots</option>
+              <option value="morning">Morning (9-12)</option>
+              <option value="afternoon">Afternoon (12-4)</option>
+              <option value="evening">Evening (4-8)</option>
+            </Select>
           </Flex>
 
           <Box mx={{ base: -4, sm: 0 }} px={{ base: 4, sm: 0 }} overflowX="auto" css={{ "&::-webkit-scrollbar": { display: "none" } }}>

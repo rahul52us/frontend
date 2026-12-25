@@ -17,15 +17,20 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  Radio,
+  RadioGroup,
+  Stack,
   Text,
   Textarea,
   useToast,
   VStack,
+  Wrap,
+  WrapItem,
 } from "@chakra-ui/react";
 import axios from "axios";
 import { observer } from "mobx-react-lite";
 import { FaRupeeSign, FaStar } from "react-icons/fa";
-import { FiChevronDown, FiChevronUp, FiClock, FiPackage } from "react-icons/fi";
+import { FiCamera, FiChevronDown, FiChevronUp, FiClock, FiPackage, FiRotateCcw, FiX } from "react-icons/fi";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderDetailsPanel from "./OrderDetailsPanel";
 import OrderTrackingPanel from "./OrderTrackingPanel";
@@ -41,6 +46,7 @@ import {
   getPaymentStatusMeta,
 } from "../../../../utils/orderStatus";
 import { BuyerCancelOrderBox } from "../../../../component/common/BuyerCancelOrderBox";
+import stores from "../../../../store/stores";
 
 interface OrderItem {
   product?: any;
@@ -133,6 +139,73 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   const canCancel = BUYER_CANCELLABLE_STATUSES.includes(
     String(order?.orderStatus || "").toLowerCase() as any
   );
+  const canRequestReturn = String(order?.orderStatus || "").toLowerCase() === "delivered";
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const [returnType, setReturnType] = useState<"return" | "replacement">("return");
+  const [returnReason, setReturnReason] = useState("");
+  const [proofImages, setProofImages] = useState<string[]>([]);
+  const [submittingReturn, setSubmittingReturn] = useState(false);
+
+  const handleProofUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, Math.max(0, 4 - proofImages.length));
+    files.forEach((file) => {
+      if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) {
+        toast({
+          title: "Invalid photo",
+          description: "Please upload JPG/PNG/WebP images under 2MB.",
+          status: "warning",
+          duration: 2500,
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setProofImages((prev) => (prev.length < 4 ? [...prev, reader.result as string] : prev));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+  };
+
+  const handleSubmitReturnRequest = async () => {
+    const trimmed = returnReason.trim();
+    if (trimmed.length < 3 || submittingReturn) {
+      toast({
+        title: "Reason required",
+        description: "Please describe why you need a return or replacement.",
+        status: "warning",
+        duration: 2500,
+      });
+      return;
+    }
+    setSubmittingReturn(true);
+    try {
+      const res = await stores.orderStore.requestOrderReturn(order._id, trimmed, returnType, proofImages);
+      toast({
+        title: `${returnType === "replacement" ? "Replacement" : "Return"} Requested`,
+        description: "Seller will review your request and photo proof shortly.",
+        status: "success",
+        duration: 3000,
+      });
+      setReturnModalOpen(false);
+      setReturnReason("");
+      setProofImages([]);
+      if (onOrderUpdated) {
+        onOrderUpdated(res?.data || { ...order, orderStatus: "return_requested" });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Request failed",
+        description: err?.message || "Could not submit request.",
+        status: "error",
+        duration: 3000,
+      });
+    } finally {
+      setSubmittingReturn(false);
+    }
+  };
   const paymentMeta = getPaymentStatusMeta(order?.paymentStatus);
 
   const orderItems: OrderItem[] = useMemo(() => order?.items || [], [order?.items]);
@@ -430,10 +503,24 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
 
         <Divider my={4} borderColor="var(--color-border)" />
 
-        {canCancel && (
-          <Box mb={3}>
-            <BuyerCancelOrderBox orderId={order._id} onOrderUpdated={onOrderUpdated} size="xs" />
-          </Box>
+        {(canCancel || canRequestReturn) && (
+          <Flex mb={3} gap={2} flexWrap="wrap" align="center">
+            {canCancel && (
+              <BuyerCancelOrderBox orderId={order._id} onOrderUpdated={onOrderUpdated} size="xs" />
+            )}
+            {canRequestReturn && (
+              <Button
+                size="xs"
+                variant="outline"
+                colorScheme="orange"
+                borderRadius="lg"
+                leftIcon={<Icon as={FiRotateCcw} />}
+                onClick={() => setReturnModalOpen(true)}
+              >
+                Request Return / Exchange
+              </Button>
+            )}
+          </Flex>
         )}
 
         <Flex
@@ -595,6 +682,124 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
               onClick={handleSubmitRating}
             >
               Submit Review
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      {/* Return / Replacement Request Modal */}
+      <Modal isOpen={returnModalOpen} onClose={() => setReturnModalOpen(false)} isCentered size="md">
+        <ModalOverlay backdropFilter="blur(4px)" />
+        <ModalContent borderRadius="2xl" overflow="hidden">
+          <ModalHeader fontSize="md" fontWeight="800" pb={2}>
+            Request Return or Replacement
+          </ModalHeader>
+          <ModalCloseButton />
+          <ModalBody pb={4}>
+            <VStack align="stretch" spacing={4}>
+              <Box>
+                <Text fontSize="xs" fontWeight="700" mb={1.5} color="var(--color-text-secondary)">
+                  What would you like to do?
+                </Text>
+                <RadioGroup value={returnType} onChange={(val) => setReturnType(val as "return" | "replacement")}>
+                  <Stack direction="row" spacing={5}>
+                    <Radio value="return" colorScheme="orange" size="sm">
+                      <Text fontSize="xs" fontWeight="700">Return &amp; Refund</Text>
+                    </Radio>
+                    <Radio value="replacement" colorScheme="purple" size="sm">
+                      <Text fontSize="xs" fontWeight="700">Replacement / Exchange</Text>
+                    </Radio>
+                  </Stack>
+                </RadioGroup>
+              </Box>
+
+              <Box>
+                <Text fontSize="xs" fontWeight="700" mb={1.5} color="var(--color-text-secondary)">
+                  Reason for {returnType === "replacement" ? "replacement" : "return"} *
+                </Text>
+                <Textarea
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                  placeholder="e.g. Damaged item received, wrong size/variant, or missing parts..."
+                  size="sm"
+                  rows={3}
+                  borderRadius="xl"
+                />
+              </Box>
+
+              <Box>
+                <Text fontSize="xs" fontWeight="700" mb={1.5} color="var(--color-text-secondary)">
+                  Photo Proof (Optional, up to 4 images)
+                </Text>
+                <Wrap spacing={2.5} align="center">
+                  {proofImages.map((src, idx) => (
+                    <WrapItem key={idx} position="relative">
+                      <Image
+                        src={src}
+                        alt={`Proof ${idx + 1}`}
+                        boxSize="64px"
+                        objectFit="cover"
+                        borderRadius="xl"
+                        borderWidth="1px"
+                        borderColor="var(--color-border)"
+                      />
+                      <IconButton
+                        aria-label="Remove image"
+                        icon={<FiX />}
+                        size="xs"
+                        colorScheme="red"
+                        borderRadius="full"
+                        position="absolute"
+                        top="-6px"
+                        right="-6px"
+                        onClick={() => setProofImages((prev) => prev.filter((_, i) => i !== idx))}
+                      />
+                    </WrapItem>
+                  ))}
+                  {proofImages.length < 4 && (
+                    <WrapItem>
+                      <Button
+                        as="label"
+                        htmlFor={`proof-upload-${order._id}`}
+                        size="sm"
+                        variant="outline"
+                        borderStyle="dashed"
+                        borderRadius="xl"
+                        h="64px"
+                        px={4}
+                        leftIcon={<Icon as={FiCamera} />}
+                        cursor="pointer"
+                        fontSize="xs"
+                      >
+                        Add Photo
+                        <input
+                          id={`proof-upload-${order._id}`}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          multiple
+                          hidden
+                          onChange={handleProofUpload}
+                        />
+                      </Button>
+                    </WrapItem>
+                  )}
+                </Wrap>
+              </Box>
+            </VStack>
+          </ModalBody>
+          <ModalFooter gap={2}>
+            <Button variant="ghost" size="sm" onClick={() => setReturnModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              colorScheme="orange"
+              size="sm"
+              px={5}
+              borderRadius="xl"
+              isLoading={submittingReturn}
+              onClick={handleSubmitReturnRequest}
+            >
+              Submit Request
             </Button>
           </ModalFooter>
         </ModalContent>

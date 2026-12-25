@@ -338,19 +338,23 @@ export default function SuperAdminWalletConfigPage() {
 
       {loading ? (
         <VStack spacing={4}>
-          <Skeleton h="180px" w="full" borderRadius="18px" />
-          <Skeleton h="220px" w="full" borderRadius="18px" />
+          <SimpleGrid columns={{ base: 1, xl: 3 }} spacing={{ base: 4, md: 5 }} w="full">
+            <Skeleton h="220px" w="full" borderRadius="18px" />
+            <Skeleton h="220px" w="full" borderRadius="18px" />
+            <Skeleton h="220px" w="full" borderRadius="18px" />
+          </SimpleGrid>
+          <Skeleton h="240px" w="full" borderRadius="18px" />
         </VStack>
       ) : (
         <VStack spacing={{ base: 4, md: 5 }} align="stretch">
-          <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 4, md: 5 }}>
+          <SimpleGrid columns={{ base: 1, xl: 3 }} spacing={{ base: 4, md: 5 }} alignItems="stretch">
             {/* Referral Program Panel */}
-            <MerchantPanel>
-              <Flex justify="space-between" align={{ base: "flex-start", sm: "center" }} gap={3} mb={3.5}>
-                <HStack spacing={{ base: 2.5, md: 3 }} align="flex-start" minW={0}>
+            <MerchantPanel display="flex" flexDirection="column" justifyContent="space-between">
+              <Flex justify="space-between" align="flex-start" gap={3} mb={3.5}>
+                <HStack spacing={2.5} align="flex-start" minW={0}>
                   <Flex
-                    w={{ base: "36px", md: "42px" }}
-                    h={{ base: "36px", md: "42px" }}
+                    w="38px"
+                    h="38px"
                     borderRadius="12px"
                     bg={dashboardPalette.accentSoft}
                     color={dashboardPalette.accent}
@@ -359,11 +363,11 @@ export default function SuperAdminWalletConfigPage() {
                     flexShrink={0}
                     mt={0.5}
                   >
-                    <Icon as={FiGift} boxSize={{ base: 4, md: 5 }} />
+                    <Icon as={FiGift} boxSize={4} />
                   </Flex>
                   <Box minW={0}>
                     <HStack spacing={2} flexWrap="wrap">
-                      <Text fontSize={{ base: "sm", md: "md" }} fontWeight="800" color={titleCol}>
+                      <Text fontSize="sm" fontWeight="800" color={titleCol}>
                         Referral Program
                       </Text>
                       <MerchantBadge tone={config.referralEnabled ? "success" : "soft"}>
@@ -371,12 +375,12 @@ export default function SuperAdminWalletConfigPage() {
                       </MerchantBadge>
                     </HStack>
                     <Text fontSize="xs" color={mutedCol} mt={0.5}>
-                      Reward both inviter &amp; friend on first delivery.
+                      Reward both inviter &amp; friend on 1st delivery.
                     </Text>
                   </Box>
                 </HStack>
                 <Switch
-                  size={{ base: "md", md: "lg" }}
+                  size="md"
                   colorScheme="brand"
                   flexShrink={0}
                   isChecked={config.referralEnabled}
@@ -384,15 +388,15 @@ export default function SuperAdminWalletConfigPage() {
                 />
               </Flex>
 
-              <Box p={{ base: 3, md: 4 }} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
+              <Box p={3.5} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
                 <FormControl isDisabled={!config.referralEnabled}>
                   <FormLabel fontSize="xs" fontWeight="700" color={titleCol}>
-                    Referral Reward Amount (₹ per user)
+                    Reward Amount (₹ per user)
                   </FormLabel>
                   <NumberInput
                     min={0}
                     max={5000}
-                    size={{ base: "sm", md: "md" }}
+                    size="sm"
                     focusBorderColor="var(--color-primary)"
                     value={config.referralRewardRupees}
                     onChange={(_, val) =>
@@ -402,26 +406,146 @@ export default function SuperAdminWalletConfigPage() {
                       }))
                     }
                   >
-                    <NumberInputField borderRadius="12px" bg={cardBg} borderColor={dashboardPalette.border} />
+                    <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} />
                     <NumberInputStepper>
                       <NumberIncrementStepper />
                       <NumberDecrementStepper />
                     </NumberInputStepper>
                   </NumberInput>
                   <FormHelperText fontSize="11px" color={mutedCol}>
-                    Credited to both inviter and new buyer on first delivery.
+                    Credited to both inviter &amp; new buyer on 1st delivery.
                   </FormHelperText>
                 </FormControl>
               </Box>
             </MerchantPanel>
 
-            {/* Checkout Wallet Redemption Panel */}
-            <MerchantPanel>
-              <Flex justify="space-between" align={{ base: "flex-start", sm: "center" }} gap={3} mb={3.5}>
-                <HStack spacing={{ base: 2.5, md: 3 }} align="flex-start" minW={0}>
+            {/* Loyalty Cashback Panel */}
+            <MerchantPanel display="flex" flexDirection="column" justifyContent="space-between">
+              <Flex justify="space-between" align="flex-start" gap={3} mb={3.5}>
+                <HStack spacing={2.5} align="flex-start" minW={0}>
                   <Flex
-                    w={{ base: "36px", md: "42px" }}
-                    h={{ base: "36px", md: "42px" }}
+                    w="38px"
+                    h="38px"
+                    borderRadius="12px"
+                    bg={dashboardPalette.successSoft}
+                    color={dashboardPalette.success}
+                    align="center"
+                    justify="center"
+                    flexShrink={0}
+                    mt={0.5}
+                  >
+                    <Icon as={FiAward} boxSize={4} />
+                  </Flex>
+                  <Box minW={0}>
+                    <HStack spacing={2} flexWrap="wrap">
+                      <Text fontSize="sm" fontWeight="800" color={titleCol}>
+                        Loyalty Cashback
+                      </Text>
+                      <MerchantBadge tone={config.cashbackEnabled ? "success" : "soft"}>
+                        {config.cashbackEnabled ? "Active" : "Paused"}
+                      </MerchantBadge>
+                    </HStack>
+                    <Text fontSize="xs" color={mutedCol} mt={0.5}>
+                      Auto-credit points on every delivered order.
+                    </Text>
+                  </Box>
+                </HStack>
+                <Switch
+                  size="md"
+                  colorScheme="brand"
+                  flexShrink={0}
+                  isChecked={config.cashbackEnabled}
+                  onChange={(e) => setConfig((prev) => ({ ...prev, cashbackEnabled: e.target.checked }))}
+                />
+              </Flex>
+
+              <SimpleGrid columns={3} spacing={2.5} p={3.5} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
+                <FormControl isDisabled={!config.cashbackEnabled}>
+                  <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
+                    Rate (%)
+                  </FormLabel>
+                  <NumberInput
+                    min={0}
+                    max={50}
+                    step={0.5}
+                    precision={1}
+                    size="sm"
+                    focusBorderColor="var(--color-primary)"
+                    value={config.cashbackRatePercent}
+                    onChange={(_, val) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        cashbackRatePercent: Number.isFinite(val) ? val : 0,
+                      }))
+                    }
+                  >
+                    <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
+                    <NumberInputStepper>
+                      <NumberIncrementStepper />
+                      <NumberDecrementStepper />
+                    </NumberInputStepper>
+                  </NumberInput>
+                </FormControl>
+
+                <FormControl isDisabled={!config.cashbackEnabled}>
+                  <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
+                    Max Cap (₹)
+                  </FormLabel>
+                  <NumberInput
+                    min={0}
+                    max={5000}
+                    size="sm"
+                    focusBorderColor="var(--color-primary)"
+                    value={config.maxCashbackPerOrder}
+                    onChange={(_, val) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        maxCashbackPerOrder: Number.isFinite(val) ? val : 0,
+                      }))
+                    }
+                  >
+                    <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
+                    <NumberInputStepper>
+                      <NumberIncrementStepper />
+                      <NumberDecrementStepper />
+                    </NumberInputStepper>
+                  </NumberInput>
+                </FormControl>
+
+                <FormControl isDisabled={!config.cashbackEnabled}>
+                  <FormLabel fontSize="11px" fontWeight="700" color={titleCol} noOfLines={1}>
+                    Min Order (₹)
+                  </FormLabel>
+                  <NumberInput
+                    min={0}
+                    max={100000}
+                    size="sm"
+                    focusBorderColor="var(--color-primary)"
+                    value={config.minOrderForCashback}
+                    onChange={(_, val) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        minOrderForCashback: Number.isFinite(val) ? val : 0,
+                      }))
+                    }
+                  >
+                    <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
+                    <NumberInputStepper>
+                      <NumberIncrementStepper />
+                      <NumberDecrementStepper />
+                    </NumberInputStepper>
+                  </NumberInput>
+                </FormControl>
+              </SimpleGrid>
+            </MerchantPanel>
+
+            {/* Checkout Wallet Redemption Panel */}
+            <MerchantPanel display="flex" flexDirection="column" justifyContent="space-between">
+              <Flex justify="space-between" align="flex-start" gap={3} mb={3.5}>
+                <HStack spacing={2.5} align="flex-start" minW={0}>
+                  <Flex
+                    w="38px"
+                    h="38px"
                     borderRadius="12px"
                     bg={dashboardPalette.accentSoft}
                     color={dashboardPalette.accent}
@@ -430,11 +554,11 @@ export default function SuperAdminWalletConfigPage() {
                     flexShrink={0}
                     mt={0.5}
                   >
-                    <Icon as={FaWallet} boxSize={{ base: 3.5, md: 4 }} />
+                    <Icon as={FaWallet} boxSize={4} />
                   </Flex>
                   <Box minW={0}>
                     <HStack spacing={2} flexWrap="wrap">
-                      <Text fontSize={{ base: "sm", md: "md" }} fontWeight="800" color={titleCol}>
+                      <Text fontSize="sm" fontWeight="800" color={titleCol}>
                         Checkout Wallet
                       </Text>
                       <MerchantBadge tone={config.walletRedemptionEnabled ? "success" : "soft"}>
@@ -442,12 +566,12 @@ export default function SuperAdminWalletConfigPage() {
                       </MerchantBadge>
                     </HStack>
                     <Text fontSize="xs" color={mutedCol} mt={0.5}>
-                      Allow buyers to redeem wallet balance at checkout.
+                      Allow buyers to redeem points at checkout.
                     </Text>
                   </Box>
                 </HStack>
                 <Switch
-                  size={{ base: "md", md: "lg" }}
+                  size="md"
                   colorScheme="brand"
                   flexShrink={0}
                   isChecked={config.walletRedemptionEnabled}
@@ -457,139 +581,16 @@ export default function SuperAdminWalletConfigPage() {
                 />
               </Flex>
 
-              <Box p={{ base: 3, md: 4 }} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
+              <Box p={3.5} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
                 <Text fontSize="xs" fontWeight="700" color={titleCol} mb={1}>
-                  How Checkout Redemption Works
+                  1 Point = ₹1 (Combines with Coupons)
                 </Text>
-                <Text fontSize="xs" color={mutedCol} lineHeight="1.5">
-                  When enabled, buyers see a &ldquo;Use Wallet Balance&rdquo; toggle at checkout and can combine points (1 Point = ₹1) with promo coupons.
+                <Text fontSize="11px" color={mutedCol} lineHeight="1.5">
+                  Buyers see a &ldquo;Use Wallet Balance&rdquo; toggle at checkout. When paused, existing balances remain safe.
                 </Text>
               </Box>
             </MerchantPanel>
           </SimpleGrid>
-
-          {/* Loyalty Cashback Panel */}
-          <MerchantPanel>
-            <Flex justify="space-between" align={{ base: "flex-start", sm: "center" }} gap={3} mb={3.5}>
-              <HStack spacing={{ base: 2.5, md: 3 }} align="flex-start" minW={0}>
-                <Flex
-                  w={{ base: "36px", md: "42px" }}
-                  h={{ base: "36px", md: "42px" }}
-                  borderRadius="12px"
-                  bg={dashboardPalette.successSoft}
-                  color={dashboardPalette.success}
-                  align="center"
-                  justify="center"
-                  flexShrink={0}
-                  mt={0.5}
-                >
-                  <Icon as={FiAward} boxSize={{ base: 4, md: 5 }} />
-                </Flex>
-                <Box minW={0}>
-                  <HStack spacing={2} flexWrap="wrap">
-                    <Text fontSize={{ base: "sm", md: "md" }} fontWeight="800" color={titleCol}>
-                      Loyalty Cashback
-                    </Text>
-                    <MerchantBadge tone={config.cashbackEnabled ? "success" : "soft"}>
-                      {config.cashbackEnabled ? "Active" : "Paused"}
-                    </MerchantBadge>
-                  </HStack>
-                  <Text fontSize="xs" color={mutedCol} mt={0.5}>
-                    Credit cashback points automatically on order delivery.
-                  </Text>
-                </Box>
-              </HStack>
-              <Switch
-                size={{ base: "md", md: "lg" }}
-                colorScheme="brand"
-                flexShrink={0}
-                isChecked={config.cashbackEnabled}
-                onChange={(e) => setConfig((prev) => ({ ...prev, cashbackEnabled: e.target.checked }))}
-              />
-            </Flex>
-
-            <SimpleGrid columns={{ base: 1, md: 3 }} spacing={{ base: 3, md: 4 }} p={{ base: 3, md: 4 }} borderRadius="14px" bg={subBg} border="1px solid" borderColor={dashboardPalette.border}>
-              <FormControl isDisabled={!config.cashbackEnabled}>
-                <FormLabel fontSize="xs" fontWeight="700" color={titleCol}>
-                  Cashback Rate (%)
-                </FormLabel>
-                <NumberInput
-                  min={0}
-                  max={50}
-                  step={0.5}
-                  precision={1}
-                  size={{ base: "sm", md: "md" }}
-                  focusBorderColor="var(--color-primary)"
-                  value={config.cashbackRatePercent}
-                  onChange={(_, val) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      cashbackRatePercent: Number.isFinite(val) ? val : 0,
-                    }))
-                  }
-                >
-                  <NumberInputField borderRadius="12px" bg={cardBg} borderColor={dashboardPalette.border} />
-                  <NumberInputStepper>
-                    <NumberIncrementStepper />
-                    <NumberDecrementStepper />
-                  </NumberInputStepper>
-                </NumberInput>
-                <FormHelperText fontSize="11px" color={mutedCol}>Default: 2%</FormHelperText>
-              </FormControl>
-
-              <FormControl isDisabled={!config.cashbackEnabled}>
-                <FormLabel fontSize="xs" fontWeight="700" color={titleCol}>
-                  Max Cashback per Order (₹)
-                </FormLabel>
-                <NumberInput
-                  min={0}
-                  max={5000}
-                  size={{ base: "sm", md: "md" }}
-                  focusBorderColor="var(--color-primary)"
-                  value={config.maxCashbackPerOrder}
-                  onChange={(_, val) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      maxCashbackPerOrder: Number.isFinite(val) ? val : 0,
-                    }))
-                  }
-                >
-                  <NumberInputField borderRadius="12px" bg={cardBg} borderColor={dashboardPalette.border} />
-                  <NumberInputStepper>
-                    <NumberIncrementStepper />
-                    <NumberDecrementStepper />
-                  </NumberInputStepper>
-                </NumberInput>
-                <FormHelperText fontSize="11px" color={mutedCol}>Default: ₹100</FormHelperText>
-              </FormControl>
-
-              <FormControl isDisabled={!config.cashbackEnabled}>
-                <FormLabel fontSize="xs" fontWeight="700" color={titleCol}>
-                  Minimum Order Value (₹)
-                </FormLabel>
-                <NumberInput
-                  min={0}
-                  max={100000}
-                  size={{ base: "sm", md: "md" }}
-                  focusBorderColor="var(--color-primary)"
-                  value={config.minOrderForCashback}
-                  onChange={(_, val) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      minOrderForCashback: Number.isFinite(val) ? val : 0,
-                    }))
-                  }
-                >
-                  <NumberInputField borderRadius="12px" bg={cardBg} borderColor={dashboardPalette.border} />
-                  <NumberInputStepper>
-                    <NumberIncrementStepper />
-                    <NumberDecrementStepper />
-                  </NumberInputStepper>
-                </NumberInput>
-                <FormHelperText fontSize="11px" color={mutedCol}>Orders below this earn ₹0 cashback</FormHelperText>
-              </FormControl>
-            </SimpleGrid>
-          </MerchantPanel>
 
           {/* Mobile Bottom Save CTA */}
           <Box display={{ base: "block", md: "none" }} pb={2}>
