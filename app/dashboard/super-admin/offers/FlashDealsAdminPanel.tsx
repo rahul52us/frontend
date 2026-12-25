@@ -22,6 +22,7 @@ import {
 import axios from "axios";
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  FiArrowRight,
   FiClock,
   FiEdit2,
   FiExternalLink,
@@ -424,46 +425,69 @@ export default function FlashDealsAdminPanel({
                 bg={surfaceBg}
                 overflow="hidden"
               >
-                {/* Mini Banner Header */}
+                {/* Mini Banner Header matching Home */}
                 <Box
                   bg={THEME_GRADIENTS[deal.themeGradient || "purple"]}
                   color="white"
                   p={4}
+                  minH="112px"
                   position="relative"
+                  overflow="hidden"
+                  display="flex"
+                  flexDirection="column"
+                  justifyContent="center"
                 >
-                  <Flex justify="space-between" align="start" gap={3}>
-                    <Box minW={0}>
-                      <HStack spacing={2} mb={1}>
-                        <Badge bg="whiteAlpha.300" color="white" borderRadius="full" fontSize="10px">
-                          {deal.badgeText || "FLASH DEAL"}
+                  <Box
+                    position="relative"
+                    zIndex={2}
+                    maxW={deal.bannerImageUrl ? "62%" : "full"}
+                    minW={0}
+                  >
+                    <HStack spacing={2} mb={1}>
+                      <Badge bg="whiteAlpha.300" color="white" borderRadius="full" fontSize="10px">
+                        {deal.badgeText || "FLASH DEAL"}
+                      </Badge>
+                      {deal.discountLabel && (
+                        <Badge bg="yellow.400" color="gray.900" borderRadius="full" fontSize="10px">
+                          {deal.discountLabel}
                         </Badge>
-                        {deal.discountLabel && (
-                          <Badge bg="yellow.400" color="gray.900" borderRadius="full" fontSize="10px">
-                            {deal.discountLabel}
-                          </Badge>
-                        )}
-                      </HStack>
-                      <Text fontWeight="800" fontSize="md" noOfLines={1}>
-                        {deal.title}
-                      </Text>
-                      {deal.subtitle && (
-                        <Text fontSize="xs" color="whiteAlpha.900" noOfLines={1}>
-                          {deal.subtitle}
-                        </Text>
                       )}
-                    </Box>
-                    {deal.bannerImageUrl && (
+                    </HStack>
+                    <Text fontWeight="800" fontSize="md" noOfLines={1} textTransform="capitalize">
+                      {deal.title}
+                    </Text>
+                    {deal.subtitle && (
+                      <Text fontSize="xs" color="whiteAlpha.900" noOfLines={1}>
+                        {deal.subtitle}
+                      </Text>
+                    )}
+                  </Box>
+                  {deal.bannerImageUrl && (
+                    <Box
+                      position="absolute"
+                      top={0}
+                      right={0}
+                      bottom={0}
+                      w="48%"
+                      zIndex={1}
+                      pointerEvents="none"
+                      sx={{
+                        maskImage:
+                          "linear-gradient(to left, rgba(0,0,0,1) 56%, rgba(0,0,0,0) 100%)",
+                        WebkitMaskImage:
+                          "linear-gradient(to left, rgba(0,0,0,1) 56%, rgba(0,0,0,0) 100%)",
+                      }}
+                    >
                       <Image
                         src={deal.bannerImageUrl}
                         alt={deal.title}
-                        w="56px"
-                        h="56px"
-                        borderRadius="12px"
+                        w="full"
+                        h="full"
                         objectFit="cover"
-                        flexShrink={0}
+                        objectPosition="center 25%"
                       />
-                    )}
-                  </Flex>
+                    </Box>
+                  )}
                 </Box>
 
                 {/* Meta & Controls */}
@@ -543,53 +567,147 @@ export default function FlashDealsAdminPanel({
         width="540px"
       >
         <VStack spacing={4} align="stretch" pb={6}>
-          {/* Live Home Banner Preview */}
+          {/* Exact Home Banner Preview */}
           <Box
+            position="relative"
             bg={THEME_GRADIENTS[themeGradient]}
             color="white"
-            p={4}
-            borderRadius="16px"
-            boxShadow="0 10px 24px rgba(15, 23, 42, 0.18)"
+            p={5}
+            minH="158px"
+            borderRadius="18px"
+            overflow="hidden"
+            display="flex"
+            flexDirection="column"
+            justifyContent="center"
+            boxShadow="0 12px 28px rgba(15, 23, 42, 0.18)"
           >
-            <Flex justify="space-between" align="center" gap={3}>
-              <Box minW={0}>
-                <HStack spacing={2} mb={1.5}>
-                  <Badge bg="whiteAlpha.300" color="white" borderRadius="full" fontSize="10px">
-                    {badgeText || "FLASH DEAL"}
+            <Box
+              position="relative"
+              zIndex={2}
+              maxW={
+                bannerImageUrl.trim() && /^https?:\/\//i.test(bannerImageUrl.trim())
+                  ? "62%"
+                  : "full"
+              }
+            >
+              <HStack spacing={2} mb={1.5} flexWrap="wrap">
+                <Badge
+                  bg="whiteAlpha.300"
+                  color="white"
+                  borderRadius="full"
+                  px={2.5}
+                  py={0.5}
+                  fontSize="9px"
+                  fontWeight="800"
+                  display="inline-flex"
+                  alignItems="center"
+                  gap={1}
+                >
+                  <Icon as={FiZap} boxSize={2.5} />
+                  {badgeText || "FLASH DEAL"}
+                </Badge>
+                {discountLabel && (
+                  <Badge
+                    bg="yellow.400"
+                    color="gray.900"
+                    borderRadius="full"
+                    px={2.5}
+                    py={0.5}
+                    fontSize="9px"
+                    fontWeight="900"
+                  >
+                    {discountLabel}
                   </Badge>
-                  {discountLabel && (
-                    <Badge bg="yellow.400" color="gray.900" borderRadius="full" fontSize="10px">
-                      {discountLabel}
-                    </Badge>
-                  )}
-                </HStack>
-                <Text fontWeight="800" fontSize="md" noOfLines={1}>
-                  {title.trim() || "Weekend Flash Sale Preview"}
-                </Text>
-                <Text fontSize="xs" color="whiteAlpha.900" noOfLines={2} mt={0.5}>
-                  {subtitle.trim() || "Limited-time offers from verified local stores"}
-                </Text>
-                <HStack spacing={2} mt={3}>
-                  <Badge bg="blackAlpha.400" color="white" px={2.5} py={1} borderRadius="8px">
-                    05h : 42m : 18s
-                  </Badge>
-                  <Button size="xs" bg="white" color="gray.900" borderRadius="full">
-                    {ctaText || "Shop Now"}
-                  </Button>
-                </HStack>
-              </Box>
-              {bannerImageUrl.trim() && /^https?:\/\//i.test(bannerImageUrl.trim()) && (
+                )}
+              </HStack>
+              <Text
+                fontWeight="900"
+                fontSize="lg"
+                lineHeight="1.15"
+                noOfLines={1}
+                textTransform="capitalize"
+              >
+                {title.trim() || "Weekend Flash Sale Preview"}
+              </Text>
+              <Text fontSize="xs" color="whiteAlpha.900" noOfLines={2} mt={1}>
+                {subtitle.trim() || "Limited-time offers from verified local stores"}
+              </Text>
+
+              {(() => {
+                const targetMs = endsAt ? new Date(endsAt).getTime() : Date.now() + 21000000;
+                const diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+                const hrs = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+                const mins = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+                const secs = String(diffSec % 60).padStart(2, "0");
+                return (
+                  <HStack spacing={2} mt={3} flexWrap="wrap">
+                    <HStack spacing={1}>
+                      {[
+                        { val: hrs, unit: "HRS" },
+                        { val: mins, unit: "MIN" },
+                        { val: secs, unit: "SEC" },
+                      ].map((slot) => (
+                        <Box
+                          key={slot.unit}
+                          bg="blackAlpha.400"
+                          border="1px solid"
+                          borderColor="whiteAlpha.300"
+                          borderRadius="8px"
+                          px={2}
+                          py={0.5}
+                          minW="38px"
+                          textAlign="center"
+                        >
+                          <Text fontSize="11px" fontWeight="900" lineHeight="1.1">
+                            {slot.val}
+                          </Text>
+                          <Text fontSize="8px" fontWeight="700" color="whiteAlpha.800">
+                            {slot.unit}
+                          </Text>
+                        </Box>
+                      ))}
+                    </HStack>
+                    <Button
+                      size="xs"
+                      bg="white"
+                      color="gray.900"
+                      borderRadius="full"
+                      px={3.5}
+                      fontWeight="800"
+                      rightIcon={<FiArrowRight />}
+                    >
+                      {ctaText || "Shop Now"}
+                    </Button>
+                  </HStack>
+                );
+              })()}
+            </Box>
+
+            {bannerImageUrl.trim() && /^https?:\/\//i.test(bannerImageUrl.trim()) && (
+              <Box
+                position="absolute"
+                top={0}
+                right={0}
+                bottom={0}
+                w="52%"
+                zIndex={1}
+                pointerEvents="none"
+                sx={{
+                  maskImage: "linear-gradient(to left, rgba(0,0,0,1) 56%, rgba(0,0,0,0) 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to left, rgba(0,0,0,1) 56%, rgba(0,0,0,0) 100%)",
+                }}
+              >
                 <Image
                   src={bannerImageUrl.trim()}
                   alt="Preview"
-                  w="76px"
-                  h="76px"
-                  borderRadius="14px"
+                  w="full"
+                  h="full"
                   objectFit="cover"
-                  flexShrink={0}
+                  objectPosition="center 25%"
                 />
-              )}
-            </Flex>
+              </Box>
+            )}
           </Box>
 
           <CustomInput
