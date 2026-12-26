@@ -45,6 +45,7 @@ import { IoReceiptOutline } from "react-icons/io5";
 import AddressModal from "../../../../component/Cart/component/DeliveryAddressModal/DelivaryAddressModal";
 import ConfirmationModal from "../../../../component/common/ConfirmationModal/ConfirmationModal";
 import stores from "../../../../store/stores";
+import { useDeliveryEstimate } from "../../../../hooks/useDeliveryEstimate";
 
 const FREE_SHIPPING_THRESHOLD = 500;
 const FALLBACK_IMAGE =
@@ -462,20 +463,21 @@ const CartSection = observer(() => {
     return cartStore.cartItems.filter((item) => Boolean(item.product));
   }, [cartStore.cartItems]);
 
-  const isFreeDelivery = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
-  const deliveryFee = isFreeDelivery ? 0 : 40;
-  const grandTotal = subtotal + deliveryFee;
-  const progressToFree = Math.min(
-    100,
-    Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100)
-  );
-
   const currentAddress = useMemo(() => {
     return (
       addresses.find((a: any) => (a._id || a.id) === selectedAddress) ||
       addresses[0]
     );
   }, [addresses, selectedAddress]);
+
+  const deliveryEst = useDeliveryEstimate(validCartItems, currentAddress, "delivery");
+  const isFreeDelivery = deliveryEst.isFreeDelivery || subtotal === 0;
+  const deliveryFee = validCartItems.length === 0 ? 0 : deliveryEst.deliveryFee;
+  const grandTotal = subtotal + deliveryFee;
+  const activeThreshold = deliveryEst.freeDeliveryAbove || FREE_SHIPPING_THRESHOLD;
+  const progressToFree = activeThreshold > 0
+    ? Math.min(100, Math.round((subtotal / activeThreshold) * 100))
+    : 100;
 
   const isEmpty = validCartItems.length === 0;
 
@@ -702,7 +704,9 @@ const CartSection = observer(() => {
                   >
                     {isFreeDelivery
                       ? "You have qualified for FREE Delivery!"
-                      : `Add ₹${FREE_SHIPPING_THRESHOLD - subtotal} more for FREE Delivery!`}
+                      : !deliveryEst.freeDeliveryEligible
+                      ? `Delivery Charge: ₹${deliveryFee}${deliveryEst.distanceKm !== null ? ` (${deliveryEst.distanceKm} km away)` : ""}`
+                      : `Add ₹${deliveryEst.amountToFreeDelivery} more for FREE Delivery!`}
                   </Text>
                 </HStack>
 
@@ -710,7 +714,7 @@ const CartSection = observer(() => {
                 <DeliveryTruckIllustration />
               </Flex>
 
-              {!isFreeDelivery && (
+              {!isFreeDelivery && deliveryEst.freeDeliveryEligible && (
                 <Box mt={2.5}>
                   <Progress
                     value={progressToFree}

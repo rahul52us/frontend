@@ -40,6 +40,7 @@ import ConfirmationModal from "../../../common/ConfirmationModal/ConfirmationMod
 import CartItem from "../CartItem/CartItem";
 import AddressModal from "../DeliveryAddressModal/DelivaryAddressModal";
 import useRegisterOverlay from "../../../../hooks/useRegisterOverlay";
+import { useDeliveryEstimate } from "../../../../hooks/useDeliveryEstimate";
 
 const FREE_SHIPPING_THRESHOLD = 500;
 const DELIVERY_FEE = 50;
@@ -201,20 +202,21 @@ const CartDrawer = observer(
       return sum + price * (item.quantity || 1);
     }, 0);
 
-    const isEmpty = cartStore.cartItems.length === 0;
-    const isFreeDelivery = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
-    const deliveryFee = isFreeDelivery ? 0 : DELIVERY_FEE;
-    const grandTotal = subtotal + deliveryFee;
-    const amountToFreeDelivery = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-    const progressToFree = Math.min(
-      100,
-      Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100),
-    );
-
     const currentAddress =
       addresses.find((address: any) =>
         (address._id || address.id) === selectedAddress,
       ) || addresses[0];
+
+    const deliveryEst = useDeliveryEstimate(cartStore.cartItems, currentAddress, "delivery");
+    const isEmpty = cartStore.cartItems.length === 0;
+    const isFreeDelivery = deliveryEst.isFreeDelivery || subtotal === 0;
+    const deliveryFee = isEmpty ? 0 : deliveryEst.deliveryFee;
+    const grandTotal = subtotal + deliveryFee;
+    const activeThreshold = deliveryEst.freeDeliveryAbove || FREE_SHIPPING_THRESHOLD;
+    const amountToFreeDelivery = deliveryEst.amountToFreeDelivery;
+    const progressToFree = activeThreshold > 0
+      ? Math.min(100, Math.round((subtotal / activeThreshold) * 100))
+      : 100;
 
     const hasAddress = Boolean(
       currentAddress &&
@@ -440,16 +442,22 @@ const CartDrawer = observer(
                         >
                           {isFreeDelivery
                             ? "You’ve unlocked free delivery"
+                            : !deliveryEst.freeDeliveryEligible
+                            ? `Delivery fee: ₹${formatAmount(deliveryFee)}${deliveryEst.distanceKm !== null ? ` (${deliveryEst.distanceKm} km)` : ""}`
                             : `Add ₹${formatAmount(amountToFreeDelivery)} more for free delivery`}
                         </Text>
                         <Text fontSize="11px" color={mutedText} mt={0.5}>
                           {isFreeDelivery
-                            ? "A little saving on this order"
-                            : `₹${formatAmount(subtotal)} of ₹${FREE_SHIPPING_THRESHOLD}`}
+                            ? deliveryEst.distanceKm !== null
+                              ? `Free delivery applied (${deliveryEst.distanceKm} km)`
+                              : "A little saving on this order"
+                            : !deliveryEst.freeDeliveryEligible
+                            ? "Free delivery unavailable for this distance/shop"
+                            : `₹${formatAmount(subtotal)} of ₹${activeThreshold}`}
                         </Text>
                       </Box>
 
-                      {!isFreeDelivery && (
+                      {!isFreeDelivery && deliveryEst.freeDeliveryEligible && (
                         <Text
                           fontSize="xs"
                           color={accentText}

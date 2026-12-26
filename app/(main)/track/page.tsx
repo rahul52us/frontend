@@ -90,8 +90,8 @@ function PublicOrderTrackContent() {
   }, [trackingData?.deliverySlot]);
 
   return (
-    <Box minH="80vh" bg="var(--color-bg, #F8FAFC)" py={{ base: 6, md: 10 }} px={3}>
-      <Container maxW="3xl" p={0}>
+    <Box minH="80vh" bg="var(--color-bg, #F8FAFC)" py={{ base: 4, md: 6 }} px={{ base: 3, md: 6, lg: 10 }}>
+      <Container maxW="full" p={0}>
         {loading ? (
           <VStack
             spacing={4}
@@ -304,8 +304,8 @@ export default function PublicOrderTrackPage() {
   return (
     <Suspense
       fallback={
-        <Box minH="80vh" py={10} px={3}>
-          <Container maxW="3xl">
+        <Box minH="80vh" py={{ base: 4, md: 6 }} px={{ base: 3, md: 6, lg: 10 }}>
+          <Container maxW="full" p={0}>
             <Skeleton h="220px" borderRadius="2xl" />
           </Container>
         </Box>

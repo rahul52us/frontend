@@ -74,7 +74,7 @@ import { IoReceiptOutline } from "react-icons/io5";
 import AddressModal from "../../component/Cart/component/DeliveryAddressModal/DelivaryAddressModal";
 import stores from "../../store/stores";
 
-const FREE_SHIPPING_THRESHOLD = 499;
+const FREE_SHIPPING_THRESHOLD = 500;
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&q=80";
 
@@ -1148,7 +1148,7 @@ const CheckoutClient = memo(
           : undefined;
 
       const isFreeDelivery =
-        subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0;
+        subtotal > FREE_SHIPPING_THRESHOLD || subtotal === 0;
       const deliveryFee =
         quoteDelivery !== undefined
           ? quoteDelivery
