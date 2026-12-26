@@ -161,12 +161,28 @@ export const AddressesSection = memo(observer(() => {
   return (
     <Box>
       {/* Header (hidden on mobile where sticky bar handles title & + Add new) */}
-      <Flex display={{ base: "none", md: "flex" }} justify="space-between" align="center" gap={3} mb={5}>
+      <Flex
+        display={{ base: "none", md: "flex" }}
+        justify="space-between"
+        align="center"
+        gap={3}
+        mb={3.5}
+        pb={3}
+        borderBottom="1px solid"
+        borderColor="var(--color-border)"
+      >
         <Box minW={0}>
-          <Heading as="h2" size="md" color={headingColor}>
+          <Heading
+            as="h2"
+            fontSize={{ base: "md", md: "lg" }}
+            fontWeight="700"
+            lineHeight="1.25"
+            letterSpacing="-0.01em"
+            color={headingColor}
+          >
             My addresses
           </Heading>
-          <Text fontSize="sm" color={mutedColor} mt={0.5}>
+          <Text fontSize="xs" color={mutedColor} mt={0.5}>
             Where we deliver your orders
           </Text>
         </Box>

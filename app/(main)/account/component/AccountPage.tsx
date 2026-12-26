@@ -706,16 +706,28 @@ const AccountPage = observer(() => {
                 border="1px solid"
                 borderColor={borderColor}
               >
-                <CardBody p={{ base: 4, sm: 6, md: 8 }}>
+                <CardBody p={{ base: 3.5, sm: 5, md: 5 }}>
                   {activeTab === "details" && <ProfileSection user={user} />}
                   {activeTab === "orders" && <OrdersSection />}
                   {activeTab === "addresses" && <AddressesSection />}
                   {activeTab === "wallet" && <WalletSection />}
                   {activeTab === "following" && (
-                    <VStack align="stretch" spacing={4}>
-                      <Flex justify="space-between" align="center">
+                    <VStack align="stretch" spacing={3.5}>
+                      <Flex
+                        justify="space-between"
+                        align="center"
+                        pb={3}
+                        borderBottom="1px solid"
+                        borderColor={borderColor}
+                      >
                         <Box>
-                          <Text fontSize="lg" fontWeight="800" color={textColor}>
+                          <Text
+                            fontSize={{ base: "md", md: "lg" }}
+                            fontWeight="700"
+                            lineHeight="1.25"
+                            letterSpacing="-0.01em"
+                            color={textColor}
+                          >
                             Following Shops
                           </Text>
                           <Text fontSize="xs" color={mutedText}>

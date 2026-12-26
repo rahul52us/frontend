@@ -506,11 +506,11 @@ const CartSection = observer(() => {
   return (
     <Box
       bg={{ base: "transparent", md: cSurface }}
-      borderRadius={{ base: "0", md: "24px" }}
+      borderRadius={{ base: "0", md: "2xl" }}
       border={{ base: "none", md: "1px solid" }}
       borderColor={cBorder}
-      boxShadow={{ base: "none", md: "0 4px 20px -2px rgba(15, 23, 42, 0.04)" }}
-      p={{ base: 0, sm: 2, md: 6, lg: 7 }}
+      boxShadow={{ base: "none", md: "sm" }}
+      p={{ base: 0, sm: 3, md: 5 }}
       position="relative"
     >
       {/* ===================================================================
@@ -520,32 +520,33 @@ const CartSection = observer(() => {
         display={{ base: isEmpty ? "none" : "flex", md: "flex" }}
         justify="space-between"
         align="center"
-        pb={{ base: 3, md: 4 }}
+        pb={3}
         borderBottom="1px solid"
         borderColor={cBorder}
         flexWrap="wrap"
         gap={3}
       >
         {/* Left: Icon + "My Cart" + Item Count Pill Badge (hidden on mobile where sticky header shows it) */}
-        <HStack spacing={3} align="center" display={{ base: "none", md: "flex" }}>
+        <HStack spacing={2.5} align="center" display={{ base: "none", md: "flex" }}>
           <Flex
-            boxSize={{ base: "38px", sm: "44px" }}
+            boxSize="34px"
             bg={cPrimarySoft}
-            borderRadius="12px"
+            borderRadius="10px"
             align="center"
             justify="center"
             color={cPrimary}
             flexShrink={0}
           >
-            <Icon as={FiShoppingBag} boxSize={{ base: "18px", sm: "22px" }} />
+            <Icon as={FiShoppingBag} boxSize="17px" />
           </Flex>
 
           <Heading
-            size="lg"
-            fontSize={{ base: "20px", sm: "24px" }}
-            fontWeight="800"
+            as="h2"
+            fontSize={{ base: "md", md: "lg" }}
+            fontWeight="700"
+            lineHeight="1.25"
             color={cText}
-            letterSpacing="-0.02em"
+            letterSpacing="-0.01em"
           >
             My Cart
           </Heading>

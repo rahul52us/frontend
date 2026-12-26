@@ -166,6 +166,35 @@ const OrderDetailsPanel = ({
           <Text>Items Subtotal:</Text>
           <Text fontWeight="600">₹{INR_FORMATTER.format(itemsSubtotal)}</Text>
         </HStack>
+        {(() => {
+          const itemsTax = (Array.isArray(order?.items) ? order.items : []).reduce(
+            (s: number, it: any) => s + Number(it?.tax || 0),
+            0
+          );
+          const deliveryBreakup = (order?.quote?.breakup || []).filter(
+            (b: any) => b.title_type === "delivery"
+          );
+          const deliveryFee = deliveryBreakup.reduce(
+            (s: number, b: any) => s + parseFloat(b?.price?.value || "0"),
+            0
+          );
+          return (
+            <>
+              {itemsTax > 0 && (
+                <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)" mb={1}>
+                  <Text>Tax (GST):</Text>
+                  <Text fontWeight="600">₹{INR_FORMATTER.format(itemsTax)}</Text>
+                </HStack>
+              )}
+              <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)" mb={1}>
+                <Text>Delivery Charge:</Text>
+                <Text fontWeight="700" color={deliveryFee > 0 ? "var(--color-text-primary)" : "green.500"}>
+                  {deliveryFee > 0 ? `₹${INR_FORMATTER.format(deliveryFee)}` : "FREE"}
+                </Text>
+              </HStack>
+            </>
+          );
+        })()}
         {order?.couponCode && Number(order?.couponDiscount || 0) > 0 && (
           <HStack justify="space-between" fontSize="xs" color="green.500" mb={1}>
             <Text>Coupon ({order.couponCode}):</Text>

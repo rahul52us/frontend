@@ -165,9 +165,16 @@ export const WalletSection = memo(
     };
 
     return (
-      <VStack align="stretch" spacing={5}>
-        <Box>
-          <Heading as="h2" fontSize={{ base: "lg", md: "xl" }} fontWeight="800" color={titleCol}>
+      <VStack align="stretch" spacing={3.5}>
+        <Box pb={3} borderBottom="1px solid" borderColor={borderCol}>
+          <Heading
+            as="h2"
+            fontSize={{ base: "md", md: "lg" }}
+            fontWeight="700"
+            lineHeight="1.25"
+            letterSpacing="-0.01em"
+            color={titleCol}
+          >
             Wallet &amp; Referrals
           </Heading>
           <Text fontSize="xs" color={mutedCol} mt={0.5}>

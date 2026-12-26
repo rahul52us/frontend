@@ -340,9 +340,16 @@ class OrderStore {
       return Promise.reject(err?.response?.data || err);
     }
   };
-  fetchMyOrders = async () => {
+  fetchMyOrders = async (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+    startDate?: string;
+    endDate?: string;
+  }) => {
     try {
-      const { data } = await axios.get("/order/my-orders");
+      const { data } = await axios.get("/order/my-orders", { params });
       return data;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err);

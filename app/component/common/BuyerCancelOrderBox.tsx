@@ -1,13 +1,17 @@
 "use client";
 
 import {
-  Box,
   Button,
-  HStack,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  ModalOverlay,
   Text,
   Textarea,
   useToast,
-  VStack,
 } from "@chakra-ui/react";
 import axios from "axios";
 import React, { useState } from "react";
@@ -87,65 +91,77 @@ export const BuyerCancelOrderBox: React.FC<BuyerCancelOrderBoxProps> = ({
     }
   };
 
-  if (!showCancelForm) {
-    return (
+  return (
+    <>
       <Button
         size={size}
+        h="30px"
+        px={3}
         w={fullWidthButton ? "full" : undefined}
         colorScheme="red"
         variant="outline"
-        borderRadius="12px"
+        borderRadius="full"
+        fontWeight="700"
         onClick={() => setShowCancelForm(true)}
       >
         {buttonLabel || (itemId ? "Cancel Item" : "Cancel Order")}
       </Button>
-    );
-  }
 
-  return (
-    <Box
-      p={3}
-      borderRadius="xl"
-      bg="var(--color-surface-soft, rgba(0,0,0,0.03))"
-      borderWidth="1px"
-      borderColor="var(--color-border, rgba(148,163,184,0.3))"
-    >
-      <VStack align="stretch" spacing={2}>
-        <Text fontSize="xs" fontWeight="700">
-          Reason for cancellation
-        </Text>
-        <Textarea
-          size="sm"
-          rows={2}
-          borderRadius="10px"
-          placeholder="Enter reason (min 3 characters)"
-          value={cancelReason}
-          onChange={(e) => setCancelReason(e.target.value)}
-        />
-        <HStack spacing={2}>
-          <Button
-            size={size}
-            flex={1}
-            variant="ghost"
-            onClick={() => {
-              setShowCancelForm(false);
-              setCancelReason("");
-            }}
-            isDisabled={cancelling}
-          >
-            Keep Order
-          </Button>
-          <Button
-            size={size}
-            flex={1}
-            colorScheme="red"
-            onClick={handleConfirmCancel}
-            isLoading={cancelling}
-          >
-            Confirm Cancel
-          </Button>
-        </HStack>
-      </VStack>
-    </Box>
+      <Modal
+        isOpen={showCancelForm}
+        onClose={() => {
+          if (!cancelling) {
+            setShowCancelForm(false);
+            setCancelReason("");
+          }
+        }}
+        isCentered
+        size="sm"
+      >
+        <ModalOverlay backdropFilter="blur(4px)" />
+        <ModalContent borderRadius="2xl" mx={3}>
+          <ModalHeader fontSize="md" fontWeight="800" pb={1}>
+            {itemId ? "Cancel Item" : "Cancel Order"}
+          </ModalHeader>
+          <ModalCloseButton isDisabled={cancelling} />
+          <ModalBody pb={3}>
+            <Text fontSize="xs" color="gray.500" mb={2.5}>
+              Please tell us why you want to cancel (min 3 characters):
+            </Text>
+            <Textarea
+              size="sm"
+              rows={3}
+              borderRadius="xl"
+              placeholder="Enter cancellation reason..."
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+            />
+          </ModalBody>
+          <ModalFooter gap={2} pt={1}>
+            <Button
+              size="sm"
+              variant="ghost"
+              borderRadius="full"
+              onClick={() => {
+                setShowCancelForm(false);
+                setCancelReason("");
+              }}
+              isDisabled={cancelling}
+            >
+              Keep Order
+            </Button>
+            <Button
+              size="sm"
+              colorScheme="red"
+              borderRadius="full"
+              onClick={handleConfirmCancel}
+              isLoading={cancelling}
+            >
+              Confirm Cancel
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+    </>
   );
 };

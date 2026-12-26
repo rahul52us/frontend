@@ -411,19 +411,29 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
   }, [user?.socialLinks]);
 
   return (
-    <VStack spacing={5} align="stretch">
+    <VStack spacing={3.5} align="stretch">
       {/* Header */}
-      <Flex justify="space-between" align="center" gap={3}>
+      <Flex
+        justify="space-between"
+        align="center"
+        gap={3}
+        pb={3}
+        borderBottom="1px solid"
+        borderColor="var(--color-border)"
+      >
         <Box minW={0}>
           <Heading
             as="h2"
-            size="md"
+            fontSize={{ base: "md", md: "lg" }}
+            fontWeight="700"
+            lineHeight="1.25"
+            letterSpacing="-0.01em"
             color={headingColor}
             display={{ base: isEditing ? "block" : "none", md: "block" }}
           >
             {isEditing ? "Edit profile" : "Profile details"}
           </Heading>
-          <Text fontSize={{ base: "xs", md: "sm" }} color={mutedColor} mt={{ base: 0, md: 0.5 }}>
+          <Text fontSize="xs" color={mutedColor} mt={0.5}>
             {isEditing
               ? "Change your details, then save."
               : "Your contact information and links."}

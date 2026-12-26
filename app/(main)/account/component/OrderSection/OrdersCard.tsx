@@ -28,9 +28,12 @@ import {
   WrapItem,
 } from "@chakra-ui/react";
 import axios from "axios";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { observer } from "mobx-react-lite";
 import { FaRupeeSign, FaStar } from "react-icons/fa";
-import { FiCamera, FiChevronDown, FiChevronUp, FiClock, FiPackage, FiRepeat, FiRotateCcw, FiShare2, FiX } from "react-icons/fi";
+import { FiCamera, FiChevronDown, FiChevronUp, FiClock, FiDownload, FiPackage, FiRepeat, FiRotateCcw, FiShare2, FiX } from "react-icons/fi";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderDetailsPanel from "./OrderDetailsPanel";
 import OrderTrackingPanel from "./OrderTrackingPanel";
@@ -95,6 +98,7 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   const [submittingRating, setSubmittingRating] = useState<boolean>(false);
   const [isReordering, setIsReordering] = useState<boolean>(false);
   const [reorderingProductId, setReorderingProductId] = useState<string | null>(null);
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState<boolean>(false);
 
   const openRatingModal = useCallback((item: OrderItem) => {
     setRatingItem(item);
@@ -396,108 +400,151 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
     });
   }, [order?._id, order?.orderId, orderItems, toast]);
 
+  const handleDownloadInvoice = useCallback(async () => {
+    if (isDownloadingInvoice || !order?._id) return;
+    setIsDownloadingInvoice(true);
+    try {
+      const res = await axios.get(`/order/${order._id}/invoice`, {
+        responseType: "blob",
+      });
+      const fileName = `Invoice-${String(order.orderId || order._id)}.pdf`;
+      const blob = new Blob([res.data], { type: "application/pdf" });
+
+      if (Capacitor.isNativePlatform()) {
+        const base64Data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = String(reader.result || "");
+            const idx = result.indexOf(",");
+            resolve(idx >= 0 ? result.slice(idx + 1) : result);
+          };
+          reader.onerror = () => reject(new Error("Failed to read PDF"));
+          reader.readAsDataURL(blob);
+        });
+        const written = await Filesystem.writeFile({
+          path: fileName,
+          data: base64Data,
+          directory: Directory.Cache,
+        });
+        await Share.share({
+          title: fileName,
+          files: [written.uri],
+          dialogTitle: "Save or Share Invoice",
+        });
+      } else {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", fileName);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+      }
+      toast({
+        title: "Invoice downloaded",
+        status: "success",
+        duration: 2500,
+        isClosable: true,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Could not download invoice",
+        description: err?.response?.data?.message || "Please try again.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  }, [isDownloadingInvoice, order?._id, order?.orderId, toast]);
+
   return (
     <Box
       bg="var(--color-surface)"
       borderWidth="1px"
       borderColor="var(--color-border)"
-      borderRadius={{ base: "xl", md: "2xl" }}
-      boxShadow="sm"
+      borderRadius={{ base: "2xl", md: "2xl" }}
+      boxShadow="0 2px 10px rgba(15, 23, 42, 0.04)"
       overflow="hidden"
       transition="all 0.2s ease"
       _hover={{
         borderColor: "var(--color-border-strong)",
-        boxShadow: "md",
+        boxShadow: "0 8px 24px -6px rgba(15, 23, 42, 0.08)",
       }}
     >
-      {/* ─── Card Header ─── */}
+      {/* ─── Card Header (Zepto / Flipkart App Style) ─── */}
       <Box
-        px={{ base: 4, sm: 5, md: 6 }}
-        py={{ base: 3.5, md: 4 }}
+        px={{ base: 3.5, sm: 5, md: 6 }}
+        py={{ base: 3, md: 3.5 }}
         bg="var(--color-surface-soft)"
         borderBottom="1px solid"
         borderColor="var(--color-border)"
       >
         <Flex
-          direction={{ base: "column", sm: "row" }}
           justify="space-between"
-          align={{ base: "stretch", sm: "center" }}
+          align={{ base: "flex-start", sm: "center" }}
           gap={2.5}
         >
-          <HStack spacing={3} align="center" flexWrap="wrap">
-            <Box
-              p={2}
-              borderRadius="lg"
-              bg="var(--color-surface)"
-              borderWidth="1px"
-              borderColor="var(--color-border)"
-              color="var(--color-primary)"
-              display={{ base: "none", sm: "flex" }}
-            >
-              <Icon as={FiPackage} boxSize={4} />
-            </Box>
-            <VStack align="start" spacing={0.5}>
-              <HStack spacing={2}>
-                <Text
-                  fontSize={{ base: "sm", md: "md" }}
-                  fontWeight="800"
+          <VStack align="start" spacing={1} minW={0} flex={1}>
+            <HStack spacing={2} flexWrap="wrap" align="center">
+              <OrderStatusBadge status={order?.orderStatus || "pending"} />
+              {companyName && (
+                <Badge
+                  fontSize="2xs"
+                  borderRadius="full"
+                  px={2.5}
+                  py={0.5}
+                  bg="var(--color-surface)"
                   color="var(--color-text-primary)"
-                  letterSpacing="-0.01em"
+                  borderWidth="1px"
+                  borderColor="var(--color-border)"
+                  textTransform="capitalize"
+                  fontWeight="700"
                 >
-                  Order #{order?.orderId}
-                </Text>
-                {order?.isReplacementOrder && (
-                  <Badge colorScheme="purple" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
-                    Exchange Replacement
-                  </Badge>
-                )}
-                {order?.deliveryPartner === "seller" && (
-                  <Badge colorScheme="teal" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
-                    Seller Delivery
-                  </Badge>
-                )}
-                {order?.deliveryPartner === "pickup" && (
-                  <Badge colorScheme="blue" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
-                    Store Pickup
-                  </Badge>
-                )}
-                {companyName && (
-                  <Badge
-                    fontSize="2xs"
-                    borderRadius="full"
-                    px={2}
-                    py={0.5}
-                    bg="var(--color-surface)"
-                    color="var(--color-text-secondary)"
-                    borderWidth="1px"
-                    borderColor="var(--color-border)"
-                    textTransform="capitalize"
-                    display={{ base: "none", md: "inline-flex" }}
-                  >
-                    {companyName}
-                  </Badge>
-                )}
-              </HStack>
-              <HStack spacing={1.5} color="var(--color-text-secondary)" fontSize="xs">
-                <Icon as={FiClock} boxSize={3} />
-                <Text>{formattedDate}</Text>
-                <Text>•</Text>
-                <Text>
-                  {orderItems.length} {orderItems.length === 1 ? "item" : "items"} ({totalQuantity} pcs)
-                </Text>
-              </HStack>
-            </VStack>
-          </HStack>
+                  {companyName}
+                </Badge>
+              )}
+              {order?.isReplacementOrder && (
+                <Badge colorScheme="purple" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
+                  Replacement
+                </Badge>
+              )}
+              {order?.deliveryPartner === "seller" && (
+                <Badge colorScheme="teal" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
+                  Seller Delivery
+                </Badge>
+              )}
+              {order?.deliveryPartner === "pickup" && (
+                <Badge colorScheme="blue" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
+                  Store Pickup
+                </Badge>
+              )}
+            </HStack>
 
-          <Flex align="center" justify={{ base: "space-between", sm: "flex-end" }} gap={2}>
-            <OrderStatusBadge status={order?.orderStatus || "pending"} />
-          </Flex>
+              <Text color="var(--color-text-secondary)" fontSize="11px" noOfLines={1}>
+                {formattedDate} • {orderItems.length} {orderItems.length === 1 ? "item" : "items"} • #{String(order?.orderId || "").slice(-8)}
+              </Text>
+          </VStack>
+
+          <VStack align="end" spacing={0} flexShrink={0}>
+            <Text fontSize="10px" color="var(--color-text-secondary)" fontWeight="600" textTransform="uppercase">
+              Total
+            </Text>
+            <HStack spacing={0.5} color="var(--color-primary)">
+              <Icon as={FaRupeeSign} boxSize={3} />
+              <Text fontSize={{ base: "md", md: "lg" }} fontWeight="900" lineHeight="1.1">
+                {INR_FORMATTER.format(orderTotal)}
+              </Text>
+            </HStack>
+          </VStack>
         </Flex>
       </Box>
 
       {/* ─── Card Body ─── */}
-      <Box p={{ base: 4, sm: 5, md: 6 }}>
-        <VStack align="stretch" spacing={3.5}>
+      <Box px={{ base: 3.5, sm: 5, md: 6 }} py={{ base: 2, sm: 3 }}>
+        <VStack align="stretch" spacing={0} divider={<Divider borderColor="var(--color-border)" />}>
           {orderItems.map((item, index) => {
             const fulfillment = Array.isArray(order?.fulfillments)
               ? order.fulfillments.find(
@@ -548,32 +595,87 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
     });
   }, [order?._id, order?.orderId, orderItems, toast]);
 
+  const handleDownloadInvoice = useCallback(async () => {
+    if (isDownloadingInvoice || !order?._id) return;
+    setIsDownloadingInvoice(true);
+    try {
+      const res = await axios.get(`/order/${order._id}/invoice`, {
+        responseType: "blob",
+      });
+      const fileName = `Invoice-${String(order.orderId || order._id)}.pdf`;
+      const blob = new Blob([res.data], { type: "application/pdf" });
+
+      if (Capacitor.isNativePlatform()) {
+        const base64Data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = String(reader.result || "");
+            const idx = result.indexOf(",");
+            resolve(idx >= 0 ? result.slice(idx + 1) : result);
+          };
+          reader.onerror = () => reject(new Error("Failed to read PDF"));
+          reader.readAsDataURL(blob);
+        });
+        const written = await Filesystem.writeFile({
+          path: fileName,
+          data: base64Data,
+          directory: Directory.Cache,
+        });
+        await Share.share({
+          title: fileName,
+          files: [written.uri],
+          dialogTitle: "Save or Share Invoice",
+        });
+      } else {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", fileName);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+      }
+      toast({
+        title: "Invoice downloaded",
+        status: "success",
+        duration: 2500,
+        isClosable: true,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Could not download invoice",
+        description: err?.response?.data?.message || "Please try again.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  }, [isDownloadingInvoice, order?._id, order?.orderId, toast]);
+
   return (
               <Flex
                 key={item.fulfillment_id || item.item_id || index}
-                direction={{ base: "column", sm: "row" }}
+                direction="row"
                 justify="space-between"
-                align={{ base: "stretch", sm: "center" }}
-                gap={3.5}
-                p={{ base: 3, sm: 3.5 }}
-                borderRadius="xl"
-                bg="var(--color-surface-soft)"
-                borderWidth="1px"
-                borderColor="var(--color-border)"
-                opacity={isItemCancelled ? 0.65 : 1}
-                transition="all 0.15s ease"
+                align="center"
+                gap={2.5}
+                py={{ base: 2, sm: 2.5 }}
+                opacity={isItemCancelled ? 0.6 : 1}
               >
-                <HStack spacing={3.5} align="center" minW={0} flex={1}>
+                <HStack spacing={2.5} align="center" minW={0} flex={1}>
                   <Box
-                    w={{ base: "60px", sm: "70px" }}
-                    h={{ base: "60px", sm: "70px" }}
+                    w={{ base: "44px", sm: "56px" }}
+                    h={{ base: "44px", sm: "56px" }}
                     borderRadius="lg"
                     overflow="hidden"
-                    bg="var(--color-surface)"
+                    bg="var(--color-surface-soft)"
                     borderWidth="1px"
                     borderColor="var(--color-border)"
                     flexShrink={0}
-                    p={1}
+                    p={0.5}
                   >
                     <Image
                       src={item.productImage || "/placeholder.png"}
@@ -589,36 +691,32 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                   <VStack align="start" spacing={1} minW={0} flex={1}>
                     <HStack spacing={2} align="center" flexWrap="wrap">
                       <Text
-                        fontSize="sm"
+                        fontSize={{ base: "xs", sm: "sm" }}
                         fontWeight="700"
                         color="var(--color-text-primary)"
-                        noOfLines={2}
+                        noOfLines={1}
                         lineHeight="1.3"
                         textDecoration={isItemCancelled ? "line-through" : undefined}
                       >
                         {item.productName}
                       </Text>
+                      {item.isFreebie && (
+                        <Badge colorScheme="green" borderRadius="full" fontSize="2xs" px={2}>
+                          FREE GIFT
+                        </Badge>
+                      )}
                       {isItemCancelled && (
                         <Badge colorScheme="red" borderRadius="full" fontSize="2xs" px={2}>
                           Cancelled
                         </Badge>
                       )}
                     </HStack>
-                    <HStack spacing={2} fontSize="xs" color="var(--color-text-secondary)">
-                      <Badge
-                        borderRadius="full"
-                        px={2}
-                        py={0.2}
-                        fontSize="2xs"
-                        bg="var(--color-surface)"
-                        color="var(--color-primary)"
-                        borderWidth="1px"
-                        borderColor="var(--color-border)"
-                      >
-                        Qty: {item.quantity}
-                      </Badge>
-                      <Text>₹{INR_FORMATTER.format(Number(item.unitPrice || 0))} each</Text>
-                    </HStack>
+                    <Text fontSize="xs" color="var(--color-text-secondary)">
+                      Qty {item.quantity}
+                      {Number(item.quantity || 1) > 1
+                        ? ` × ₹${INR_FORMATTER.format(Number(item.unitPrice || 0))}`
+                        : ""}
+                    </Text>
                   </VStack>
                 </HStack>
 
@@ -634,7 +732,9 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                     <Icon as={FaRupeeSign} boxSize={3.5} />
                     <Text>{INR_FORMATTER.format(Number(item.unitPrice || 0) * Number(item.quantity || 1))}</Text>
                   </Flex>
-                  {canCancelThisItem && cancelTargetId && (
+                  {canCancelThisItem &&
+                    cancelTargetId &&
+                    orderItems.filter((it) => !it?.isFreebie && Number(it?.unitPrice || 0) > 0).length > 1 && (
                     <BuyerCancelOrderBox
                       orderId={order._id}
                       itemId={cancelTargetId}
@@ -705,89 +805,98 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
           </Box>
         </Collapse>
 
-        <Divider my={4} borderColor="var(--color-border)" />
+        <Divider my={2.5} borderColor="var(--color-border)" />
 
-        {(canCancel || canRequestReturn || canBuyAgain) && (
-          <Flex mb={3} gap={2} flexWrap="wrap" align="center">
+        <Flex
+          direction={{ base: "column", sm: "row" }}
+          justify="space-between"
+          align={{ base: "stretch", sm: "center" }}
+          gap={2}
+        >
+          <Button
+            size="xs"
+            variant="ghost"
+            px={1}
+            h="28px"
+            fontSize="xs"
+            fontWeight="700"
+            color="var(--color-text-secondary)"
+            _hover={{ color: "var(--color-primary)", bg: "transparent" }}
+            rightIcon={<Icon as={isExpanded ? FiChevronUp : FiChevronDown} />}
+            onClick={toggleExpanded}
+            alignSelf="flex-start"
+          >
+            {isExpanded ? "Hide Details" : "View Order Details"}
+          </Button>
+
+          <Flex gap={2} flexWrap="wrap" justify={{ base: "flex-start", sm: "flex-end" }} align="center">
+            <Button
+              size="xs"
+              h="30px"
+              px={3}
+              variant="outline"
+              colorScheme="purple"
+              borderRadius="full"
+              fontWeight="700"
+              leftIcon={<Icon as={FiShare2} />}
+              onClick={handleShareTracking}
+            >
+              Track
+            </Button>
+            {normalizedOrderStatus !== "initialized" && (
+              <Button
+                size="xs"
+                h="30px"
+                px={3}
+                variant="outline"
+                colorScheme="teal"
+                borderRadius="full"
+                fontWeight="700"
+                leftIcon={<Icon as={FiDownload} />}
+                isLoading={isDownloadingInvoice}
+                loadingText="Downloading..."
+                onClick={handleDownloadInvoice}
+              >
+                Invoice
+              </Button>
+            )}
             {canCancel && (
               <BuyerCancelOrderBox orderId={order._id} onOrderUpdated={onOrderUpdated} size="xs" />
             )}
             {canRequestReturn && (
               <Button
                 size="xs"
+                h="30px"
+                px={3}
                 variant="outline"
                 colorScheme="orange"
-                borderRadius="lg"
+                borderRadius="full"
+                fontWeight="700"
                 leftIcon={<Icon as={FiRotateCcw} />}
                 onClick={() => setReturnModalOpen(true)}
               >
-                Request Return / Exchange
+                Return / Exchange
               </Button>
             )}
             {canBuyAgain && (
               <Button
                 size="xs"
+                h="30px"
+                px={3}
                 colorScheme="purple"
-                borderRadius="lg"
+                borderRadius="full"
+                fontWeight="700"
                 leftIcon={<Icon as={FiRepeat} />}
                 isLoading={isReordering}
                 loadingText="Adding..."
                 onClick={() => handleBuyAgain()}
               >
-                Buy Again ({buyAgainItems.length})
+                {buyAgainItems.length > 1
+                  ? `Buy Again (${buyAgainItems.length})`
+                  : "Buy Again"}
               </Button>
             )}
           </Flex>
-        )}
-
-        <Flex
-          direction={{ base: "column", sm: "row" }}
-          justify="space-between"
-          align={{ base: "stretch", sm: "center" }}
-          gap={3}
-        >
-          <HStack spacing={2} flexWrap="wrap">
-            <Button
-              size="xs"
-              variant="ghost"
-              color="var(--color-text-secondary)"
-              _hover={{ color: "var(--color-text-primary)", bg: "var(--color-surface-hover)" }}
-              rightIcon={<Icon as={isExpanded ? FiChevronUp : FiChevronDown} />}
-              onClick={toggleExpanded}
-            >
-              {isExpanded ? "Hide Details" : "View Order Details"}
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              color="purple.500"
-              leftIcon={<Icon as={FiShare2} />}
-              onClick={handleShareTracking}
-            >
-              Share Tracking
-            </Button>
-          </HStack>
-
-          <HStack justify={{ base: "space-between", sm: "flex-end" }} spacing={3}>
-            <Text fontSize="sm" color="var(--color-text-secondary)" fontWeight="600">
-              Total Amount:
-            </Text>
-            <HStack
-              spacing={1}
-              px={3}
-              py={1.5}
-              borderRadius="lg"
-              bg="var(--color-surface-soft)"
-              borderWidth="1px"
-              borderColor="var(--color-border)"
-              color="var(--color-primary)"
-            >
-              <Icon as={FaRupeeSign} boxSize={3.5} />
-              <Text fontSize="lg" fontWeight="900" lineHeight="1">
-                {INR_FORMATTER.format(orderTotal)}
-              </Text>
-            </HStack>
-          </HStack>
         </Flex>
       </Box>
 
@@ -888,6 +997,66 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
         }),
     });
   }, [order?._id, order?.orderId, orderItems, toast]);
+
+  const handleDownloadInvoice = useCallback(async () => {
+    if (isDownloadingInvoice || !order?._id) return;
+    setIsDownloadingInvoice(true);
+    try {
+      const res = await axios.get(`/order/${order._id}/invoice`, {
+        responseType: "blob",
+      });
+      const fileName = `Invoice-${String(order.orderId || order._id)}.pdf`;
+      const blob = new Blob([res.data], { type: "application/pdf" });
+
+      if (Capacitor.isNativePlatform()) {
+        const base64Data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = String(reader.result || "");
+            const idx = result.indexOf(",");
+            resolve(idx >= 0 ? result.slice(idx + 1) : result);
+          };
+          reader.onerror = () => reject(new Error("Failed to read PDF"));
+          reader.readAsDataURL(blob);
+        });
+        const written = await Filesystem.writeFile({
+          path: fileName,
+          data: base64Data,
+          directory: Directory.Cache,
+        });
+        await Share.share({
+          title: fileName,
+          files: [written.uri],
+          dialogTitle: "Save or Share Invoice",
+        });
+      } else {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", fileName);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+      }
+      toast({
+        title: "Invoice downloaded",
+        status: "success",
+        duration: 2500,
+        isClosable: true,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Could not download invoice",
+        description: err?.response?.data?.message || "Please try again.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  }, [isDownloadingInvoice, order?._id, order?.orderId, toast]);
 
   return (
                       <Button
