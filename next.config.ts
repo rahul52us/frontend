@@ -83,6 +83,17 @@ const nextConfig: NextConfig = {
           ],
           destination: `${backendApiBase}/share/og?type=shop`,
         },
+        {
+          source: "/track",
+          has: [
+            {
+              type: "header",
+              key: "user-agent",
+              value: socialCrawlerPattern,
+            },
+          ],
+          destination: `${backendApiBase}/share/og?type=track`,
+        },
       ],
       afterFiles: [
         {

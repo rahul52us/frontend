@@ -30,7 +30,7 @@ import {
 import axios from "axios";
 import { observer } from "mobx-react-lite";
 import { FaRupeeSign, FaStar } from "react-icons/fa";
-import { FiCamera, FiChevronDown, FiChevronUp, FiClock, FiPackage, FiRepeat, FiRotateCcw, FiX } from "react-icons/fi";
+import { FiCamera, FiChevronDown, FiChevronUp, FiClock, FiPackage, FiRepeat, FiRotateCcw, FiShare2, FiX } from "react-icons/fi";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderDetailsPanel from "./OrderDetailsPanel";
 import OrderTrackingPanel from "./OrderTrackingPanel";
@@ -47,6 +47,7 @@ import {
 } from "../../../../utils/orderStatus";
 import { BuyerCancelOrderBox } from "../../../../component/common/BuyerCancelOrderBox";
 import stores from "../../../../store/stores";
+import { shareContent } from "../../../../utils/shareUtils";
 
 interface OrderItem {
   product?: any;
@@ -365,6 +366,35 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
     }
   }, [isReordering, order?._id, reorderingProductId, toast]);
 
+  const handleShareTracking = useCallback(async () => {
+    const trackId = order?.orderId || order?._id;
+    if (!trackId) return;
+    const firstWithImage = orderItems.find(
+      (it: any) =>
+        it?.productImage ||
+        (Array.isArray(it?.product?.images) && it.product.images[0])
+    );
+    const rawImg =
+      firstWithImage?.productImage ||
+      (Array.isArray(firstWithImage?.product?.images) ? firstWithImage.product.images[0] : "");
+    const imageUrl = typeof rawImg === "string" ? rawImg : rawImg?.url || undefined;
+
+    await shareContent({
+      title: `Track Order #${trackId}`,
+      text: `Track my Business Sahayata order #${trackId} live here:`,
+      path: `/track?orderId=${encodeURIComponent(String(trackId))}`,
+      imageUrl,
+      onCopied: () =>
+        toast({
+          title: "Tracking link copied!",
+          description: "Share it on WhatsApp or with anyone — no login needed to view status.",
+          status: "success",
+          duration: 3000,
+          isClosable: true,
+        }),
+    });
+  }, [order?._id, order?.orderId, orderItems, toast]);
+
   return (
     <Box
       bg="var(--color-surface)"
@@ -478,7 +508,36 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
               Number(item.unitPrice || 0) > 0 &&
               Boolean(cancelTargetId);
 
-            return (
+            const handleShareTracking = useCallback(async () => {
+    const trackId = order?.orderId || order?._id;
+    if (!trackId) return;
+    const firstWithImage = orderItems.find(
+      (it: any) =>
+        it?.productImage ||
+        (Array.isArray(it?.product?.images) && it.product.images[0])
+    );
+    const rawImg =
+      firstWithImage?.productImage ||
+      (Array.isArray(firstWithImage?.product?.images) ? firstWithImage.product.images[0] : "");
+    const imageUrl = typeof rawImg === "string" ? rawImg : rawImg?.url || undefined;
+
+    await shareContent({
+      title: `Track Order #${trackId}`,
+      text: `Track my Business Sahayata order #${trackId} live here:`,
+      path: `/track?orderId=${encodeURIComponent(String(trackId))}`,
+      imageUrl,
+      onCopied: () =>
+        toast({
+          title: "Tracking link copied!",
+          description: "Share it on WhatsApp or with anyone — no login needed to view status.",
+          status: "success",
+          duration: 3000,
+          isClosable: true,
+        }),
+    });
+  }, [order?._id, order?.orderId, orderItems, toast]);
+
+  return (
               <Flex
                 key={item.fulfillment_id || item.item_id || index}
                 direction={{ base: "column", sm: "row" }}
@@ -676,17 +735,27 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
           align={{ base: "stretch", sm: "center" }}
           gap={3}
         >
-          <Button
-            size="xs"
-            variant="ghost"
-            color="var(--color-text-secondary)"
-            _hover={{ color: "var(--color-text-primary)", bg: "var(--color-surface-hover)" }}
-            rightIcon={<Icon as={isExpanded ? FiChevronUp : FiChevronDown} />}
-            onClick={toggleExpanded}
-            alignSelf={{ base: "flex-start", sm: "center" }}
-          >
-            {isExpanded ? "Hide Details" : "View Order Details"}
-          </Button>
+          <HStack spacing={2} flexWrap="wrap">
+            <Button
+              size="xs"
+              variant="ghost"
+              color="var(--color-text-secondary)"
+              _hover={{ color: "var(--color-text-primary)", bg: "var(--color-surface-hover)" }}
+              rightIcon={<Icon as={isExpanded ? FiChevronUp : FiChevronDown} />}
+              onClick={toggleExpanded}
+            >
+              {isExpanded ? "Hide Details" : "View Order Details"}
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              color="purple.500"
+              leftIcon={<Icon as={FiShare2} />}
+              onClick={handleShareTracking}
+            >
+              Share Tracking
+            </Button>
+          </HStack>
 
           <HStack justify={{ base: "space-between", sm: "flex-end" }} spacing={3}>
             <Text fontSize="sm" color="var(--color-text-secondary)" fontWeight="600">
@@ -780,7 +849,36 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                 <Flex gap={1.5} flexWrap="wrap">
                   {QUICK_REVIEW_TAGS.map((tag) => {
                     const active = reviewText.toLowerCase().includes(tag.toLowerCase());
-                    return (
+                    const handleShareTracking = useCallback(async () => {
+    const trackId = order?.orderId || order?._id;
+    if (!trackId) return;
+    const firstWithImage = orderItems.find(
+      (it: any) =>
+        it?.productImage ||
+        (Array.isArray(it?.product?.images) && it.product.images[0])
+    );
+    const rawImg =
+      firstWithImage?.productImage ||
+      (Array.isArray(firstWithImage?.product?.images) ? firstWithImage.product.images[0] : "");
+    const imageUrl = typeof rawImg === "string" ? rawImg : rawImg?.url || undefined;
+
+    await shareContent({
+      title: `Track Order #${trackId}`,
+      text: `Track my Business Sahayata order #${trackId} live here:`,
+      path: `/track?orderId=${encodeURIComponent(String(trackId))}`,
+      imageUrl,
+      onCopied: () =>
+        toast({
+          title: "Tracking link copied!",
+          description: "Share it on WhatsApp or with anyone — no login needed to view status.",
+          status: "success",
+          duration: 3000,
+          isClosable: true,
+        }),
+    });
+  }, [order?._id, order?.orderId, orderItems, toast]);
+
+  return (
                       <Button
                         key={tag}
                         size="xs"
