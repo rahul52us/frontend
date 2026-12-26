@@ -65,6 +65,20 @@ function PublicOrderTrackContent() {
     return ORDER_STATUS_ALIAS_MAP[raw] || raw;
   }, [trackingData?.orderStatus]);
 
+  useEffect(() => {
+    if (
+      !orderIdParam ||
+      !trackingData ||
+      ["delivered", "cancelled", "returned", "return_rejected"].includes(normalizedOrderStatus)
+    ) {
+      return;
+    }
+    const timer = setInterval(() => {
+      void fetchTracking();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [fetchTracking, normalizedOrderStatus, orderIdParam, trackingData]);
+
   const currentStepIndex = useMemo(
     () => ORDER_PROGRESS_STEPS.findIndex((s) => s.key === normalizedOrderStatus),
     [normalizedOrderStatus]

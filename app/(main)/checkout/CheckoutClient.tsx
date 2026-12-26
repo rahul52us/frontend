@@ -32,6 +32,7 @@ import {
 } from "@chakra-ui/react";
 import axios from "axios";
 import { observer } from "mobx-react-lite";
+import { useDeliveryEstimate } from "../../hooks/useDeliveryEstimate";
 
 const INR_FORMATTER = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
@@ -1102,6 +1103,19 @@ const CheckoutClient = memo(
       });
     }, [isBuyNow, buyNowProduct, initializedOrder, cartStore.cartItems]);
 
+    const currentAddressForEstimate = useMemo(() => {
+      return (
+        addresses.find((a: any) => (a._id || a.id) === selectedAddress) ||
+        addresses[0]
+      );
+    }, [addresses, selectedAddress]);
+
+    const deliveryEstimate = useDeliveryEstimate(
+      displayItems,
+      currentAddressForEstimate,
+      fulfillmentMode
+    );
+
     /* -------------------------------------------------------------------------- */
     /*  Robust Pricing Breakdown Calculation                                      */
     /* -------------------------------------------------------------------------- */
@@ -1147,14 +1161,10 @@ const CheckoutClient = memo(
             )
           : undefined;
 
-      const isFreeDelivery =
-        subtotal > FREE_SHIPPING_THRESHOLD || subtotal === 0;
       const deliveryFee =
         quoteDelivery !== undefined
           ? quoteDelivery
-          : isFreeDelivery
-          ? 0
-          : 50;
+          : deliveryEstimate.deliveryFee;
 
       // Coupon Discount
       const ordersList = Array.isArray(initializedOrder?.orders)
@@ -1190,7 +1200,7 @@ const CheckoutClient = memo(
         walletDiscount,
         total,
       };
-    }, [initializedOrder, displayItems, appliedCoupon?.discountAmount]);
+    }, [initializedOrder, displayItems, appliedCoupon?.discountAmount, deliveryEstimate.deliveryFee]);
 
     const currentAddress = useMemo(() => {
       return (
@@ -1650,7 +1660,9 @@ const CheckoutClient = memo(
                         <Icon as={FiTruck} color={fulfillmentMode === "delivery" ? cPrimary : cTextMuted} />
                       </HStack>
                       <Text fontSize="11px" color={cTextMuted}>
-                        Free above ₹500 (₹50 otherwise)
+                        {pricing.isFreeDelivery
+                          ? "FREE delivery unlocked for this order"
+                          : `₹${formatINR(pricing.deliveryFee)} delivery fee`}
                       </Text>
                     </Box>
 

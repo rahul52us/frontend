@@ -10,6 +10,7 @@ export interface DeliveryEstimateState {
   freeDeliveryEligible: boolean;
   amountToFreeDelivery: number;
   distanceKm: number | null;
+  deliveryPartner?: "platform" | "seller" | "pickup";
 }
 
 export function useDeliveryEstimate(
@@ -17,26 +18,22 @@ export function useDeliveryEstimate(
   shippingAddress: any,
   fulfillmentMode: "delivery" | "pickup" = "delivery"
 ) {
-  const { groups, totalSubtotal } = useMemo(() => {
-    const map = new Map<string, number>();
+  const { estimateItems, totalSubtotal } = useMemo(() => {
+    const itemsList: Array<{ productId: string; quantity: number }> = [];
     let sum = 0;
     for (const item of cartItems || []) {
-      const prod = item?.product;
+      const prod = item?.product || item;
       if (!prod) continue;
-      const price = Number(prod.discountPrice ?? prod.price) || 0;
-      const qty = Math.max(1, Number(item.quantity || 1));
-      const lineTotal = price * qty;
-      sum += lineTotal;
-      const cid = String(prod.company?._id || prod.company || "");
-      if (cid) {
-        map.set(cid, (map.get(cid) || 0) + lineTotal);
+      const price = Number(prod.discountPrice ?? prod.price ?? item?.unitPrice) || 0;
+      const qty = Math.max(1, Number(item?.quantity || 1));
+      sum += price * qty;
+      const pid = String(prod._id || prod.id || item?.productId || "");
+      if (/^[a-fA-F0-9]{24}$/.test(pid)) {
+        itemsList.push({ productId: pid, quantity: qty });
       }
     }
     return {
-      groups: Array.from(map.entries()).map(([companyId, subtotal]) => ({
-        companyId,
-        subtotal,
-      })),
+      estimateItems: itemsList,
       totalSubtotal: sum,
     };
   }, [cartItems]);
@@ -74,18 +71,18 @@ export function useDeliveryEstimate(
     });
   }, [shippingAddress]);
 
-  const groupsKey = useMemo(() => JSON.stringify(groups), [groups]);
+  const itemsKey = useMemo(() => JSON.stringify(estimateItems), [estimateItems]);
 
   useEffect(() => {
     setEstimate(fallbackState);
-    if (!groups.length || totalSubtotal <= 0 || fulfillmentMode === "pickup") {
+    if (!estimateItems.length || totalSubtotal <= 0 || fulfillmentMode === "pickup") {
       return;
     }
     let cancelled = false;
     const timer = setTimeout(() => {
       axios
         .post("/order/delivery-estimate", {
-          groups,
+          items: estimateItems,
           shippingAddress: shippingAddress || undefined,
           fulfillmentMode,
         })
@@ -102,6 +99,7 @@ export function useDeliveryEstimate(
                 data.distanceKm !== null && data.distanceKm !== undefined
                   ? Number(data.distanceKm)
                   : null,
+              deliveryPartner: data.deliveryPartner || "platform",
             });
           }
         })
@@ -112,7 +110,7 @@ export function useDeliveryEstimate(
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [addressKey, fallbackState, fulfillmentMode, groups, groupsKey, shippingAddress, totalSubtotal]);
+  }, [addressKey, estimateItems, fallbackState, fulfillmentMode, itemsKey, shippingAddress, totalSubtotal]);
 
   return estimate;
 }

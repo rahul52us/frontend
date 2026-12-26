@@ -93,6 +93,12 @@ const ProductSchema = Yup.object({
   lowStockThreshold: requiredNumberField("Low stock threshold")
     .integer("Low stock threshold must be a whole number")
     .min(1, "Low stock threshold must be at least 1"),
+  selfDeliveryFee: optionalNumberField("Self-delivery fee")
+    .min(0, "Self-delivery fee cannot be negative")
+    .max(5000, "Self-delivery fee cannot exceed ₹5,000"),
+  selfFreeDeliveryAbove: optionalNumberField("Free delivery threshold")
+    .min(0, "Free delivery threshold cannot be negative")
+    .max(100000, "Free delivery threshold cannot exceed ₹1,00,000"),
   brand: Yup.string().trim().optional(),
   sku: Yup.string().trim().optional(),
   weight: Yup.string().trim().optional(),
@@ -131,6 +137,9 @@ const defaultProductValues = {
   description: "",
   stock: "",
   lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
+  deliveryBy: "platform",
+  selfDeliveryFee: 0,
+  selfFreeDeliveryAbove: 0,
   productDetails: [],
   information: [],
   tags: [],
@@ -386,6 +395,9 @@ const ProductsPage = observer(() => {
       subCategories: (item.subCategories || []).map((sub: any) => sub?._id || sub),
       offer: item.offer?._id || item.offer || "",
       freebieProducts: (item.freebieProducts || []).map((fp: any) => fp?._id || fp),
+      deliveryBy: item.deliveryBy === "seller" ? "seller" : "platform",
+      selfDeliveryFee: Number(item.selfDeliveryFee ?? 0),
+      selfFreeDeliveryAbove: Number(item.selfFreeDeliveryAbove ?? 0),
     };
   }, [products, selectedProductId]);
 
@@ -478,6 +490,9 @@ const ProductsPage = observer(() => {
             : Number(values.discountPrice),
         stock: Number(values.stock),
         lowStockThreshold: Number(values.lowStockThreshold || DEFAULT_LOW_STOCK_THRESHOLD),
+        deliveryBy: values.deliveryBy === "seller" ? "seller" : "platform",
+        selfDeliveryFee: Math.max(0, Number(values.selfDeliveryFee || 0)),
+        selfFreeDeliveryAbove: Math.max(0, Number(values.selfFreeDeliveryAbove || 0)),
       };
 
       let response: any;

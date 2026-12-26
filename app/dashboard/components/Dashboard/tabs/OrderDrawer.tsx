@@ -1144,11 +1144,22 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
             <Text fontSize="12.5px" color={muted} lineHeight="1.6">{addressStr}</Text>
           </Flex>
         )}
-        {(order.fulfillmentMode === "pickup" || order.deliverySlot?.label) && (
+        {(order.fulfillmentMode === "pickup" || order.deliverySlot?.label || order.deliveryPartner) && (
           <Flex gap={2} flexWrap="wrap" mt={2.5}>
             <Badge colorScheme={order.fulfillmentMode === "pickup" ? "purple" : "blue"} borderRadius="full" fontSize="10px" px={2.5} py={0.5}>
               {order.fulfillmentMode === "pickup" ? "Store Pickup (Free)" : "Home Delivery"}
             </Badge>
+            {order.fulfillmentMode !== "pickup" && (
+              <Badge
+                colorScheme={order.deliveryPartner === "seller" ? "orange" : "green"}
+                borderRadius="full"
+                fontSize="10px"
+                px={2.5}
+                py={0.5}
+              >
+                {order.deliveryPartner === "seller" ? "Seller Self-Delivery" : "Platform Courier"}
+              </Badge>
+            )}
             {order.deliverySlot?.label && (
               <Badge colorScheme="teal" borderRadius="full" fontSize="10px" px={2.5} py={0.5}>
                 Slot: {order.deliverySlot.label} ({order.deliverySlot.window})

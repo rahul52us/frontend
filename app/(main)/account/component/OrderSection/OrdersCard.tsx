@@ -297,6 +297,7 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   );
 
   const canBuyAgain =
+    !order?.isReplacementOrder &&
     buyAgainItems.length > 0 &&
     ["delivered", "cancelled", "returned", "return_rejected", "return_approved", "return_picked_up"].includes(
       normalizedOrderStatus
@@ -448,6 +449,16 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                 {order?.isReplacementOrder && (
                   <Badge colorScheme="purple" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
                     Exchange Replacement
+                  </Badge>
+                )}
+                {order?.deliveryPartner === "seller" && (
+                  <Badge colorScheme="teal" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
+                    Seller Delivery
+                  </Badge>
+                )}
+                {order?.deliveryPartner === "pickup" && (
+                  <Badge colorScheme="blue" borderRadius="full" px={2} py={0.5} fontSize="2xs" fontWeight="700">
+                    Store Pickup
                   </Badge>
                 )}
                 {companyName && (

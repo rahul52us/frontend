@@ -38,6 +38,7 @@ import {
 } from "../../components/common/merchantDashboardUI";
 import CashbackShopsDrawer from "./components/CashbackShopsDrawer";
 import ReferralTrackingPanel from "./components/ReferralTrackingPanel";
+import DeliveryConfigPanel from "./components/DeliveryConfigPanel";
 import {
   CashbackShopItem,
   DEFAULT_WALLET_CONFIG,
@@ -971,6 +972,10 @@ export default function SuperAdminWalletConfigPage() {
           </Flex>
         </Box>
       )}
+
+      <Box mt={6}>
+        <DeliveryConfigPanel />
+      </Box>
 
       <CashbackShopsDrawer
         isOpen={isShopDrawerOpen}

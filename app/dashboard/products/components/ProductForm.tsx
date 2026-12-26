@@ -941,6 +941,43 @@ const ProductForm: React.FC<ProductFormProps> = ({
                           </Text>
                         </Box>
                       </SimpleGrid>
+
+                      <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
+                        <Field name="deliveryBy">
+                          {({ field, form }: any) => (
+                            <>
+                              <FormControl>
+                                <FormLabel>Delivery handled by</FormLabel>
+                                <Select {...field} {...sharedInputStyles}>
+                                  <option value="platform">Business Sahayata (Platform Courier)</option>
+                                  <option value="seller">Seller Self-Delivery</option>
+                                </Select>
+                              </FormControl>
+
+                              {form?.values?.deliveryBy === "seller" && (
+                                <>
+                                  <Field name="selfDeliveryFee">
+                                    {({ field: feeField }: any) => (
+                                      <FormControl>
+                                        <FormLabel>Self-delivery fee (₹)</FormLabel>
+                                        <Input {...feeField} type="number" min={0} placeholder="0" {...sharedInputStyles} />
+                                      </FormControl>
+                                    )}
+                                  </Field>
+                                  <Field name="selfFreeDeliveryAbove">
+                                    {({ field: freeField }: any) => (
+                                      <FormControl>
+                                        <FormLabel>Free delivery above (₹, 0 = none)</FormLabel>
+                                        <Input {...freeField} type="number" min={0} placeholder="500" {...sharedInputStyles} />
+                                      </FormControl>
+                                    )}
+                                  </Field>
+                                </>
+                              )}
+                            </>
+                          )}
+                        </Field>
+                      </SimpleGrid>
                     </VStack>
                   );
 

@@ -475,9 +475,17 @@ const CartSection = observer(() => {
   const deliveryFee = validCartItems.length === 0 ? 0 : deliveryEst.deliveryFee;
   const grandTotal = subtotal + deliveryFee;
   const activeThreshold = deliveryEst.freeDeliveryAbove || FREE_SHIPPING_THRESHOLD;
-  const progressToFree = activeThreshold > 0
-    ? Math.min(100, Math.round((subtotal / activeThreshold) * 100))
-    : 100;
+  const progressToFree = isFreeDelivery
+    ? 100
+    : activeThreshold > 0
+    ? Math.max(
+        0,
+        Math.min(
+          99,
+          Math.round(((activeThreshold - Math.min(activeThreshold, deliveryEst.amountToFreeDelivery)) / activeThreshold) * 100)
+        )
+      )
+    : 0;
 
   const isEmpty = validCartItems.length === 0;
 

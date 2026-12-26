@@ -19,9 +19,16 @@ export const ProductColumns = [
                         <Text fontWeight="600" fontSize="sm" color="var(--merchant-text, #ffffff)" noOfLines={1} title={row.name}>
                             {row.name}
                         </Text>
-                        <Text fontSize="xs" color="var(--merchant-text-muted, #94a3b8)" noOfLines={1}>
-                            {row.company?.name || (typeof row.company === "string" ? row.company : "Direct Store")}
-                        </Text>
+                        <HStack spacing={1.5} align="center">
+                            <Text fontSize="xs" color="var(--merchant-text-muted, #94a3b8)" noOfLines={1}>
+                                {row.company?.name || (typeof row.company === "string" ? row.company : "Direct Store")}
+                            </Text>
+                            {row.deliveryBy === "seller" && (
+                                <Badge colorScheme="teal" variant="subtle" borderRadius="full" px={1.5} fontSize="9px">
+                                    Self-Delivery
+                                </Badge>
+                            )}
+                        </HStack>
                     </Box>
                 </HStack>
             ),

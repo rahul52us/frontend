@@ -214,9 +214,17 @@ const CartDrawer = observer(
     const grandTotal = subtotal + deliveryFee;
     const activeThreshold = deliveryEst.freeDeliveryAbove || FREE_SHIPPING_THRESHOLD;
     const amountToFreeDelivery = deliveryEst.amountToFreeDelivery;
-    const progressToFree = activeThreshold > 0
-      ? Math.min(100, Math.round((subtotal / activeThreshold) * 100))
-      : 100;
+    const progressToFree = isFreeDelivery
+      ? 100
+      : activeThreshold > 0
+      ? Math.max(
+          0,
+          Math.min(
+            99,
+            Math.round(((activeThreshold - Math.min(activeThreshold, amountToFreeDelivery)) / activeThreshold) * 100)
+          )
+        )
+      : 0;
 
     const hasAddress = Boolean(
       currentAddress &&
