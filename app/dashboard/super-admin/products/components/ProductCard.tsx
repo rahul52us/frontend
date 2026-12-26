@@ -111,8 +111,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const hasDiscount = mrp > price;
   const discountPct = hasDiscount ? Math.round(((mrp - price) / mrp) * 100) : 0;
 
-  const stock = product.stock ?? product.quantity;
-  const isOutOfStock = stock !== undefined && stock <= 0;
+  const rawStock = product.stock ?? product.quantity;
+  const stock = rawStock !== undefined && rawStock !== null ? Number(rawStock) : undefined;
+  const isOutOfStock = stock !== undefined && Number.isFinite(stock) && stock <= 0;
   const isLowStock = stock !== undefined && stock > 0 && stock <= 5;
 
   return (
@@ -245,19 +246,36 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {/* Stock Status Pill */}
         <Box position="absolute" bottom={3} left={3}>
           {isOutOfStock ? (
-            <Badge
-              bg="rgba(239, 68, 68, 0.92)"
-              backdropFilter="blur(8px)"
-              color="white"
-              borderRadius="8px"
-              px={2.5}
-              py={0.8}
-              fontSize="10px"
-              fontWeight="700"
-              boxShadow="0 4px 12px rgba(0, 0, 0, 0.3)"
-            >
-              ● OUT OF STOCK
-            </Badge>
+            <HStack spacing={1.5}>
+              <Badge
+                bg="rgba(239, 68, 68, 0.92)"
+                backdropFilter="blur(8px)"
+                color="white"
+                borderRadius="8px"
+                px={2.5}
+                py={0.8}
+                fontSize="10px"
+                fontWeight="700"
+                boxShadow="0 4px 12px rgba(0, 0, 0, 0.3)"
+              >
+                ● OUT OF STOCK
+              </Badge>
+              {Number(product?.stockAlertWaitingCount || 0) > 0 && (
+                <Badge
+                  bg="rgba(124, 58, 237, 0.94)"
+                  backdropFilter="blur(8px)"
+                  color="white"
+                  borderRadius="8px"
+                  px={2}
+                  py={0.8}
+                  fontSize="10px"
+                  fontWeight="700"
+                  boxShadow="0 4px 12px rgba(0, 0, 0, 0.3)"
+                >
+                  {Number(product.stockAlertWaitingCount)} WAITING
+                </Badge>
+              )}
+            </HStack>
           ) : isLowStock ? (
             <Badge
               bg="rgba(245, 158, 11, 0.92)"

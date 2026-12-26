@@ -13,11 +13,12 @@ import {
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
 import React, { memo, useCallback, useMemo, useState } from "react";
-import { FiCreditCard, FiShoppingCart } from "react-icons/fi";
+import { FiBell, FiBellOff, FiCreditCard, FiShoppingCart } from "react-icons/fi";
 import CouponOffers from "../../individual-product/component/CouponOffers.tsx/CouponOffers";
 import ProductLikeButton from "../../products/components/ProductCard/ProductLikeButton";
 import stores from "../../../store/stores";
 import { useCartToast } from "../../../hooks/useCartToast";
+import { useStockAlert } from "../../../hooks/useStockAlert";
 
 const DEFAULT_OFFERS: string[] = [];
 
@@ -29,9 +30,14 @@ const ProductBuyBox = memo(
     const toast = useToast();
 
     const [isAdding, setIsAdding] = useState(false);
+    const {
+      isOutOfStock,
+      isAlertSubscribed,
+      isAlertLoading,
+      handleToggleStockAlert,
+    } = useStockAlert(product);
 
-    const { stock, brand, _id, id } = product || {};
-    const isOutOfStock = (stock ?? 1) <= 0;
+    const { brand, _id, id } = product || {};
 
     // Hoisted Theme Tokens
     const mutedText = useColorModeValue("gray.500", "gray.400");
@@ -132,55 +138,79 @@ const ProductBuyBox = memo(
           </HStack>
         </Flex>
 
-        {/* Action Buttons: Add to Cart & Buy Now */}
+        {/* Action Buttons: Add to Cart & Buy Now (or Notify Me when Out of Stock) */}
         <VStack spacing={3} align="stretch">
-          <Flex gap={2.5} direction={{ base: "row", sm: "row" }}>
+          {isOutOfStock ? (
             <Button
-              leftIcon={<FiShoppingCart size={15} />}
-              variant="outline"
-              borderColor="#FF3269"
-              color="#FF3269"
-              bg="rgba(255, 50, 105, 0.06)"
-              _hover={{
-                bg: "#FF3269",
-                color: "white",
-                borderColor: "#FF3269",
-              }}
+              leftIcon={isAlertSubscribed ? <FiBellOff size={15} /> : <FiBell size={15} />}
+              onClick={handleToggleStockAlert}
+              isLoading={isAlertLoading}
+              loadingText={isAlertSubscribed ? "Removing..." : "Setting alert..."}
               size="md"
-              flex={1}
               h="46px"
-              onClick={handleAddToCart}
-              isLoading={isAdding || cartStore.loading}
-              loadingText="Adding..."
-              isDisabled={isOutOfStock}
+              w="full"
               rounded="xl"
               fontWeight="800"
               fontSize="xs"
-              borderWidth="1.5px"
+              variant={isAlertSubscribed ? "outline" : "solid"}
+              colorScheme={isAlertSubscribed ? "green" : undefined}
+              bg={isAlertSubscribed ? "rgba(34, 197, 94, 0.08)" : undefined}
+              bgGradient={isAlertSubscribed ? undefined : "linear(to-r, #5B21B6, #7C3AED)"}
+              color={isAlertSubscribed ? "green.600" : "white"}
+              boxShadow={isAlertSubscribed ? undefined : "0 6px 16px rgba(91, 33, 182, 0.25)"}
+              _hover={{ opacity: 0.92 }}
             >
-              {isOutOfStock ? "Unavailable" : "Add to Cart"}
+              {isAlertSubscribed
+                ? "Alert Set — Tap to Cancel"
+                : "Notify Me When Available"}
             </Button>
+          ) : (
+            <Flex gap={2.5} direction={{ base: "row", sm: "row" }}>
+              <Button
+                leftIcon={<FiShoppingCart size={15} />}
+                variant="outline"
+                borderColor="#FF3269"
+                color="#FF3269"
+                bg="rgba(255, 50, 105, 0.06)"
+                _hover={{
+                  bg: "#FF3269",
+                  color: "white",
+                  borderColor: "#FF3269",
+                }}
+                size="md"
+                flex={1}
+                h="46px"
+                onClick={handleAddToCart}
+                isLoading={isAdding || cartStore.loading}
+                loadingText="Adding..."
+                rounded="xl"
+                fontWeight="800"
+                fontSize="xs"
+                borderWidth="1.5px"
+              >
+                Add to Cart
+              </Button>
 
-            <Button
-              leftIcon={<FiCreditCard size={15} />}
-              bgGradient="linear(to-r, #5B21B6, #7C3AED)"
-              color="white"
-              _hover={{
-                opacity: 0.92,
-              }}
-              size="md"
-              flex={1}
-              h="46px"
-              onClick={handleBuyNow}
-              isDisabled={isOutOfStock}
-              rounded="xl"
-              fontWeight="800"
-              fontSize="xs"
-              boxShadow="0 6px 16px rgba(91, 33, 182, 0.25)"
-            >
-              Buy Now
-            </Button>
-          </Flex>
+              <Button
+                leftIcon={<FiCreditCard size={15} />}
+                bgGradient="linear(to-r, #5B21B6, #7C3AED)"
+                color="white"
+                _hover={{
+                  opacity: 0.92,
+                }}
+                size="md"
+                flex={1}
+                h="46px"
+                onClick={handleBuyNow}
+                rounded="xl"
+                fontWeight="800"
+                fontSize="xs"
+                boxShadow="0 6px 16px rgba(91, 33, 182, 0.25)"
+              >
+                Buy Now
+              </Button>
+            </Flex>
+          )}
 
           {/* Wishlist Action Button */}
           <Flex justify="center" align="center" pt={1}>

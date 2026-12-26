@@ -30,7 +30,7 @@ import {
 import axios from "axios";
 import { observer } from "mobx-react-lite";
 import { FaRupeeSign, FaStar } from "react-icons/fa";
-import { FiCamera, FiChevronDown, FiChevronUp, FiClock, FiPackage, FiRotateCcw, FiX } from "react-icons/fi";
+import { FiCamera, FiChevronDown, FiChevronUp, FiClock, FiPackage, FiRepeat, FiRotateCcw, FiX } from "react-icons/fi";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderDetailsPanel from "./OrderDetailsPanel";
 import OrderTrackingPanel from "./OrderTrackingPanel";
@@ -92,6 +92,8 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   const [reviewText, setReviewText] = useState<string>("");
   const [reviewImages, setReviewImages] = useState<string[]>([]);
   const [submittingRating, setSubmittingRating] = useState<boolean>(false);
+  const [isReordering, setIsReordering] = useState<boolean>(false);
+  const [reorderingProductId, setReorderingProductId] = useState<string | null>(null);
 
   const openRatingModal = useCallback((item: OrderItem) => {
     setRatingItem(item);
@@ -284,6 +286,84 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
     if (!order?.createdAt) return "N/A";
     return ORDER_DATE_FORMATTER.format(new Date(order.createdAt));
   }, [order?.createdAt]);
+
+  const buyAgainItems = useMemo(
+    () =>
+      orderItems.filter(
+        (it: any) => !it?.isFreebie && Boolean(it?.product?._id || it?.product)
+      ),
+    [orderItems]
+  );
+
+  const canBuyAgain =
+    buyAgainItems.length > 0 &&
+    ["delivered", "cancelled", "returned", "return_rejected", "return_approved", "return_picked_up"].includes(
+      normalizedOrderStatus
+    );
+
+  const handleBuyAgain = useCallback(async (singleProductId?: string) => {
+    if (isReordering || reorderingProductId || !order?._id) return;
+    if (singleProductId) {
+      setReorderingProductId(singleProductId);
+    } else {
+      setIsReordering(true);
+    }
+    try {
+      const res = await axios.post(`/order/${order._id}/buy-again`, singleProductId ? { productId: singleProductId } : {});
+      const data = res?.data?.data || {};
+      const addedCount = Number(data.addedCount || 0);
+      const skippedItems: Array<{ name: string; reason: string }> = Array.isArray(data.skippedItems) ? data.skippedItems : [];
+      const adjustedItems: Array<{ name: string; added: number; requested: number }> = Array.isArray(data.adjustedItems) ? data.adjustedItems : [];
+
+      if (addedCount > 0) {
+        await stores.cartStore.fetchUserCart().catch(() => {});
+        const notes: string[] = [];
+        if (adjustedItems.length > 0) {
+          notes.push(
+            adjustedItems.map((a) => `${a.name}: ${a.added}/${a.requested} due to stock`).join(", ")
+          );
+        }
+        if (skippedItems.length > 0) {
+          notes.push(
+            `Skipped: ${skippedItems.map((s) => `${s.name} (${s.reason})`).join(", ")}`
+          );
+        }
+        toast({
+          title:
+            skippedItems.length > 0 || adjustedItems.length > 0
+              ? `Added ${addedCount} item(s) to your cart`
+              : `Added ${addedCount} item(s) to your cart!`,
+          description: notes.length > 0 ? notes.join(" • ") : undefined,
+          status: skippedItems.length > 0 || adjustedItems.length > 0 ? "warning" : "success",
+          duration: 3500,
+          isClosable: true,
+        });
+        stores.cartStore.openCart();
+      } else {
+        const firstReason = skippedItems[0]
+          ? `${skippedItems[0].name}: ${skippedItems[0].reason}`
+          : "These items are currently out of stock or unavailable.";
+        toast({
+          title: "Could not reorder",
+          description: firstReason,
+          status: "error",
+          duration: 3500,
+          isClosable: true,
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Could not reorder",
+        description: err?.response?.data?.message || "Please try again.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setIsReordering(false);
+      setReorderingProductId(null);
+    }
+  }, [isReordering, order?._id, reorderingProductId, toast]);
 
   return (
     <Box
@@ -493,27 +573,44 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                       size="xs"
                     />
                   )}
-                  {(normalizedOrderStatus === "delivered" ||
-                    String(fulfillment?.status || "").toLowerCase() === "delivered") &&
-                    !isItemCancelled &&
-                    !item.isFreebie && (
-                      <HStack spacing={1.5}>
-                        {Number(item.rating || 0) >= 1 && (
-                          <Badge colorScheme="yellow" borderRadius="full" px={2} py={0.5} fontSize="2xs">
-                            ★ {item.rating}
-                          </Badge>
-                        )}
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          colorScheme="purple"
-                          leftIcon={<Icon as={FaStar} color="orange.400" />}
-                          onClick={() => openRatingModal(item)}
-                        >
-                          {Number(item.rating || 0) >= 1 ? "Edit Review" : "Rate Product"}
-                        </Button>
-                      </HStack>
+                  <HStack spacing={1.5} flexWrap="wrap" justify="flex-end">
+                    {(normalizedOrderStatus === "delivered" ||
+                      String(fulfillment?.status || "").toLowerCase() === "delivered") &&
+                      !isItemCancelled &&
+                      !item.isFreebie && (
+                        <>
+                          {Number(item.rating || 0) >= 1 && (
+                            <Badge colorScheme="yellow" borderRadius="full" px={2} py={0.5} fontSize="2xs">
+                              ★ {item.rating}
+                            </Badge>
+                          )}
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            colorScheme="purple"
+                            leftIcon={<Icon as={FaStar} color="orange.400" />}
+                            onClick={() => openRatingModal(item)}
+                          >
+                            {Number(item.rating || 0) >= 1 ? "Edit Review" : "Rate Product"}
+                          </Button>
+                        </>
+                      )}
+                    {canBuyAgain &&
+                      buyAgainItems.length > 1 &&
+                      !item.isFreebie &&
+                      Boolean(item.product?._id || item.product) && (
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        colorScheme="purple"
+                        leftIcon={<Icon as={FiRepeat} />}
+                        isLoading={reorderingProductId === String(item.product?._id || item.product)}
+                        onClick={() => handleBuyAgain(String(item.product?._id || item.product))}
+                      >
+                        Buy Again
+                      </Button>
                     )}
+                  </HStack>
                 </VStack>
               </Flex>
             );
@@ -540,7 +637,7 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
 
         <Divider my={4} borderColor="var(--color-border)" />
 
-        {(canCancel || canRequestReturn) && (
+        {(canCancel || canRequestReturn || canBuyAgain) && (
           <Flex mb={3} gap={2} flexWrap="wrap" align="center">
             {canCancel && (
               <BuyerCancelOrderBox orderId={order._id} onOrderUpdated={onOrderUpdated} size="xs" />
@@ -555,6 +652,19 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                 onClick={() => setReturnModalOpen(true)}
               >
                 Request Return / Exchange
+              </Button>
+            )}
+            {canBuyAgain && (
+              <Button
+                size="xs"
+                colorScheme="purple"
+                borderRadius="lg"
+                leftIcon={<Icon as={FiRepeat} />}
+                isLoading={isReordering}
+                loadingText="Adding..."
+                onClick={() => handleBuyAgain()}
+              >
+                Buy Again ({buyAgainItems.length})
               </Button>
             )}
           </Flex>

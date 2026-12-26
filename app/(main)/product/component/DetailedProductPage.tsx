@@ -25,6 +25,8 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiArrowLeft,
   FiArrowRight,
+  FiBell,
+  FiBellOff,
   FiCheck,
   FiChevronRight,
   FiPackage,
@@ -35,6 +37,7 @@ import {
 } from "react-icons/fi";
 import ProductImageViewer from "../../../component/common/ProductImagesViewer/ProductImagesViewer";
 import { useCartToast } from "../../../hooks/useCartToast";
+import { useStockAlert } from "../../../hooks/useStockAlert";
 import stores from "../../../store/stores";
 import { shareContent } from "../../../utils/shareUtils";
 import ProductCard from "../../products/components/ProductCard/ProductCard";
@@ -214,6 +217,12 @@ const DetailedProductPage = memo(
     }, [product]);
 
     const productTitle = product?.name || product?.title || "Product";
+    const {
+      isOutOfStock,
+      isAlertSubscribed,
+      isAlertLoading,
+      handleToggleStockAlert,
+    } = useStockAlert(product);
     const basePrice = Number(product?.price ?? product?.sellingPrice ?? 0);
     const rawDiscountPrice = Number((product as any)?.discountPrice ?? 0);
     const hasValidDiscountPrice = rawDiscountPrice > 0 && rawDiscountPrice < basePrice;
@@ -638,58 +647,88 @@ const DetailedProductPage = memo(
 
             {/* Action Buttons on Right */}
             <HStack spacing={1.5} flex="1" minW={0} justify="flex-end">
-              <Button
-                flex="1"
-                minW={0}
-                h="40px"
-                px={2.5}
-                rounded="xl"
-                variant="outline"
-                bg={addedSuccess ? "rgba(22, 163, 74, 0.12)" : "rgba(255, 50, 105, 0.08)"}
-                border="1.5px solid"
-                borderColor={addedSuccess ? "#16A34A" : "#FF3269"}
-                color={addedSuccess ? "#15803D" : "#FF3269"}
-                fontWeight="800"
-                fontSize="11px"
-                iconSpacing={1}
-                leftIcon={
-                  addedSuccess ? <FiCheck size={13} /> : <FiShoppingCart size={13} />
-                }
-                isLoading={isAddingCart}
-                onClick={handleMobileAddToCart}
-                _hover={{
-                  bg: addedSuccess ? "#16A34A" : "#FF3269",
-                  color: "white",
-                }}
-                _active={{ transform: "scale(0.97)" }}
-              >
-                <Text as="span" noOfLines={1}>
-                  {addedSuccess ? "Added" : "Add to Cart"}
-                </Text>
-              </Button>
+              {isOutOfStock ? (
+                <Button
+                  flex="1"
+                  minW={0}
+                  h="40px"
+                  px={3}
+                  rounded="xl"
+                  fontWeight="800"
+                  fontSize="11px"
+                  iconSpacing={1.5}
+                  leftIcon={isAlertSubscribed ? <FiBellOff size={13} /> : <FiBell size={13} />}
+                  isLoading={isAlertLoading}
+                  onClick={handleToggleStockAlert}
+                  variant={isAlertSubscribed ? "outline" : "solid"}
+                  colorScheme={isAlertSubscribed ? "green" : undefined}
+                  bg={isAlertSubscribed ? "rgba(34, 197, 94, 0.08)" : undefined}
+                  bgGradient={isAlertSubscribed ? undefined : "linear(to-r, #5B21B6, #7C3AED)"}
+                  color={isAlertSubscribed ? "green.600" : "white"}
+                  boxShadow={isAlertSubscribed ? undefined : "0 6px 16px -4px rgba(91, 33, 182, 0.35)"}
+                  _hover={{ opacity: 0.92 }}
+                  _active={{ transform: "scale(0.97)" }}
+                >
+                  <Text as="span" noOfLines={1}>
+                    {isAlertSubscribed ? "Alert Set (Cancel)" : "Notify Me"}
+                  </Text>
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    flex="1"
+                    minW={0}
+                    h="40px"
+                    px={2.5}
+                    rounded="xl"
+                    variant="outline"
+                    bg={addedSuccess ? "rgba(22, 163, 74, 0.12)" : "rgba(255, 50, 105, 0.08)"}
+                    border="1.5px solid"
+                    borderColor={addedSuccess ? "#16A34A" : "#FF3269"}
+                    color={addedSuccess ? "#15803D" : "#FF3269"}
+                    fontWeight="800"
+                    fontSize="11px"
+                    iconSpacing={1}
+                    leftIcon={
+                      addedSuccess ? <FiCheck size={13} /> : <FiShoppingCart size={13} />
+                    }
+                    isLoading={isAddingCart}
+                    onClick={handleMobileAddToCart}
+                    _hover={{
+                      bg: addedSuccess ? "#16A34A" : "#FF3269",
+                      color: "white",
+                    }}
+                    _active={{ transform: "scale(0.97)" }}
+                  >
+                    <Text as="span" noOfLines={1}>
+                      {addedSuccess ? "Added" : "Add to Cart"}
+                    </Text>
+                  </Button>
 
-              <Button
-                flex="1"
-                minW={0}
-                h="40px"
-                px={2.5}
-                rounded="xl"
-                bgGradient="linear(to-r, #5B21B6, #7C3AED)"
-                color="white"
-                fontWeight="800"
-                fontSize="11px"
-                iconSpacing={1}
-                leftIcon={<FiZap size={13} />}
-                isLoading={isBuyingNow}
-                onClick={handleMobileBuyNow}
-                boxShadow="0 6px 16px -4px rgba(91, 33, 182, 0.35)"
-                _hover={{ opacity: 0.92 }}
-                _active={{ transform: "scale(0.97)" }}
-              >
-                <Text as="span" noOfLines={1}>
-                  Buy Now
-                </Text>
-              </Button>
+                  <Button
+                    flex="1"
+                    minW={0}
+                    h="40px"
+                    px={2.5}
+                    rounded="xl"
+                    bgGradient="linear(to-r, #5B21B6, #7C3AED)"
+                    color="white"
+                    fontWeight="800"
+                    fontSize="11px"
+                    iconSpacing={1}
+                    leftIcon={<FiZap size={13} />}
+                    isLoading={isBuyingNow}
+                    onClick={handleMobileBuyNow}
+                    boxShadow="0 6px 16px -4px rgba(91, 33, 182, 0.35)"
+                    _hover={{ opacity: 0.92 }}
+                    _active={{ transform: "scale(0.97)" }}
+                  >
+                    <Text as="span" noOfLines={1}>
+                      Buy Now
+                    </Text>
+                  </Button>
+                </>
+              )}
             </HStack>
           </Flex>
         </Box>

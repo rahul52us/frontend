@@ -55,22 +55,40 @@ export const ProductColumns = [
         type: "component",
         metaData: {
             component: (row: any) => {
-                const stock = row.stock ?? row.quantity;
-                const isOutOfStock = stock !== undefined && stock <= 0;
-                const isLow = stock !== undefined && stock > 0 && stock <= 5;
+                const rawStock = row.stock ?? row.quantity;
+                const stock = rawStock !== undefined && rawStock !== null ? Number(rawStock) : undefined;
+                const isOutOfStock = stock !== undefined && Number.isFinite(stock) && stock <= 0;
+                const isLow = stock !== undefined && Number.isFinite(stock) && stock > 0 && stock <= 5;
+                const waitingCount = Number(row.stockAlertWaitingCount || 0);
 
                 return (
-                    <Badge
-                        colorScheme={isOutOfStock ? "red" : isLow ? "orange" : "green"}
-                        variant="subtle"
-                        borderRadius="full"
-                        px={2.5}
-                        py={0.5}
-                        fontSize="xs"
-                        fontWeight="700"
-                    >
-                        {isOutOfStock ? "Out of Stock" : isLow ? `Only ${stock} left` : `In Stock (${stock ?? 0})`}
-                    </Badge>
+                    <HStack spacing={1.5} flexWrap="wrap">
+                        <Badge
+                            colorScheme={isOutOfStock ? "red" : isLow ? "orange" : "green"}
+                            variant="subtle"
+                            borderRadius="full"
+                            px={2.5}
+                            py={0.5}
+                            fontSize="xs"
+                            fontWeight="700"
+                        >
+                            {isOutOfStock ? "Out of Stock" : isLow ? `Only ${stock} left` : `In Stock (${stock ?? 0})`}
+                        </Badge>
+                        {isOutOfStock && waitingCount > 0 && (
+                            <Badge
+                                colorScheme="purple"
+                                variant="solid"
+                                borderRadius="full"
+                                px={2}
+                                py={0.5}
+                                fontSize="10px"
+                                fontWeight="700"
+                                title={`${waitingCount} buyer(s) requested back-in-stock alert`}
+                            >
+                                {waitingCount} Waiting
+                            </Badge>
+                        )}
+                    </HStack>
                 );
             }
         }

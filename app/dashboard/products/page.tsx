@@ -28,6 +28,7 @@ import {
   VStack
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
+import axios from "axios";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -300,6 +301,26 @@ const ProductsPage = observer(() => {
           featured: Number(nextSummary.featured || 0),
           low: Number(nextSummary.low || 0),
         });
+
+        const oosIds = nextProducts
+          .filter((p: any) => Number(p?.stock ?? p?.quantity ?? 1) <= 0 && p?._id)
+          .map((p: any) => String(p._id));
+        if (oosIds.length > 0) {
+          axios
+            .post("/product/stock-alert-counts", { productIds: oosIds })
+            .then((countRes) => {
+              const counts = countRes?.data?.data || {};
+              if (counts && typeof counts === "object") {
+                setProducts((prev) =>
+                  prev.map((item: any) => {
+                    const c = Number(counts[String(item._id)] || 0);
+                    return c > 0 ? { ...item, stockAlertWaitingCount: c } : item;
+                  })
+                );
+              }
+            })
+            .catch(() => {});
+        }
       } catch (error: any) {
         toast({
           title: "Error fetching products",
