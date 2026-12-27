@@ -638,8 +638,16 @@ const ShopCard: React.FC<ShopCardProps> = ({
                         ? prod.images[0]
                         : prod?.images?.[0]?.url) ||
                       "";
-                const price = Number(prod?.price ?? prod?.sellingPrice ?? 0);
-                const mrp = Number(prod?.originalPrice ?? prod?.mrp ?? 0);
+                const basePrice = Number(prod?.price ?? prod?.sellingPrice ?? 0);
+                const rawDiscountPrice = Number(prod?.discountPrice ?? 0);
+                const hasDiscountPrice =
+                  Number.isFinite(rawDiscountPrice) &&
+                  rawDiscountPrice > 0 &&
+                  (basePrice <= 0 || rawDiscountPrice < basePrice);
+                const price = hasDiscountPrice ? rawDiscountPrice : basePrice;
+                const mrp = hasDiscountPrice
+                  ? Math.max(basePrice, Number(prod?.originalPrice ?? prod?.mrp ?? 0))
+                  : Number(prod?.originalPrice ?? prod?.mrp ?? 0);
                 const discount =
                   mrp > price && price > 0
                     ? Math.round(((mrp - price) / mrp) * 100)

@@ -388,20 +388,24 @@ const ShopDetailsSection = ({ values, errors, setFieldValue, showError }) => {
             description="Upload the primary brand mark shown across your storefront."
           >
             <Flex justify="center">
-              {values?.logo?.file?.length === 0 ? (
+              {!values?.logo?.file ||
+              (Array.isArray(values.logo.file) && values.logo.file.length === 0) ? (
                 <CustomInput
                   type="file-drag"
                   name="logo"
                   value={values.logo}
                   isMulti
                   accept="image/*"
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const pickedFile = event.target.files?.[0];
+                    if (!pickedFile) return;
                     setFieldValue("logo", {
                       ...values.logo,
-                      file: event.target.files[0],
+                      file: pickedFile,
                       isAdd: 1,
-                    })
-                  }
+                      isDeleted: 0,
+                    });
+                  }}
                   showError={showError}
                   error={errors.logo}
                 />
@@ -411,8 +415,9 @@ const ShopDetailsSection = ({ values, errors, setFieldValue, showError }) => {
                   removeFile={() =>
                     setFieldValue("logo", {
                       ...values.logo,
-                      file: removeDataByIndex(values.logo, 0),
+                      file: removeDataByIndex(values.logo?.file || [], 0),
                       isDeleted: 1,
+                      isAdd: 0,
                     })
                   }
                   edit
@@ -426,20 +431,24 @@ const ShopDetailsSection = ({ values, errors, setFieldValue, showError }) => {
             description="A wide hero image shown at the top of your shop profile."
           >
             <Flex justify="center">
-              {values?.coverImage?.file?.length === 0 ? (
+              {!values?.coverImage?.file ||
+              (Array.isArray(values.coverImage.file) && values.coverImage.file.length === 0) ? (
                 <CustomInput
                   type="file-drag"
                   name="coverImage"
                   value={values.coverImage}
                   isMulti
                   accept="image/*"
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const pickedFile = event.target.files?.[0];
+                    if (!pickedFile) return;
                     setFieldValue("coverImage", {
                       ...values.coverImage,
-                      file: event.target.files[0],
+                      file: pickedFile,
                       isAdd: 1,
-                    })
-                  }
+                      isDeleted: 0,
+                    });
+                  }}
                   showError={showError}
                   error={errors.coverImage}
                 />
@@ -449,8 +458,9 @@ const ShopDetailsSection = ({ values, errors, setFieldValue, showError }) => {
                   removeFile={() =>
                     setFieldValue("coverImage", {
                       ...values.coverImage,
-                      file: removeDataByIndex(values.coverImage, 0),
+                      file: removeDataByIndex(values.coverImage?.file || [], 0),
                       isDeleted: 1,
+                      isAdd: 0,
                     })
                   }
                   edit

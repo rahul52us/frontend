@@ -328,6 +328,7 @@ const CustomTable: React.FC<CustomTableProps> = ({
   const accent = useColorModeValue("brand.600", "brand.400");
   const borderColor = useColorModeValue("white", "brand.700");
   const rowHover = useColorModeValue("var(--color-primary-light, #EFF6FF)", "gray.800");
+  const serialBorderBottomColor = useColorModeValue("gray.200", "gray.700");
   const shadow = useColorModeValue(
     "0 20px 40px -15px rgba(0,0,0,0.05), 0 0 0 1px rgba(0,0,0,0.02)",
     "0 20px 40px -15px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.05)"
@@ -723,10 +724,7 @@ const CustomTable: React.FC<CustomTableProps> = ({
                     px={5}
                     fontSize="sm"
                     borderBottomWidth="1px"
-                    borderBottomColor={useColorModeValue(
-                      "gray.200",
-                      "gray.700"
-                    )}
+                    borderBottomColor={serialBorderBottomColor}
                   >
                     {rowIndex + 1}
                   </Td>

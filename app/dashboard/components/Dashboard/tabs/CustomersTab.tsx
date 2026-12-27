@@ -1658,8 +1658,12 @@ const CustomersTab: React.FC = observer(() => {
     }
   };
 
+  const prevSelectedLedgerBuyerRef = React.useRef<any>(null);
   useEffect(() => {
+    const wasViewingLedger = Boolean(prevSelectedLedgerBuyerRef.current);
+    prevSelectedLedgerBuyerRef.current = selectedLedgerBuyer;
     if (!companyId || selectedLedgerBuyer) return;
+    if (wasViewingLedger) return;
     const timer = setTimeout(() => fetchBuyers(1, search), 400);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

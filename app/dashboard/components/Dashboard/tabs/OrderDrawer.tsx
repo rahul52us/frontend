@@ -211,6 +211,15 @@ const buildOrderInvoiceHtml = ({
     });
 
   const subtotal = normalizedItems.reduce((sum, item) => sum + item.lineTotal, 0);
+  const deliveryCharge = (Array.isArray(order?.quote?.breakup) ? order.quote.breakup : [])
+    .filter((b: any) => b?.title_type === "delivery")
+    .reduce((s: number, b: any) => s + parseFloat(b?.price?.value || "0"), 0);
+  const offerDiscount = normalizedItems.reduce(
+    (s: number, _item: any, idx: number) => s + Number(items[idx]?.discount || 0),
+    0
+  );
+  const couponDiscount = Number(order?.couponDiscount || 0);
+  const walletDiscount = Number(order?.walletDiscount || 0);
   const customerName = order?.user?.name || "Unknown";
   const customerPhone = order?.user?.phone || "";
   const orderDate = formatPrintableDateTime(order?.createdAt);
@@ -456,6 +465,26 @@ const buildOrderInvoiceHtml = ({
             <span>Tax & charges</span>
             <strong>${escapeHtml(fmt(taxValue))}</strong>
           </div>
+          ${
+            deliveryCharge > 0
+              ? `<div class="totals-row"><span>Delivery Charge</span><strong>${escapeHtml(fmt(deliveryCharge))}</strong></div>`
+              : ""
+          }
+          ${
+            offerDiscount > 0
+              ? `<div class="totals-row"><span>Offer Discount</span><strong>- ${escapeHtml(fmt(offerDiscount))}</strong></div>`
+              : ""
+          }
+          ${
+            couponDiscount > 0
+              ? `<div class="totals-row"><span>Coupon Discount</span><strong>- ${escapeHtml(fmt(couponDiscount))}</strong></div>`
+              : ""
+          }
+          ${
+            walletDiscount > 0
+              ? `<div class="totals-row"><span>Wallet Redeemed</span><strong>- ${escapeHtml(fmt(walletDiscount))}</strong></div>`
+              : ""
+          }
           <div class="totals-row total">
             <span>Total</span>
             <span>${escapeHtml(fmt(grandTotal))}</span>
@@ -1233,7 +1262,10 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
 
         <Flex direction="column">
           {order.items?.map((it: any, i: number) => {
-            const fulfillment = order.fulfillments?.find((f: any) => f.id === it.fulfillment_id);
+            const fulfillment = order.fulfillments?.find((f: any) =>
+              it.fulfillment_id ? f.id === it.fulfillment_id : f.item_id === it.item_id
+            );
+            const itemActionId = it.fulfillment_id || it.item_id;
             const itemStatus  = normalizeFulfillmentStatus(fulfillment?.status);
             const isItemCancelled = itemStatus === "cancelled";
             const isFreebie   = it.unitPrice === 0 || it.productName?.startsWith("[FREE]");
@@ -1295,8 +1327,8 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                     <Flex align="center" gap={2} mt={1.5}>
                       <Text fontSize="11px" color={sub} fontWeight="500" flexShrink={0}>Status</Text>
                       <Select size="xs" value={itemStatus}
-                        onChange={(e) => doItemStatus(it.fulfillment_id, e.target.value)}
-                        isDisabled={isUpdating || !it.fulfillment_id}
+                        onChange={(e) => doItemStatus(itemActionId, e.target.value)}
+                        isDisabled={isUpdating || !itemActionId}
                         bg={inputBg} border="1px solid" borderColor={border}
                         borderRadius="lg" h="26px" fontSize="11px" fontWeight="600"
                         color={text} flex={1} maxW="140px"

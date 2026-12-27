@@ -471,6 +471,7 @@ const SellerOnboardingWizard = ({
     onRemove: () => void;
   }) => {
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const dropzoneBg = useColorModeValue("gray.50", "rgba(255,255,255,0.02)");
     const hasFiles = Boolean(files && ((Array.isArray(files) && files.length) || !Array.isArray(files)));
     const openPicker = () => inputRef.current?.click();
 
@@ -499,7 +500,7 @@ const SellerOnboardingWizard = ({
               py={8}
               px={6}
               textAlign="center"
-              bg={useColorModeValue("gray.50", "rgba(255,255,255,0.02)")}
+              bg={dropzoneBg}
               cursor="pointer"
               transition="all 0.2s ease"
               _hover={{ borderColor: cAccent, bg: cSurfaceSoft }}

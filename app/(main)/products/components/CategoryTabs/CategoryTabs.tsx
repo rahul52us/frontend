@@ -13,6 +13,7 @@ import {
   Skeleton,
   Tab,
   TabList,
+  Tabs,
   Text,
   useBreakpointValue,
   useColorModeValue,
@@ -710,28 +711,30 @@ const CreativeTabs = observer(() => {
       </VStack>
 
       {/* Category Tabs Header List */}
-      <TabList
-        display="flex"
-        flexWrap="wrap"
-        justifyContent="center"
-        alignItems="center"
-        gap={{ base: 2, md: 3 }}
-        mb={{ base: 8, md: 10 }}
-        pb={{ base: 2, md: 0 }}
-        border="none"
-      >
-        {uiCategories.map((category, index) => (
-          <CategoryTabButton
-            key={category.id || index}
-            category={category}
-            index={index}
-            isSelected={activeTab === index}
-            tabFontSize={tabFontSize}
-            iconSize={iconSize}
-            onClick={handleTabChange}
-          />
-        ))}
-      </TabList>
+      <Tabs index={activeTab} onChange={handleTabChange} variant="unstyled">
+        <TabList
+          display="flex"
+          flexWrap="wrap"
+          justifyContent="center"
+          alignItems="center"
+          gap={{ base: 2, md: 3 }}
+          mb={{ base: 8, md: 10 }}
+          pb={{ base: 2, md: 0 }}
+          border="none"
+        >
+          {uiCategories.map((category, index) => (
+            <CategoryTabButton
+              key={category.id || index}
+              category={category}
+              index={index}
+              isSelected={activeTab === index}
+              tabFontSize={tabFontSize}
+              iconSize={iconSize}
+              onClick={handleTabChange}
+            />
+          ))}
+        </TabList>
+      </Tabs>
 
       {/* Render Active Category Content */}
       {activeCategory && (

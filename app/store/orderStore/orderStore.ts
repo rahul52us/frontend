@@ -72,7 +72,9 @@ class OrderStore {
       date: { startDate: null, endDate: null },
       minAmount: "",
       maxAmount: "",
-      paymentMethod: ""
+      paymentMethod: "",
+      fulfillmentMode: "",
+      slotId: "",
     };
     this.pagination.page = 1;
   };
@@ -143,9 +145,19 @@ class OrderStore {
         if (orderIndex > -1) {
           const existingOrder = this.companyOrders[orderIndex];
           const updatedOrder = data.data || {};
+          const nextStatus = updatedOrder.orderStatus || status;
+          const prevStatus = existingOrder.orderStatus;
+          if (prevStatus && nextStatus && prevStatus !== nextStatus) {
+            if (typeof this.statusCounts?.[prevStatus] === "number") {
+              this.statusCounts[prevStatus] = Math.max(0, this.statusCounts[prevStatus] - 1);
+            }
+            if (typeof this.statusCounts?.[nextStatus] === "number") {
+              this.statusCounts[nextStatus] = this.statusCounts[nextStatus] + 1;
+            }
+          }
           this.companyOrders[orderIndex] = {
             ...existingOrder,
-            orderStatus: updatedOrder.orderStatus || status,
+            orderStatus: nextStatus,
             paymentStatus: updatedOrder.paymentStatus || existingOrder.paymentStatus,
             paymentDetails: updatedOrder.paymentDetails || existingOrder.paymentDetails,
             refundDetails: updatedOrder.refundDetails || existingOrder.refundDetails,
@@ -217,9 +229,19 @@ class OrderStore {
             }
             return f;
           });
+          const nextStatus = updatedOrder.orderStatus || order.orderStatus;
+          const prevStatus = order.orderStatus;
+          if (prevStatus && nextStatus && prevStatus !== nextStatus) {
+            if (typeof this.statusCounts?.[prevStatus] === "number") {
+              this.statusCounts[prevStatus] = Math.max(0, this.statusCounts[prevStatus] - 1);
+            }
+            if (typeof this.statusCounts?.[nextStatus] === "number") {
+              this.statusCounts[nextStatus] = this.statusCounts[nextStatus] + 1;
+            }
+          }
           this.companyOrders[orderIndex] = {
             ...order,
-            orderStatus: updatedOrder.orderStatus || order.orderStatus,
+            orderStatus: nextStatus,
             paymentStatus: updatedOrder.paymentStatus || order.paymentStatus,
             refundDetails: updatedOrder.refundDetails || order.refundDetails,
             cancelReason: updatedOrder.cancelReason || order.cancelReason,

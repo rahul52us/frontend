@@ -224,7 +224,7 @@ const DashboardMobileBottomNav = observer(() => {
         pathname.startsWith('/dashboard/super-admin/offers') ||
         pathname.startsWith('/dashboard/super-admin/notifications') ||
         pathname.startsWith('/dashboard/super-admin/wallet') ||
-        pathname.startsWith('/profile')
+        pathname.startsWith('/account')
       );
     }
     if (item.path === '/dashboard') {
@@ -617,7 +617,7 @@ const DashboardMobileBottomNav = observer(() => {
               {/* Profile & Account Settings */}
               <Flex
                 as="button"
-                onClick={() => handleDrawerNavigate('/profile', 34)}
+                onClick={() => handleDrawerNavigate('/account', 34)}
                 align="center"
                 gap={3}
                 p={3}

@@ -202,6 +202,7 @@ export default function BuyerDashboardOrdersPage() {
               { id: "all", label: "All" },
               { id: "active", label: "In Delivery" },
               { id: "delivered", label: "Delivered" },
+              { id: "returns", label: "Returns" },
               { id: "cancelled", label: "Cancelled" },
             ].map((tab) => {
               const isSelected = statusFilter === tab.id;

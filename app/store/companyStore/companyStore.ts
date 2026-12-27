@@ -39,6 +39,19 @@ class CompanyStores {
         ...payload,
         company: payload?._id
       });
+      const updatedCompany = response.data?.data || null;
+      runInAction(() => {
+        if (updatedCompany) {
+          this.companyDetails = updatedCompany;
+          if (authStore.user && (!authStore.user.company || authStore.user.company?._id === updatedCompany._id)) {
+            authStore.user.company = updatedCompany;
+          }
+          if (!authStore.company || authStore.company?._id === updatedCompany._id) {
+            authStore.company = updatedCompany;
+          }
+        }
+        this.shopsCache?.clear?.();
+      });
       return response;
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err.message);

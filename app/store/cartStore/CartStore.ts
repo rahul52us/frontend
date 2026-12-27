@@ -20,9 +20,6 @@ class CartStore {
 
     constructor() {
         makeAutoObservable(this);
-        if (typeof window !== "undefined" && !this.isLoggedIn) {
-            this.fetchLocalCart();
-        }
     }
 
     openCart = () => {
@@ -88,6 +85,8 @@ class CartStore {
             if (stored) {
                 const parsed = JSON.parse(stored);
                 this.cartItems = Array.isArray(parsed) ? parsed : [];
+            } else {
+                this.cartItems = [];
             }
         } catch {
             this.cartItems = [];
@@ -126,7 +125,8 @@ class CartStore {
 
                 await axios.post("/cart/add", {
                     product: product._id || product.id,
-                    quantity
+                    quantity,
+                    ...(product?.variant ? { variant: product.variant } : {}),
                 });
                 const catId = typeof product?.category === "string" ? product.category : product?.category?._id;
                 axios.post("/product/track-activity", {
@@ -154,8 +154,12 @@ class CartStore {
     optimisticAdd = (product: any, quantity: number) => {
         if (!product) return;
         const targetId = product._id || product.id;
+        const targetVariantKey = JSON.stringify(product.variant || null);
         const existingIndex = this.cartItems.findIndex(
-            (item) => item?.product && (item.product._id || item.product.id) === targetId
+            (item) =>
+                item?.product &&
+                (item.product._id || item.product.id) === targetId &&
+                JSON.stringify(item.product.variant || null) === targetVariantKey
         );
 
         if (existingIndex > -1) {
@@ -248,24 +252,35 @@ class CartStore {
 
     syncCart = async () => {
         if (typeof window === "undefined") return;
+        let localItems: any[] = [];
         try {
-            const localItems = JSON.parse(localStorage.getItem(this.localStorageKey) || "[]");
-            if (Array.isArray(localItems) && localItems.length > 0) {
-                const itemsToSync = localItems
-                    .filter((item: any) => item?.product?._id || item?.product?.id)
-                    .map((item: any) => ({
-                        product: item.product._id || item.product.id,
-                        quantity: item.quantity,
-                    }));
-
-                if (itemsToSync.length > 0) {
-                    await axios.post("/cart/sync", { items: itemsToSync });
-                }
-                localStorage.removeItem(this.localStorageKey);
-            }
+            localItems = JSON.parse(localStorage.getItem(this.localStorageKey) || "[]");
         } catch {
             // ignore corrupted guest cart
             localStorage.removeItem(this.localStorageKey);
+            await this.fetchCart(true);
+            return;
+        }
+
+        if (Array.isArray(localItems) && localItems.length > 0) {
+            const itemsToSync = localItems
+                .filter((item: any) => item?.product?._id || item?.product?.id)
+                .map((item: any) => ({
+                    product: item.product._id || item.product.id,
+                    quantity: item.quantity,
+                    ...(item.product?.variant ? { variant: item.product.variant } : {}),
+                }));
+
+            if (itemsToSync.length > 0) {
+                try {
+                    await axios.post("/cart/sync", { items: itemsToSync });
+                    localStorage.removeItem(this.localStorageKey);
+                } catch {
+                    // Keep guest_cart intact on transient network/server errors
+                }
+            } else {
+                localStorage.removeItem(this.localStorageKey);
+            }
         }
         await this.fetchCart(true);
     };

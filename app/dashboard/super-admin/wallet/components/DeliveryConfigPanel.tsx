@@ -25,6 +25,7 @@ import { FiSave, FiTruck } from "react-icons/fi";
 import {
   MerchantBadge,
   MerchantPanel,
+  MerchantSectionHeader,
 } from "../../../components/common/merchantDashboardUI";
 
 interface DeliveryConfigState {
@@ -103,18 +104,20 @@ export default function DeliveryConfigPanel() {
   };
 
   return (
-    <MerchantPanel
-      title="Platform Delivery Pricing Rules"
-      subtitle="Distance-aware delivery fee & free-delivery eligibility controlled by Business Sahayata."
-      action={
-        <MerchantBadge tone="info">
-          <HStack spacing={1}>
-            <Icon as={FiTruck} boxSize={3} />
-            <Text>SuperAdmin Only</Text>
-          </HStack>
-        </MerchantBadge>
-      }
-    >
+    <MerchantPanel>
+      <MerchantSectionHeader
+        title="Platform Delivery Pricing Rules"
+        subtitle="Distance-aware delivery fee & free-delivery eligibility controlled by Business Sahayata."
+        right={
+          <MerchantBadge tone="info">
+            <HStack spacing={1}>
+              <Icon as={FiTruck} boxSize={3} />
+              <Text>SuperAdmin Only</Text>
+            </HStack>
+          </MerchantBadge>
+        }
+        mb={4}
+      />
       <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4} mb={4}>
         <FormControl>
           <FormLabel fontSize="xs" fontWeight="700">Base Delivery Fee (₹)</FormLabel>

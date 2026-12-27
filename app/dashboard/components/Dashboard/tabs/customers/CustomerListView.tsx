@@ -118,7 +118,7 @@ export const CustomerListView: React.FC<CustomerListViewProps> = ({
   const isSupplierTab = normalizedActivePartyType === "supplier";
   const partySingularLabel = isSupplierTab ? "Supplier" : "Customer";
   const partyPluralLabel = isSupplierTab ? "Suppliers" : "Customers";
-  const blockedCount = Math.max(total - buyerOverview.active, 0);
+  const blockedCount = Math.max(Number((buyerOverview as any)?.blocked || 0), 0);
 
   const heroDescription = isSupplierTab
     ? "Manage supplier relationships, track payables, and keep every payout in one clean flow."

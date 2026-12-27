@@ -548,9 +548,11 @@ export default function SuperAdminNotificationsPage() {
   };
 
   const handleReuseBroadcast = (row: BroadcastHistoryRecord) => {
-    if (row.targetMode === "role" && row.roles.includes("seller") && !row.roles.includes("user")) {
+    const roles = Array.isArray(row.roles) ? row.roles : [];
+    setSelectedUserIds([]);
+    if (row.targetMode === "role" && roles.includes("seller") && !roles.includes("user")) {
       setAudience("sellers");
-    } else if (row.targetMode === "role" && row.roles.includes("user") && !row.roles.includes("seller")) {
+    } else if (row.targetMode === "role" && roles.includes("user") && !roles.includes("seller")) {
       setAudience("buyers");
     } else if (row.targetMode === "user") {
       setAudience("specific");
@@ -583,6 +585,7 @@ export default function SuperAdminNotificationsPage() {
         duration: 2500,
       });
       setRecordToDelete(null);
+      await loadBroadcastData();
     } catch (err: any) {
       notifyError(err?.response?.data?.message || "Failed to delete broadcast.", {
         title: "Delete Failed",

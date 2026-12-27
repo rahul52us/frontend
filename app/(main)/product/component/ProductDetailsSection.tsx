@@ -51,8 +51,21 @@ const DEFAULT_SERVICES = [
 ];
 
 const ProductDetailsSection = memo(
-  observer(({ product }: { product: Product }) => {
-    const {
+  observer(
+    ({
+      product,
+      selectedColor: controlledColor,
+      onSelectColor,
+      selectedSize: controlledSize,
+      onSelectSize,
+    }: {
+      product: Product;
+      selectedColor?: string;
+      onSelectColor?: (val: string) => void;
+      selectedSize?: string;
+      onSelectSize?: (val: string) => void;
+    }) => {
+      const {
       name,
       title,
       category,
@@ -71,8 +84,12 @@ const ProductDetailsSection = memo(
       weight,
     } = product || {};
 
-    const [selectedColor, setSelectedColor] = useState<string | null>(null);
-    const [selectedSize, setSelectedSize] = useState<string | null>(null);
+    const [internalColor, setInternalColor] = useState<string | undefined>(undefined);
+    const [internalSize, setInternalSize] = useState<string | undefined>(undefined);
+    const selectedColor = controlledColor ?? internalColor;
+    const setSelectedColor = onSelectColor ?? setInternalColor;
+    const selectedSize = controlledSize ?? internalSize;
+    const setSelectedSize = onSelectSize ?? setInternalSize;
 
     // Hoisted Theme Tokens
     const dividerColor = useColorModeValue("gray.100", "gray.700");

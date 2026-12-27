@@ -71,7 +71,7 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
           borderRadius="full"
           boxSize="100px"
           src={shop?.logo?.url}
-          alt={shop.logo.name}
+          alt={shop?.logo?.name || shop?.name || "Shop Logo"}
           border="4px solid white"
         />
       </Flex>
@@ -125,12 +125,31 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
           <Text fontSize="sm" color="gray.600">
             <strong>Operating Hours:</strong>
           </Text>
-          {Object.keys(shop.operatingHours).map((day) => (
-            <Text key={day} fontSize="sm" color="gray.600">
-              {day.charAt(0).toUpperCase() + day.slice(1)}:{" "}
-              {shop.operatingHours[day] || "Closed"}
-            </Text>
-          ))}
+          {Array.isArray(shop?.operatingHours)
+            ? shop.operatingHours.map((entry: any, idx: number) => (
+                <Text key={entry?.day || idx} fontSize="sm" color="gray.600">
+                  {entry?.day || "Day"}:{" "}
+                  {entry?.open && entry?.close
+                    ? `${entry.open} - ${entry.close}`
+                    : "Closed"}
+                </Text>
+              ))
+            : shop?.operatingHours && typeof shop.operatingHours === "object"
+            ? Object.keys(shop.operatingHours).map((day) => (
+                <Text key={day} fontSize="sm" color="gray.600">
+                  {day.charAt(0).toUpperCase() + day.slice(1)}:{" "}
+                  {typeof shop.operatingHours[day] === "object"
+                    ? shop.operatingHours[day]?.open && shop.operatingHours[day]?.close
+                      ? `${shop.operatingHours[day].open} - ${shop.operatingHours[day].close}`
+                      : "Closed"
+                    : shop.operatingHours[day] || "Closed"}
+                </Text>
+              ))
+            : (
+                <Text fontSize="sm" color="gray.500">
+                  Not specified
+                </Text>
+              )}
         </Box>
       </Box>
     </Box>

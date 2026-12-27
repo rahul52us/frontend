@@ -13,7 +13,7 @@ import {
   useColorModeValue,
   VStack,
 } from "@chakra-ui/react";
-import React, { memo, useCallback, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { FiChevronDown, FiClock } from "react-icons/fi";
 
 const DAYS = [
@@ -49,23 +49,30 @@ const OperatingHours = memo(({ shopData }: any) => {
     [shopData?.operatingHours]
   );
 
-  const todayIndex = new Date().getDay();
+  const [todayIndex, setTodayIndex] = useState<number | null>(null);
+  useEffect(() => {
+    setTodayIndex(new Date().getDay());
+  }, []);
+
   // Adjust Sunday (0 in JS getDay) to day name
   const todayName = useMemo(
     () =>
-      [
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-      ][todayIndex],
+      todayIndex === null
+        ? ""
+        : [
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ][todayIndex],
     [todayIndex]
   );
 
   const todaySummary = useMemo(() => {
+    if (!todayName) return "View hours";
     const todayHours = list.find((d: any) => d.day === todayName);
     return todayHours?.open && todayHours?.close
       ? `${formatTimeString(todayHours.open)} – ${formatTimeString(todayHours.close)}`

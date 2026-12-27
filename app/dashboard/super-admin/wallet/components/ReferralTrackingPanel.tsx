@@ -299,11 +299,18 @@ export default function ReferralTrackingPanel({
                         {row.orderNumber || "Awaiting 1st order"}
                       </Text>
                       <Text fontSize="10px" color={mutedCol}>
-                        {new Date(row.rewardedAt || row.friend.joinedAt || "").toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {(() => {
+                          const rawDate = row.rewardedAt || row.friend?.joinedAt;
+                          if (!rawDate) return "—";
+                          const parsed = new Date(rawDate);
+                          return Number.isNaN(parsed.getTime())
+                            ? "—"
+                            : parsed.toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              });
+                        })()}
                       </Text>
                     </Td>
                   </Tr>
@@ -356,10 +363,17 @@ export default function ReferralTrackingPanel({
                   </Text>
                   <Text color={mutedCol}>
                     {row.orderNumber ||
-                      new Date(row.friend.joinedAt || "").toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                      })}
+                      (() => {
+                        const rawDate = row.friend?.joinedAt;
+                        if (!rawDate) return "—";
+                        const parsed = new Date(rawDate);
+                        return Number.isNaN(parsed.getTime())
+                          ? "—"
+                          : parsed.toLocaleDateString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                            });
+                      })()}
                   </Text>
                 </Flex>
               </Box>

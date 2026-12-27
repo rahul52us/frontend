@@ -656,6 +656,12 @@ const ShopFormHero = ({
   const titleColor = useColorModeValue("#0F172A", dashboardPalette.text);
   const mutedText = useColorModeValue("#64748B", dashboardPalette.textSoft);
   const stepText = useColorModeValue("#475569", dashboardPalette.textMuted);
+  const activeStepBg = useColorModeValue("rgba(6, 95, 104, 0.08)", "rgba(6, 95, 104, 0.22)");
+  const completedStepBg = useColorModeValue("white", "rgba(255, 255, 255, 0.04)");
+  const hoverStepBg = useColorModeValue("rgba(6, 95, 104, 0.05)", "rgba(255, 255, 255, 0.06)");
+  const completedIconBg = useColorModeValue("green.100", "rgba(34, 197, 94, 0.2)");
+  const defaultIconBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const completedIconColor = useColorModeValue("green.700", "green.300");
   // const inactiveTrack = useColorModeValue("#E2E8F0", "rgba(138,170,200,0.20)");
   const total = sections.length;
 
@@ -762,9 +768,9 @@ const ShopFormHero = ({
                 borderColor={isActive ? "var(--color-primary, #065F68)" : isCompleted ? borderColor : "transparent"}
                 bg={
                   isActive
-                    ? useColorModeValue("rgba(6, 95, 104, 0.08)", "rgba(6, 95, 104, 0.22)")
+                    ? activeStepBg
                     : isCompleted
-                    ? useColorModeValue("white", "rgba(255, 255, 255, 0.04)")
+                    ? completedStepBg
                     : "transparent"
                 }
                 color={
@@ -778,9 +784,7 @@ const ShopFormHero = ({
                 flexShrink={0}
                 transition="all 0.18s ease"
                 _hover={{
-                  bg: isActive
-                    ? undefined
-                    : useColorModeValue("rgba(6, 95, 104, 0.05)", "rgba(255, 255, 255, 0.06)"),
+                  bg: isActive ? undefined : hoverStepBg,
                   color: isActive ? undefined : titleColor,
                 }}
               >
@@ -794,14 +798,14 @@ const ShopFormHero = ({
                     isActive
                       ? "var(--color-primary, #065F68)"
                       : isCompleted
-                      ? useColorModeValue("green.100", "rgba(34, 197, 94, 0.2)")
-                      : useColorModeValue("gray.100", "whiteAlpha.100")
+                      ? completedIconBg
+                      : defaultIconBg
                   }
                   color={
                     isActive
                       ? "white"
                       : isCompleted
-                      ? useColorModeValue("green.700", "green.300")
+                      ? completedIconColor
                       : "inherit"
                   }
                   flexShrink={0}
@@ -1113,8 +1117,16 @@ const ShopForm = observer(() => {
       formData.coverImage?.isDeleted
     );
 
-    if (logoData) formData.logo = logoData;
-    if (coverImageData) formData.coverImage = coverImageData;
+    if (logoData) {
+      formData.logo = logoData;
+    } else {
+      delete formData.logo;
+    }
+    if (coverImageData) {
+      formData.coverImage = coverImageData;
+    } else {
+      delete formData.coverImage;
+    }
 
     const updatedGallery = await Promise.all(
       (formData.gallery || []).map(async (item) => {

@@ -348,41 +348,13 @@ export default function FlashDealsBanner() {
             top={0}
             right={0}
             bottom={0}
-            w={{ md: "52%", lg: "56%" }}
+            w={{ md: "48%", lg: "50%" }}
             zIndex={1}
             pointerEvents="none"
             sx={{
-              maskImage: "linear-gradient(to left, rgba(0,0,0,1) 56%, rgba(0,0,0,0) 100%)",
+              maskImage: "linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%)",
               WebkitMaskImage:
-                "linear-gradient(to left, rgba(0,0,0,1) 56%, rgba(0,0,0,0) 100%)",
-            }}
-          >
-            <Image
-              src={deal.bannerImageUrl}
-              alt={deal.title}
-              w="full"
-              h="full"
-              objectFit="cover"
-              objectPosition="center 25%"
-            />
-          </Box>
-        )}
-
-        {/* Desktop Full-Bleed Blended Right Image */}
-        {deal.bannerImageUrl && (
-          <Box
-            display={{ base: "none", md: "block" }}
-            position="absolute"
-            top={0}
-            right={0}
-            bottom={0}
-            w={{ md: "42%", lg: "40%" }}
-            zIndex={1}
-            pointerEvents="none"
-            sx={{
-              maskImage: "linear-gradient(to left, rgba(0,0,0,1) 68%, rgba(0,0,0,0) 100%)",
-              WebkitMaskImage:
-                "linear-gradient(to left, rgba(0,0,0,1) 68%, rgba(0,0,0,0) 100%)",
+                "linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%)",
             }}
           >
             <Image

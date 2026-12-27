@@ -72,8 +72,11 @@ const MultiDropdown = ({
   const cSurfaceSoft = useColorModeValue("gray.100", dashboardPalette.surfaceSoft);
   const cPage = useColorModeValue("#F4F7FE", dashboardPalette.page);
 
-  const popoverBg = isMerchant ? cSurface : useColorModeValue("white", "gray.900");
-  const borderColor = isMerchant ? cBorder : useColorModeValue("gray.300", "gray.600");
+  const defaultPopoverBg = useColorModeValue("white", "gray.900");
+  const defaultBorderColor = useColorModeValue("gray.300", "gray.600");
+  const merchantPopoverShadow = useColorModeValue("lg", "0 24px 48px rgba(0, 0, 0, 0.36)");
+  const popoverBg = isMerchant ? cSurface : defaultPopoverBg;
+  const borderColor = isMerchant ? cBorder : defaultBorderColor;
   const buttonTextColor = useColorModeValue("teal.400", "teal.200");
   const focusBorderColor = useColorModeValue("blue.500", "blue.300");
 
@@ -164,7 +167,7 @@ const MultiDropdown = ({
         p={3}
         bg={popoverBg}
         borderColor={borderColor}
-        boxShadow={isMerchant ? useColorModeValue("lg", "0 24px 48px rgba(0, 0, 0, 0.36)") : "md"}
+        boxShadow={isMerchant ? merchantPopoverShadow : "md"}
         sx={isMerchant ? merchantFormSx : undefined}
       >
         <PopoverHeader

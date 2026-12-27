@@ -774,7 +774,7 @@ export default function SuperAdminWalletConfigPage() {
                 <Text fontSize="11px" fontWeight="700" color={config.cashbackEnabled ? dashboardPalette.success : mutedCol}>
                   {config.cashbackEnabled
                     ? `Preview: ₹1,000 order → +₹${
-                        1000 >= config.minOrderForCashback
+                        config.cashbackRatePercent > 0 && 1000 >= config.minOrderForCashback
                           ? Math.min(config.maxCashbackPerOrder, Math.max(1, Math.round(1000 * (config.cashbackRatePercent / 100))))
                           : 0
                       } cashback`

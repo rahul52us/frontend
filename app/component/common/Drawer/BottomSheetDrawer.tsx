@@ -8,7 +8,7 @@ import {
   DrawerHeader,
   DrawerOverlay,
 } from "@chakra-ui/react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import useRegisterOverlay from "../../../hooks/useRegisterOverlay";
 
 type BottomSheetDrawerProps = {
@@ -52,7 +52,8 @@ const BottomSheetDrawer = ({
   drawerProps,
 }: BottomSheetDrawerProps) => {
   // Register bottom sheet drawer for native back button dismissal
-  useRegisterOverlay(isOpen, onClose, "bottom_sheet_drawer");
+  const overlayId = `bottom_sheet_drawer_${useId()}`;
+  useRegisterOverlay(isOpen, onClose, overlayId);
 
   const resolvedSize = drawerProps?.size ?? size;
   const isFull = resolvedSize === "full";

@@ -261,7 +261,13 @@ const ProductsPage = observer(() => {
 
   // Fetch shop products
   const fetchProducts = useCallback(
-    async (page = 1, search = searchQuery, cat = selectedCategory, stock = stockFilter) => {
+    async (
+      page = 1,
+      search = searchQuery,
+      cat = selectedCategory,
+      stock = stockFilter,
+      forceRefresh = false
+    ) => {
       const companyId =
         auth.company?._id ||
         auth.company ||
@@ -296,7 +302,7 @@ const ProductsPage = observer(() => {
           ];
         }
 
-        const response = await shopStore.getShopProducts(payload);
+        const response = await shopStore.getShopProducts(payload, forceRefresh);
         const nextProducts = response.data?.products || [];
         const nextSummary = response.data?.summary || {};
 
@@ -364,14 +370,22 @@ const ProductsPage = observer(() => {
   const filteredProducts = useMemo(() => {
     if (stockFilter === "all") return products;
     if (stockFilter === "in_stock") return products.filter((p) => (p.stock ?? p.quantity ?? 0) > 0);
-    if (stockFilter === "low_stock") return products.filter((p) => (p.stock ?? p.quantity ?? 0) > 0 && (p.stock ?? p.quantity ?? 0) <= 5);
+    if (stockFilter === "low_stock") {
+      return products.filter((p) => {
+        const stockQty = Number(p.stock ?? p.quantity ?? 0);
+        const rawThreshold = Number(p.lowStockThreshold ?? 5);
+        const threshold = Number.isFinite(rawThreshold) && rawThreshold > 0 ? rawThreshold : 5;
+        return stockQty > 0 && stockQty <= threshold;
+      });
+    }
     if (stockFilter === "out_of_stock") return products.filter((p) => (p.stock ?? p.quantity ?? 0) <= 0);
     return products;
   }, [products, stockFilter]);
 
   const inStockCount = summary.inStock;
   const lowStockCount = summary.low;
-  const outOfStockCount = Math.max(0, totalProducts - inStockCount);
+  const catalogTotalCount = summary.total || totalProducts;
+  const outOfStockCount = Math.max(0, catalogTotalCount - inStockCount);
 
   // Edit / Form management
   const initialValues = useMemo(() => {
@@ -580,7 +594,7 @@ const ProductsPage = observer(() => {
           <HStack spacing={2}>
             <Button
               size="sm"
-              onClick={() => fetchProducts(currentPage)}
+              onClick={() => fetchProducts(currentPage, searchQuery, selectedCategory, stockFilter, true)}
               isDisabled={loading}
               leftIcon={
                 <Icon
@@ -614,7 +628,7 @@ const ProductsPage = observer(() => {
               aria-label="Refresh"
               size="sm"
               variant="ghost"
-              onClick={() => fetchProducts(currentPage)}
+              onClick={() => fetchProducts(currentPage, searchQuery, selectedCategory, stockFilter, true)}
               isDisabled={loading}
             />
             <IconButton
@@ -711,7 +725,7 @@ const ProductsPage = observer(() => {
                 flexShrink={0}
                 onClick={() => setStockFilter("all")}
               >
-                All ({totalProducts})
+                All ({catalogTotalCount})
               </Button>
               <Button
                 size="sm"

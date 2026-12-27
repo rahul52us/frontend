@@ -261,6 +261,7 @@ class AuthStore {
     this.inFlightUserPromise = (async () => {
       try {
         const response = await axios.post("/auth/me");
+        if (!this.token) return;
 
         this.user = response.data?.data;
         this.company = this.user?.company;

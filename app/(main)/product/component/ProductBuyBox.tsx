@@ -23,7 +23,7 @@ import { useStockAlert } from "../../../hooks/useStockAlert";
 const DEFAULT_OFFERS: string[] = [];
 
 const ProductBuyBox = memo(
-  observer(({ product }: { product: any }) => {
+  observer(({ product, selectedVariant }: { product: any; selectedVariant?: Record<string, string> }) => {
     const { cartStore } = stores;
     const { showAddToCartToast } = useCartToast();
     const router = useRouter();
@@ -48,8 +48,11 @@ const ProductBuyBox = memo(
       if (isOutOfStock || isAdding || !product) return;
       try {
         setIsAdding(true);
-        await cartStore.addToCart(product);
-        showAddToCartToast(product);
+        const productWithVariant = selectedVariant
+          ? { ...product, variant: { ...(product.variant || {}), ...selectedVariant } }
+          : product;
+        await cartStore.addToCart(productWithVariant);
+        showAddToCartToast(productWithVariant);
       } catch (err: any) {
         toast({
           title: "Unable to add to cart",
@@ -61,12 +64,18 @@ const ProductBuyBox = memo(
       } finally {
         setIsAdding(false);
       }
-    }, [cartStore, isAdding, isOutOfStock, product, showAddToCartToast, toast]);
+    }, [cartStore, isAdding, isOutOfStock, product, selectedVariant, showAddToCartToast, toast]);
 
     const handleBuyNow = useCallback(async () => {
       if (isOutOfStock || !product) return;
-      router.push(`/checkout?buyNow=true&productId=${_id || id}`);
-    }, [id, isOutOfStock, product, router, _id]);
+      const params = new URLSearchParams({
+        buyNow: "true",
+        productId: String(_id || id),
+      });
+      if (selectedVariant?.color) params.set("color", selectedVariant.color);
+      if (selectedVariant?.size) params.set("size", selectedVariant.size);
+      router.push(`/checkout?${params.toString()}`);
+    }, [id, isOutOfStock, product, router, selectedVariant, _id]);
 
     const sellerCompany = typeof product?.company === "object" ? product.company : null;
     const sellerCompanyId =

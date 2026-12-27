@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import stores from "../../../../store/stores";
 
 export const useShopList = () => {
@@ -60,20 +60,20 @@ export const useShopList = () => {
         [companyStore, reviewStatus, startDate, endDate, debouncedSearch]
     );
 
+    const prevFilterKeyRef = useRef<string>("");
+
     useEffect(() => {
-        if (currentPage !== 1) {
+        const filterKey = `${reviewStatus}_${startDate}_${endDate}_${debouncedSearch}`;
+        const filterChanged = prevFilterKeyRef.current !== "" && prevFilterKeyRef.current !== filterKey;
+        prevFilterKeyRef.current = filterKey;
+
+        if (filterChanged && currentPage !== 1) {
             setCurrentPage(1);
             return;
         }
-        fetchShops(1, reviewStatus, startDate, endDate, debouncedSearch);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [reviewStatus, startDate, endDate, debouncedSearch]);
-
-    useEffect(() => {
-        if (currentPage === 1) return;
         fetchShops(currentPage, reviewStatus, startDate, endDate, debouncedSearch);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentPage]);
+    }, [currentPage, reviewStatus, startDate, endDate, debouncedSearch]);
 
     return {
         shops,

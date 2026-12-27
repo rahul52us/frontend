@@ -117,6 +117,8 @@ const DetailedProductPage = memo(
 
     const [loading, setLoading] = useState(true);
     const [product, setProduct] = useState<any>(null);
+    const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
+    const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
     const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
     const [isAddingCart, setIsAddingCart] = useState(false);
     const [addedSuccess, setAddedSuccess] = useState(false);
@@ -239,8 +241,19 @@ const DetailedProductPage = memo(
       if (isAddingCart || !product) return;
       try {
         setIsAddingCart(true);
-        await cartStore.addToCart(product);
-        showAddToCartToast(product);
+        const productWithVariant =
+          selectedColor || selectedSize
+            ? {
+                ...product,
+                variant: {
+                  ...(product.variant && typeof product.variant === "object" ? product.variant : {}),
+                  ...(selectedColor ? { color: selectedColor } : {}),
+                  ...(selectedSize ? { size: selectedSize } : {}),
+                },
+              }
+            : product;
+        await cartStore.addToCart(productWithVariant);
+        showAddToCartToast(productWithVariant);
         setAddedSuccess(true);
         setTimeout(() => setAddedSuccess(false), 1400);
       } catch (err: any) {
@@ -252,17 +265,23 @@ const DetailedProductPage = memo(
       } finally {
         setIsAddingCart(false);
       }
-    }, [cartStore, isAddingCart, product, showAddToCartToast, toast]);
+    }, [cartStore, isAddingCart, product, selectedColor, selectedSize, showAddToCartToast, toast]);
 
     const handleMobileBuyNow = useCallback(async () => {
       if (isBuyingNow || !product) return;
       try {
         setIsBuyingNow(true);
-        router.push(`/checkout?buyNow=true&productId=${product._id || product.id}`);
+        const params = new URLSearchParams({
+          buyNow: "true",
+          productId: String(product._id || product.id || ""),
+        });
+        if (selectedColor) params.set("color", selectedColor);
+        if (selectedSize) params.set("size", selectedSize);
+        router.push(`/checkout?${params.toString()}`);
       } finally {
         setIsBuyingNow(false);
       }
-    }, [isBuyingNow, product, router]);
+    }, [isBuyingNow, product, router, selectedColor, selectedSize]);
 
     const handleShare = useCallback(async () => {
       const pid = product?.productId || product?._id || product?.id;
@@ -486,7 +505,13 @@ const DetailedProductPage = memo(
               p={{ base: 3.5, sm: 4, md: 6 }}
               boxShadow="2xs"
             >
-              <ProductDetailsSection product={product} />
+              <ProductDetailsSection
+                product={product}
+                selectedColor={selectedColor}
+                onSelectColor={setSelectedColor}
+                selectedSize={selectedSize}
+                onSelectSize={setSelectedSize}
+              />
             </Box>
 
             <Box
@@ -497,7 +522,17 @@ const DetailedProductPage = memo(
               p={{ base: 3.5, sm: 4, md: 5 }}
               boxShadow="2xs"
             >
-              <ProductBuyBox product={product} />
+              <ProductBuyBox
+                product={product}
+                selectedVariant={
+                  selectedColor || selectedSize
+                    ? {
+                        ...(selectedColor ? { color: selectedColor } : {}),
+                        ...(selectedSize ? { size: selectedSize } : {}),
+                      }
+                    : undefined
+                }
+              />
             </Box>
           </VStack>
         </Grid>

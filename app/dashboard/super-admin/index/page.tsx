@@ -694,7 +694,7 @@ const SuperAdminDashboard = observer(() => {
                         subtitle="Latest shops, orders and alerts"
                         right={
                             <MerchantBadge tone="soft" fontSize="xs" px={2.5} py={0.5}>
-                                {loading ? "Loading" : `${activity.length} entries`}
+                                {loading ? "Loading" : `${Math.min(activity.length, 5)} entries`}
                             </MerchantBadge>
                         }
                     />

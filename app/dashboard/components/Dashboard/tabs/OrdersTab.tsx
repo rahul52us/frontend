@@ -211,8 +211,15 @@ const OrdersTab = observer(() => {
     orderStore.setFilter("date", { startDate: null, endDate: null });
   };
 
+  const filterDebounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handlePageChange = async (nextPage: number) => {
     if (!companyId) return;
+
+    if (filterDebounceTimerRef.current) {
+      clearTimeout(filterDebounceTimerRef.current);
+      filterDebounceTimerRef.current = null;
+    }
 
     const safePage = Math.max(1, Math.min(nextPage, orderStore.pagination.totalPages || 1));
     if (safePage === orderStore.pagination.page) {
@@ -236,10 +243,15 @@ const OrdersTab = observer(() => {
       isMounted.current = true;
       return;
     }
-    const timer = setTimeout(() => {
+    filterDebounceTimerRef.current = setTimeout(() => {
       if (companyId) fetchOrders();
     }, 800);
-    return () => clearTimeout(timer);
+    return () => {
+      if (filterDebounceTimerRef.current) {
+        clearTimeout(filterDebounceTimerRef.current);
+        filterDebounceTimerRef.current = null;
+      }
+    };
   }, [
     orderStore.filters.search,
     orderStore.filters.status,
@@ -497,8 +509,7 @@ const OrdersTab = observer(() => {
             <Select
               value={orderStore.filters.fulfillmentMode || ""}
               onChange={(e) => {
-                orderStore.filters.fulfillmentMode = e.target.value;
-                orderStore.pagination.page = 1;
+                orderStore.setFilter("fulfillmentMode", e.target.value);
                 if (companyId) void orderStore.fetchCompanyOrders(companyId);
               }}
               borderRadius="2xl"
@@ -516,8 +527,7 @@ const OrdersTab = observer(() => {
             <Select
               value={orderStore.filters.slotId || ""}
               onChange={(e) => {
-                orderStore.filters.slotId = e.target.value;
-                orderStore.pagination.page = 1;
+                orderStore.setFilter("slotId", e.target.value);
                 if (companyId) void orderStore.fetchCompanyOrders(companyId);
               }}
               borderRadius="2xl"

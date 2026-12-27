@@ -45,15 +45,17 @@ const ShopTitleContent = memo(
     const [error, setError] = useState<string | null>(null);
 
     const searchParams = useSearchParams();
-    const shopTitle = searchParams.get("title") || searchParams.get("id");
+    const shopTitleParam = searchParams.get("title");
+    const shopIdParam = searchParams.get("id");
+    const shopLookup = shopTitleParam || shopIdParam;
     const {
-      shopStore: { getSingleShop },
+      shopStore: { getSingleShop, getSingleShopById },
     } = stores;
 
     useEffect(() => {
       let isMounted = true;
 
-      if (!shopTitle) {
+      if (!shopLookup) {
         setLoading(false);
         setError("Shop title is required");
         return;
@@ -64,11 +66,14 @@ const ShopTitleContent = memo(
         setError(null);
 
         try {
-          const formattedTitle = Array.isArray(shopTitle)
-            ? shopTitle.join(" ")
-            : shopTitle.replace(/-/g, " ");
-
-          const data = await getSingleShop({ title: formattedTitle });
+          const data =
+            shopIdParam && !shopTitleParam
+              ? await getSingleShopById(shopIdParam)
+              : await getSingleShop({
+                  title: Array.isArray(shopLookup)
+                    ? shopLookup.join(" ")
+                    : shopLookup.replace(/-/g, " "),
+                });
           if (!isMounted) return;
 
           if (!data?.data) {
@@ -92,7 +97,7 @@ const ShopTitleContent = memo(
       return () => {
         isMounted = false;
       };
-    }, [shopTitle, getSingleShop]);
+    }, [shopLookup, shopTitleParam, shopIdParam, getSingleShop, getSingleShopById]);
 
     const bgColor = useColorModeValue("yellow.50", "gray.700");
     const textColor = useColorModeValue("brown.700", "brown.200");

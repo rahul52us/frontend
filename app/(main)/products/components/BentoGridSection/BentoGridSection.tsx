@@ -1017,8 +1017,14 @@ const BentoGridSection = observer(() => {
   const ALL_PRODUCTS = useMemo(() => [HERO, ...PRODUCTS], []);
   const cartCount = useMemo(() => Object.values(cart).reduce((a, b) => a + b, 0), [cart]);
   const cartLines = useMemo(
-    () => Object.entries(cart).map(([id, qty]) => ({ p: ALL_PRODUCTS.find((x) => x.id === id)!, qty })).filter((l) => l.p),
-    [cart, ALL_PRODUCTS]
+    () =>
+      Object.entries(cart)
+        .map(([id, qty]) => ({
+          p: liveProducts.find((x) => x.id === id) || ALL_PRODUCTS.find((x) => x.id === id)!,
+          qty,
+        }))
+        .filter((l) => l.p),
+    [cart, liveProducts, ALL_PRODUCTS]
   );
 
   // 1. Fetch categories

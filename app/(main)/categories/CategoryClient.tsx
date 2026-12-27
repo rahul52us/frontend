@@ -394,8 +394,13 @@ const CategoryProductsView = observer(({ slug }: { slug: string }) => {
             Number(a?.soldCount ?? a?.sales ?? 0)
           );
         }
-        const pa = Number(a?.price ?? a?.sellingPrice ?? 0);
-        const pb = Number(b?.price ?? b?.sellingPrice ?? 0);
+        const getEff = (p: any) => {
+          const base = Number(p?.price ?? p?.sellingPrice ?? 0);
+          const disc = Number(p?.discountPrice ?? 0);
+          return Number.isFinite(disc) && disc > 0 && (base <= 0 || disc < base) ? disc : base;
+        };
+        const pa = getEff(a);
+        const pb = getEff(b);
         return sortBy === "price_low" ? pa - pb : pb - pa;
       });
       return copy;

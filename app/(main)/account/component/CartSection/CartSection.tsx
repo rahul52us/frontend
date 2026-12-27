@@ -177,10 +177,17 @@ const CartItemCard = memo(({
   onUpdateQuantity,
 }: CartItemCardProps) => {
   const id = item.product._id || item.product.id;
-  const image =
-    item.product.image ||
-    (Array.isArray(item.product.images) ? item.product.images[0] : "") ||
+  const rawImg =
+    (typeof item.product.image === "string"
+      ? item.product.image
+      : item.product.image?.url) ||
+    (Array.isArray(item.product.images)
+      ? typeof item.product.images[0] === "string"
+        ? item.product.images[0]
+        : item.product.images[0]?.url
+      : "") ||
     FALLBACK_IMAGE;
+  const image = rawImg || FALLBACK_IMAGE;
   const basePrice = Number(item.product.price) || 0;
   const discPrice = Number(item.product.discountPrice);
   const price = Number.isFinite(discPrice) && discPrice > 0 && discPrice < basePrice ? discPrice : basePrice;

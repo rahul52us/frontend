@@ -114,7 +114,17 @@ const isProductOutOfStock = (p: any) =>
 
 const ProductsListingContent = observer(() => {
   const searchParams = useSearchParams();
-  const initialCategory = searchParams.get("category") || "";
+  const urlCategory = searchParams.get("category") || "";
+  const urlSortRaw = (searchParams.get("sort") || searchParams.get("sortBy") || "").toLowerCase();
+  const resolveSortFromUrl = (raw: string): SortOption => {
+    if (raw === "deals" || raw === "discount_desc") return "discount_desc";
+    if (raw === "newest" || raw === "trending") return "newest";
+    if (raw === "price_asc") return "price_asc";
+    if (raw === "price_desc") return "price_desc";
+    if (raw === "top-rated" || raw === "top_rated" || raw === "rating") return "recommended";
+    return "recommended";
+  };
+  const initialSort = resolveSortFromUrl(urlSortRaw);
 
   const PAGE_LIMIT = 24;
   const [products, setProducts] = useState<any[]>([]);
@@ -125,9 +135,9 @@ const ProductsListingContent = observer(() => {
   const [totalItems, setTotalItems] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<SortOption>("recommended");
+  const [sortBy, setSortBy] = useState<SortOption>(initialSort);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
-    initialCategory ? [initialCategory] : []
+    urlCategory ? [urlCategory] : []
   );
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [selectedPriceIds, setSelectedPriceIds] = useState<string[]>([]);
@@ -136,7 +146,7 @@ const ProductsListingContent = observer(() => {
 
   // Mobile drawer draft filter state (applied dynamically to backend on "Show Results" click)
   const [draftCategories, setDraftCategories] = useState<string[]>(
-    initialCategory ? [initialCategory] : []
+    urlCategory ? [urlCategory] : []
   );
   const [draftBrands, setDraftBrands] = useState<string[]>([]);
   const [draftPriceIds, setDraftPriceIds] = useState<string[]>([]);
@@ -257,21 +267,28 @@ const ProductsListingContent = observer(() => {
 
   useEffect(() => {
     let isMounted = true;
+    const nextSort = resolveSortFromUrl(urlSortRaw);
+    const nextCategories = urlCategory ? [urlCategory] : [];
+    setSortBy(nextSort);
+    setSelectedCategories(nextCategories);
+    setDraftCategories(nextCategories);
+    setPage(1);
+
     const loadInitial = async () => {
       setLoading(true);
       try {
         const initialParams = buildQueryParams({
-          categories: selectedCategories,
+          categories: nextCategories,
           brands: selectedBrands,
           priceIds: selectedPriceIds,
           discount: minDiscount,
           stockOnly: inStockOnly,
-          sort: sortBy,
+          sort: nextSort,
           pageNum: 1,
         });
         const [productsRes, facetsRes] = await Promise.all([
           shopStore.getAllShopProducts(false, initialParams),
-          shopStore.getProductFilterFacets(selectedCategories),
+          shopStore.getProductFilterFacets(nextCategories),
           categoryStore.getTopCategories(20),
         ]);
         if (!isMounted) return;
@@ -298,7 +315,7 @@ const ProductsListingContent = observer(() => {
       isMounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [urlCategory, urlSortRaw]);
 
   const hasMountedFacetsRef = React.useRef(false);
   useEffect(() => {
@@ -691,7 +708,7 @@ const ProductsListingContent = observer(() => {
               All Products
             </Heading>
             <Text fontSize="xs" color={textMuted} fontWeight="500">
-              - {filteredProducts.length} items
+              - {totalItems || filteredProducts.length} items
             </Text>
           </HStack>
 
@@ -1127,7 +1144,7 @@ const ProductsListingContent = observer(() => {
                     )}
                   </HStack>
                   <Text fontSize="11px" fontWeight="500" color={textMuted}>
-                    {filteredProducts.length} matching items
+                    {totalItems || filteredProducts.length} matching items
                   </Text>
                 </Box>
               </HStack>

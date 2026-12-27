@@ -542,7 +542,7 @@ const DecisionDock = ({
   const current = options.find((o) => o.value === selected) || null;
   if (current) lastOption.current = current;
   const shown = current || lastOption.current;
-  const remarksMissing = Boolean(current?.requireRemarks) && !remarks.trim();
+  const remarksMissing = Boolean(current?.requireRemarks) && remarks.trim().length < 5;
 
   const confirm = async () => {
     if (!current) return;
@@ -643,7 +643,7 @@ const DecisionDock = ({
                 <>
                   <Icon as={FiAlertCircle} boxSize={3} color={remarksMissing ? "orange.500" : t.muted} />
                   <Text fontSize="xs" color={remarksMissing ? "orange.500" : t.muted}>
-                    Remarks are required and visible to the seller.
+                    Remarks are required (min 5 characters) and visible to the seller.
                   </Text>
                 </>
               ) : (

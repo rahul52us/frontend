@@ -126,6 +126,9 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
   );
 
   useEffect(() => {
+    if ((window as any).__sellerBuyerSearchTimer) {
+      clearTimeout((window as any).__sellerBuyerSearchTimer);
+    }
     if (isOpen && sellerShopId) {
       setPage(1);
       setSearch("");
@@ -137,6 +140,11 @@ export const SellerBuyersDrawer: React.FC<SellerBuyersDrawerProps> = ({
       setTotalCount(0);
       setTotalPages(1);
     }
+    return () => {
+      if ((window as any).__sellerBuyerSearchTimer) {
+        clearTimeout((window as any).__sellerBuyerSearchTimer);
+      }
+    };
   }, [isOpen, sellerShopId, fetchSellerBuyers]);
 
   // Dedicated Excel (.xlsx) export

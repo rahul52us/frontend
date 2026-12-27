@@ -50,7 +50,10 @@ export default function CustomDateRange({
   const cSurface = useColorModeValue("white", dashboardPalette.surface);
   const cSurfaceAlt = useColorModeValue("gray.50", dashboardPalette.surfaceAlt);
 
-  const displayTextColor = isMerchant ? cText : useColorModeValue("gray.700", "gray.300");
+  const defaultDisplayTextColor = useColorModeValue("gray.700", "gray.300");
+  const merchantPopoverShadow = useColorModeValue("lg", "0 22px 44px rgba(0, 0, 0, 0.32)");
+
+  const displayTextColor = isMerchant ? cText : defaultDisplayTextColor;
   const secondaryTextColor = isMerchant ? cTextSoft : "gray.500";
   const calendarAccent = isMerchant ? cAccent : "#38B2AC";
 
@@ -74,7 +77,7 @@ export default function CustomDateRange({
         bg: cSurface,
         borderColor: cBorder,
         color: cText,
-        boxShadow: useColorModeValue("lg", "0 22px 44px rgba(0, 0, 0, 0.32)"),
+        boxShadow: merchantPopoverShadow,
       }
     : {};
 

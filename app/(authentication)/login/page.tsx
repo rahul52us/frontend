@@ -377,7 +377,12 @@ const LoginFormContent = observer(() => {
         router.push("/dashboard");
       } else if (nextAction === "complete_seller_shop" || onboardingState === "seller_pending_shop") {
         router.push("/dashboard");
-      } else if (redirect?.startsWith("/")) {
+      } else if (
+        redirect &&
+        redirect.startsWith("/") &&
+        !redirect.startsWith("//") &&
+        !redirect.startsWith("/\\")
+      ) {
         router.push(redirect);
       } else {
         router.push("/");

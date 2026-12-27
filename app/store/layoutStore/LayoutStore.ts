@@ -71,11 +71,12 @@ class LayoutStore {
   };
 
   openDashSidebarFun = (status?: boolean) => {
-    this.isCallapse = status;
+    this.isCallapse = typeof status === "boolean" ? status : !this.isCallapse;
   };
 
   setOpenMobileSideDrawer = (status?: boolean) => {
-    this.openMobileSideDrawer = status;
+    this.openMobileSideDrawer =
+      typeof status === "boolean" ? status : !this.openMobileSideDrawer;
   };
 
   headerSettingDrawerFun = (status: boolean) => {
@@ -147,6 +148,7 @@ class LayoutStore {
       localStorage.removeItem("showDashboardNote");
       localStorage.removeItem("theme_mode");
       localStorage.removeItem("OpenNotification");
+      localStorage.removeItem("selected_menu");
     }
     this.headerSettingDrawer = false;
     this.fullScreenMode = false;
@@ -155,6 +157,11 @@ class LayoutStore {
     this.showDashboardNote = false;
     this.themeMode = "light";
     this.openNotification = false;
+    this.selectMenu = null;
+    this.isCallapse = true;
+    this.openMobileSideDrawer = false;
+    this.mediumScreenMode = false;
+    this.productSearchQuery = "";
   };
 }
 

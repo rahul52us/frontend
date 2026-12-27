@@ -199,6 +199,12 @@ export default function FlashDealsAdminPanel({
       notifyError("Please select an end date & time.");
       return;
     }
+    const parsedStartMs = startsAt ? new Date(startsAt).getTime() : Date.now();
+    const parsedEndMs = new Date(endsAt).getTime();
+    if (Number.isNaN(parsedStartMs) || Number.isNaN(parsedEndMs) || parsedEndMs <= parsedStartMs) {
+      notifyError("End date & time must be after the start date & time.");
+      return;
+    }
 
     const payload = {
       title: title.trim(),

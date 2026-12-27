@@ -207,7 +207,16 @@ export default function PublicOrderTrackClient() {
                     >
                       <Icon as={FiClock} color="teal.500" />
                       <Text fontWeight="600" color="var(--color-text-primary)">
-                        Slot: {trackingData.deliverySlot}
+                        Slot:{" "}
+                        {typeof trackingData.deliverySlot === "string"
+                          ? trackingData.deliverySlot
+                          : [
+                              trackingData.deliverySlot?.label,
+                              trackingData.deliverySlot?.window,
+                              trackingData.deliverySlot?.date,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Scheduled"}
                       </Text>
                     </HStack>
                   )}

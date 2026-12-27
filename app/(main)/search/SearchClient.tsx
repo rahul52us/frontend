@@ -103,12 +103,22 @@ export const SearchClient = observer(() => {
       const currentFetchId = ++fetchIdRef.current;
       try {
         setLoading(true);
+        const backendSortBy =
+          sortBy === "price_asc"
+            ? "price_low"
+            : sortBy === "price_desc"
+            ? "price_high"
+            : sortBy === "newest"
+            ? "latest"
+            : sortBy !== "relevance"
+            ? sortBy
+            : undefined;
         const res = await shopStore.getAllProducts({
           page,
           limit: PRODUCT_LIMIT,
           search: searchTerm,
           filters: compactAdvancedFilters(advancedFilters),
-          sort: sortBy !== "relevance" ? sortBy : undefined,
+          sortBy: backendSortBy,
           includeFacets: true,
         });
 

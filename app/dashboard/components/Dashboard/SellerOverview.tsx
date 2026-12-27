@@ -311,7 +311,7 @@ const SellerOverview = observer(() => {
     };
   }, [company, metrics.totalProducts, auth.user?.phone]);
 
-  const todaySales = Number(metrics.todaySales || metrics.customerAdvance || 0);
+  const todaySales = Number(metrics.todaySales || 0);
   const unreadCount = Number(metrics.unreadNotifications || 0);
 
   // Top primary stat cards

@@ -19,7 +19,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, useEffect, useState } from "react";
 import {
   FiArrowRight,
   FiAward,
@@ -66,11 +66,33 @@ const NavItem: React.FC<NavItemProps> = memo(({ item, onClose }) => {
 
   // Separate disclosure for mobile accordion
   const { isOpen, onToggle } = useDisclosure();
-  const isMobile = useBreakpointValue({ base: true, md: false });
+  const [mounted, setMounted] = useState(false);
+  const rawIsMobile = useBreakpointValue({ base: true, md: false });
+  const isMobile = mounted ? Boolean(rawIsMobile) : false;
+  const [currentSearch, setCurrentSearch] = useState("");
+
+  useEffect(() => {
+    setMounted(true);
+    setCurrentSearch(typeof window !== "undefined" ? window.location.search : "");
+  }, [pathname]);
+
+  const matchesLink = (targetLink?: string) => {
+    if (!targetLink) return false;
+    const [targetPath, targetQuery] = targetLink.split("?");
+    if (pathname !== targetPath) return false;
+    if (!targetQuery) return true;
+    const curParams = new URLSearchParams(currentSearch);
+    const tgtParams = new URLSearchParams(targetQuery);
+    let allMatch = true;
+    tgtParams.forEach((val, key) => {
+      if (curParams.get(key) !== val) allMatch = false;
+    });
+    return allMatch;
+  };
 
   const isActive =
-    pathname === item.link ||
-    item.children?.some((child) => pathname === child.link);
+    matchesLink(item.link) ||
+    item.children?.some((child) => matchesLink(child.link));
 
   // Single ColorMode subscription instead of 6 useColorModeValue hooks per NavItem
   const { colorMode } = useColorMode();

@@ -332,7 +332,7 @@ const SuperAdminUsersPage = observer(() => {
                   <Badge
                     fontSize="9px"
                     colorScheme={
-                      row.shop.shopStatus === "approved"
+                      row.shop.shopStatus === "active" || row.shop.shopStatus === "approved"
                         ? "green"
                         : row.shop.shopStatus === "pending"
                         ? "orange"

@@ -71,7 +71,8 @@ export const useProductList = () => {
     );
 
     useEffect(() => {
-        const payloadKey = `${currentPage}_${filters.search || ""}_${filters.category || ""}_${filters.company || ""}_${filters.stockFilter || ""}`;
+        const norm = (val?: string) => (!val || val === "all" ? "" : val);
+        const payloadKey = `${currentPage}_${norm(filters.search)}_${norm(filters.category)}_${norm(filters.company)}_${norm(filters.stockFilter)}`;
         if (prevPayloadRef.current !== payloadKey) {
             prevPayloadRef.current = payloadKey;
             fetchProducts(currentPage);

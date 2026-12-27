@@ -154,6 +154,7 @@ const CategoryPage = observer(() => {
       const params: any = {};
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (hierarchyFilter === "root") params.parent = "null";
+      else if (hierarchyFilter === "sub") params.parent = "not_null";
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
 
@@ -576,7 +577,7 @@ const CategoryPage = observer(() => {
                 }}
               >
                 <CustomTable
-                  data={categoryStore.tableCategories.length > 0 ? categoryStore.tableCategories : categoryStore.categories}
+                  data={categoryStore.tableCategories}
                   columns={columns}
                   loading={categoryStore.tableLoading}
                   actions={tableActions}
@@ -608,7 +609,7 @@ const CategoryPage = observer(() => {
                       borderColor="var(--merchant-border-strong, #1f2e46)"
                       color="var(--merchant-text, #ffffff)"
                       leftIcon={<FiChevronLeft />}
-                      isDisabled={currentPage <= 1 || categoryStore.loading}
+                      isDisabled={currentPage <= 1 || categoryStore.tableLoading}
                       onClick={() => handlePageChange(currentPage - 1)}
                     >
                       Previous
@@ -646,7 +647,7 @@ const CategoryPage = observer(() => {
                       borderColor="var(--merchant-border-strong, #1f2e46)"
                       color="var(--merchant-text, #ffffff)"
                       rightIcon={<FiChevronRight />}
-                      isDisabled={currentPage >= categoryStore.totalPages || categoryStore.loading}
+                      isDisabled={currentPage >= categoryStore.totalPages || categoryStore.tableLoading}
                       onClick={() => handlePageChange(currentPage + 1)}
                     >
                       Next
@@ -722,18 +723,18 @@ const CategoryPage = observer(() => {
                 <Flex justify="center" py={10}>
                   <Spinner />
                 </Flex>
-              ) : (categoryStore.tableCategories.length > 0 ? categoryStore.tableCategories : categoryStore.categories).length === 0 ? (
+              ) : categoryStore.tableCategories.length === 0 ? (
                 <Text
                   textAlign="center"
                   py={10}
                   fontSize="sm"
                   color="var(--merchant-text-muted)"
                 >
-                  No categories yet. Tap the folder button to add one.
+                  No categories found.
                 </Text>
               ) : (
                 <SimpleGrid columns={2} spacing={3}>
-                  {(categoryStore.tableCategories.length > 0 ? categoryStore.tableCategories : categoryStore.categories).map((category: any, idx: number) => (
+                  {categoryStore.tableCategories.map((category: any, idx: number) => (
                     <CategoryMobileCard
                       key={category._id}
                       category={category}

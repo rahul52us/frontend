@@ -165,32 +165,45 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onClick }) => {
       </Box>
 
       {/* Delivery Timeline / Tracking Bar */}
-      <Box px={{ base: 3, md: 4 }} py={2.5} borderTop="1px solid" borderColor={borderColor}>
-        <Flex justify="space-between" align="center" fontSize="10px">
-          <HStack spacing={1} color="green.500" fontWeight="700">
-            <Icon as={FiCheckCircle} boxSize={3} />
-            <Text>Placed</Text>
-          </HStack>
-          <Box flex="1" h="2px" bg={order.orderStatus !== "created" ? "green.500" : "gray.200"} mx={2} borderRadius="full" />
-          <HStack
-            spacing={1}
-            color={order.orderStatus !== "created" ? "blue.500" : textMuted}
-            fontWeight="700"
-          >
-            <Icon as={FiPackage} boxSize={3} />
-            <Text>Dispatched</Text>
-          </HStack>
-          <Box flex="1" h="2px" bg={isDelivered ? "green.500" : "gray.200"} mx={2} borderRadius="full" />
-          <HStack
-            spacing={1}
-            color={isDelivered ? "green.500" : textMuted}
-            fontWeight="700"
-          >
-            <Icon as={FiCheckCircle} boxSize={3} />
-            <Text>Delivered</Text>
-          </HStack>
-        </Flex>
-      </Box>
+      {/* Delivery Timeline / Tracking Bar */}
+      {(() => {
+        const st = String(order.orderStatus || "").toLowerCase();
+        const isDispatched = [
+          "ready_to_ship",
+          "shipped",
+          "out_for_delivery",
+          "delivered",
+          "completed",
+        ].includes(st);
+        return (
+          <Box px={{ base: 3, md: 4 }} py={2.5} borderTop="1px solid" borderColor={borderColor}>
+            <Flex justify="space-between" align="center" fontSize="10px">
+              <HStack spacing={1} color="green.500" fontWeight="700">
+                <Icon as={FiCheckCircle} boxSize={3} />
+                <Text>Placed</Text>
+              </HStack>
+              <Box flex="1" h="2px" bg={isDispatched ? "green.500" : "gray.200"} mx={2} borderRadius="full" />
+              <HStack
+                spacing={1}
+                color={isDispatched ? "blue.500" : textMuted}
+                fontWeight="700"
+              >
+                <Icon as={FiPackage} boxSize={3} />
+                <Text>Dispatched</Text>
+              </HStack>
+              <Box flex="1" h="2px" bg={isDelivered ? "green.500" : "gray.200"} mx={2} borderRadius="full" />
+              <HStack
+                spacing={1}
+                color={isDelivered ? "green.500" : textMuted}
+                fontWeight="700"
+              >
+                <Icon as={FiCheckCircle} boxSize={3} />
+                <Text>Delivered</Text>
+              </HStack>
+            </Flex>
+          </Box>
+        );
+      })()}
     </Box>
   );
 };

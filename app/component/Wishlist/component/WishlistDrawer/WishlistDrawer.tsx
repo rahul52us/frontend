@@ -253,7 +253,12 @@ const WishlistDrawer = observer(({ isOpen, onClose }: WishlistDrawerProps) => {
                   </Flex>
 
                   <Text fontWeight="800" fontSize="sm" color={priceColor} mt={0.5}>
-                    ₹{Number(product.price || product.sellingPrice || 0).toLocaleString("en-IN")}
+                    ₹{(() => {
+                      const base = Number(product.price || product.sellingPrice || 0);
+                      const disc = Number(product.discountPrice || 0);
+                      const effective = disc > 0 && (base <= 0 || disc < base) ? disc : base;
+                      return effective.toLocaleString("en-IN");
+                    })()}
                   </Text>
 
                   <Button

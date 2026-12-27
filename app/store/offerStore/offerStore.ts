@@ -6,8 +6,8 @@ class OfferStore {
   loading: boolean = false;
   offersCache: any = null;
   lastOffersPayload: string | null = null;
-  private inFlightOffersPromise: Promise<any> | null = null;
-  private inFlightOffersPayload: string | null = null;
+  private inFlightOffersMap = new Map<string, Promise<any>>();
+  private activeRequestsCount: number = 0;
 
   constructor() {
     makeAutoObservable(this);
@@ -23,14 +23,15 @@ class OfferStore {
       return this.offersCache;
     }
 
-    if (!forceRefresh && this.inFlightOffersPromise && this.inFlightOffersPayload === currentPayload) {
-      return this.inFlightOffersPromise;
+    if (!forceRefresh) {
+      const existing = this.inFlightOffersMap.get(currentPayload);
+      if (existing) return existing;
     }
 
     runInAction(() => {
+      this.activeRequestsCount += 1;
       this.loading = true;
     });
-    this.inFlightOffersPayload = currentPayload;
     const reqPromise = (async () => {
       try {
         const response = await axios.get("/offer", { params });
@@ -47,14 +48,14 @@ class OfferStore {
         console.error("Error fetching offers:", error);
         return error.response?.data || { status: "error", message: "Failed to fetch offers" };
       } finally {
+        this.inFlightOffersMap.delete(currentPayload);
         runInAction(() => {
-          this.loading = false;
+          this.activeRequestsCount = Math.max(0, this.activeRequestsCount - 1);
+          this.loading = this.activeRequestsCount > 0;
         });
-        this.inFlightOffersPromise = null;
-        this.inFlightOffersPayload = null;
       }
     })();
-    this.inFlightOffersPromise = reqPromise;
+    this.inFlightOffersMap.set(currentPayload, reqPromise);
     return reqPromise;
   };
 

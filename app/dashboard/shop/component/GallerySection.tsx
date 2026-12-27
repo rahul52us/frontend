@@ -40,8 +40,10 @@ const GallerySection = ({ values, errors, setFieldValue, showError }) => {
 
   const handleRemoveGalleryItem = (index) => {
     const item = values.gallery[index];
-    if (item?.file && !item?.isAdd) {
-      setFieldValue("deletedFiles", [...(values.deletedFiles || []), item.file.name]);
+    const fileEntry = Array.isArray(item?.file) ? item.file[0] : item?.file;
+    const fileName = fileEntry?.name || fileEntry?.filename || fileEntry?.url;
+    if (fileName && !item?.isAdd) {
+      setFieldValue("deletedFiles", [...(values.deletedFiles || []), fileName]);
     }
     setFieldValue("gallery", removeDataByIndex(values.gallery, index));
   };
@@ -66,7 +68,7 @@ const GallerySection = ({ values, errors, setFieldValue, showError }) => {
                 p={4}
               >
                 <VStack spacing={4} align="stretch">
-                  {item.file ? (
+                  {(Array.isArray(item.file) ? item.file.length > 0 : Boolean(item.file)) ? (
                     <ShowFileUploadFile
                       files={item.file}
                       removeFile={() => handleRemoveGalleryItem(index)}

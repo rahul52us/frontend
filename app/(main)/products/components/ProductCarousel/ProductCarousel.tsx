@@ -180,8 +180,17 @@ const ProductCardItem = memo(
     addBtnBg,
     addBtnColor,
   }: ProductCardProps) => {
-    const [isLiked, setIsLiked] = useState(false);
+    const targetProdId = String(product._id || product.id || '');
+    const isInWishlist = Boolean(
+      stores.auth.wishlist?.some((w: any) => String(w?._id || w) === targetProdId)
+    );
+    const [localLiked, setLocalLiked] = useState(isInWishlist);
+    useEffect(() => {
+      setLocalLiked(isInWishlist);
+    }, [isInWishlist]);
+    const isLiked = localLiked;
     const [imgError, setImgError] = useState(false);
+    const isOutOfStock = Number(product.raw?.stock ?? 1) <= 0;
 
     const hasValidImage = Boolean(product.image) && !imgError;
 
@@ -202,10 +211,23 @@ const ProductCardItem = memo(
       onSelect(product);
     }, [onSelect, product]);
 
-    const handleLikeClick = useCallback((e: React.MouseEvent) => {
-      e.stopPropagation();
-      setIsLiked((prev) => !prev);
-    }, []);
+    const handleLikeClick = useCallback(
+      async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!stores.auth.token) {
+          setLocalLiked((prev) => !prev);
+          return;
+        }
+        const nextLiked = !localLiked;
+        setLocalLiked(nextLiked);
+        try {
+          await stores.auth.toggleLikeProduct(targetProdId);
+        } catch {
+          setLocalLiked(!nextLiked);
+        }
+      },
+      [localLiked, targetProdId]
+    );
 
     const handleCartClick = useCallback(
       (e: React.MouseEvent) => {
@@ -435,22 +457,23 @@ const ProductCardItem = memo(
             <Button
               size="xs"
               aria-label="add to cart"
+              isDisabled={isOutOfStock}
               h={{ base: '28px', md: '30px' }}
               px={{ base: 3, md: 3.5 }}
               rounded="lg"
               border="1.5px solid"
-              borderColor="#FF3269"
-              bg={addBtnBg}
-              color={addBtnColor}
+              borderColor={isOutOfStock ? 'gray.300' : '#FF3269'}
+              bg={isOutOfStock ? 'gray.100' : addBtnBg}
+              color={isOutOfStock ? 'gray.500' : addBtnColor}
               fontWeight="800"
               fontSize="11px"
               letterSpacing="0.03em"
-              _hover={{ bg: '#FF3269', color: 'white', borderColor: '#FF3269' }}
+              _hover={isOutOfStock ? undefined : { bg: '#FF3269', color: 'white', borderColor: '#FF3269' }}
               _active={{ transform: 'scale(0.95)' }}
               flexShrink={0}
               onClick={handleCartClick}
             >
-              ADD
+              {isOutOfStock ? 'OUT' : 'ADD'}
             </Button>
           </Flex>
         </Flex>

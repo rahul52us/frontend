@@ -222,7 +222,9 @@ const SellerCouponsPage = observer(() => {
     axios
       .post("/product", { company: companyId, page: 1, limit: 100 })
       .then((res) => {
-        const list = Array.isArray(res.data?.data?.data)
+        const list = Array.isArray(res.data?.data?.products)
+          ? res.data.data.products
+          : Array.isArray(res.data?.data?.data)
           ? res.data.data.data
           : Array.isArray(res.data?.data)
           ? res.data.data
@@ -339,7 +341,7 @@ const SellerCouponsPage = observer(() => {
       handleCloseDrawer();
     } catch (err: any) {
       toast({
-        title: "Could not create coupon",
+        title: editingCouponId ? "Could not update coupon" : "Could not create coupon",
         description: err?.response?.data?.message || "Please check details",
         status: "error",
         duration: 3000,
@@ -961,7 +963,7 @@ const SellerCouponsPage = observer(() => {
                   </InputLeftElement>
                   <Input
                     type="date"
-                    min={toLocalDateInputValue(new Date())}
+                    min={editingCouponId ? undefined : toLocalDateInputValue(new Date())}
                     value={form.expiresAt}
                     onChange={(e) => setForm((prev) => ({ ...prev, expiresAt: e.target.value }))}
                     pl={9}

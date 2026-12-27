@@ -1,7 +1,7 @@
 "use client";
 
 import axios from "axios";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface DeliveryEstimateState {
   deliveryFee: number;
@@ -74,18 +74,25 @@ export function useDeliveryEstimate(
   }, [shippingAddress]);
 
   const itemsKey = useMemo(() => JSON.stringify(estimateItems), [estimateItems]);
+  const latestPayloadRef = useRef({ estimateItems, shippingAddress, fallbackState });
+  latestPayloadRef.current = { estimateItems, shippingAddress, fallbackState };
 
   useEffect(() => {
-    setEstimate(fallbackState);
-    if (!estimateItems.length || totalSubtotal <= 0 || fulfillmentMode === "pickup") {
+    const {
+      estimateItems: curItems,
+      shippingAddress: curAddr,
+      fallbackState: curFallback,
+    } = latestPayloadRef.current;
+    if (!curItems.length || totalSubtotal <= 0 || fulfillmentMode === "pickup") {
+      setEstimate(curFallback);
       return;
     }
     let cancelled = false;
     const timer = setTimeout(() => {
       axios
         .post("/order/delivery-estimate", {
-          items: estimateItems,
-          shippingAddress: shippingAddress || undefined,
+          items: curItems,
+          shippingAddress: curAddr || undefined,
           fulfillmentMode,
         })
         .then((res) => {
@@ -105,14 +112,18 @@ export function useDeliveryEstimate(
             });
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!cancelled) {
+            setEstimate(curFallback);
+          }
+        });
     }, 120);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [addressKey, estimateItems, fallbackState, fulfillmentMode, itemsKey, shippingAddress, totalSubtotal]);
+  }, [addressKey, fulfillmentMode, itemsKey, totalSubtotal]);
 
   return estimate;
 }

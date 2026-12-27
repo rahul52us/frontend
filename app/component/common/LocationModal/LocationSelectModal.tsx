@@ -358,6 +358,7 @@ export const LocationSelectModal = observer(
     const searchBg = useColorModeValue("gray.50", "whiteAlpha.100");
     const itemBg = useColorModeValue("white", "whiteAlpha.50");
     const itemBorder = useColorModeValue("gray.100", "whiteAlpha.100");
+    const unselectedCircleBg = useColorModeValue("gray.100", "whiteAlpha.200");
 
     const contentBody = (
       <VStack spacing={4} align="stretch" pb={2} pt={1} position="relative">
@@ -641,7 +642,7 @@ export const LocationSelectModal = observer(
                         bg={
                           isSelected
                             ? "linear-gradient(135deg, var(--color-primary) 0%, #0d7a86 100%)"
-                            : useColorModeValue("gray.100", "whiteAlpha.200")
+                            : unselectedCircleBg
                         }
                         color={isSelected ? "white" : "gray.600"}
                         flexShrink={0}

@@ -1,16 +1,20 @@
-import { useRouter } from 'next/router';
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export function useQueryParams() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   // Function to get the query parameter
-  const getQueryParam = (param: string, defaultValue = null) => {
-    const value = router.query[param];
+  const getQueryParam = (param: string, defaultValue: any = null) => {
+    const value = searchParams?.get(param) ?? null;
 
-    if (param === 'page' || param === 'limit') {
+    if (param === "page" || param === "limit") {
       const numericValue = Number(value);
       if (!value || isNaN(numericValue) || numericValue <= 0) {
-        return param === 'page' ? 1 : 10;
+        return param === "page" ? 1 : 10;
       }
       return numericValue;
     }
@@ -20,17 +24,14 @@ export function useQueryParams() {
 
   // Function to set the query parameter
   const setQueryParam = (param: string, value: string) => {
-    const query = { ...router.query }; // Copy current query params
+    const params = new URLSearchParams(searchParams?.toString() || "");
     if (value) {
-      query[param] = value;
+      params.set(param, value);
     } else {
-      delete query[param];
+      params.delete(param);
     }
-
-    router.push({
-      pathname: router.pathname,
-      query: query,
-    }, undefined, { shallow: true });
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname || "/");
   };
 
   return { getQueryParam, setQueryParam };
@@ -38,7 +39,7 @@ export function useQueryParams() {
 
 // If you need to directly use URLSearchParams, you can use this as a custom hook too:
 const useQuery = () => {
-  return new URLSearchParams(window.location.search);
+  return new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
 };
 
 export default useQuery;

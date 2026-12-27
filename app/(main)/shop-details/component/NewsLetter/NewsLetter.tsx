@@ -13,12 +13,38 @@ import {
   VStack,
   HStack,
   Stack,
+  useToast,
 } from '@chakra-ui/react';
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FiSend, FiMail } from 'react-icons/fi';
 
 const NewsLetter = () => {
+  const [email, setEmail] = useState("");
+  const toast = useToast();
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast({
+        title: "Enter a valid email address",
+        status: "warning",
+        duration: 2500,
+        isClosable: true,
+      });
+      return;
+    }
+    setEmail("");
+    toast({
+      title: "Subscribed!",
+      description: "You'll receive updates on new collections and offers.",
+      status: "success",
+      duration: 2500,
+      isClosable: true,
+    });
+  };
+
   return (
     <Box position="relative" py={{ base: 6, md: 10 }} bg="gray.50" borderY="1px solid" borderColor="gray.100">
       <Container maxW="container.xl">
@@ -53,6 +79,7 @@ const NewsLetter = () => {
           {/* Right: Ultra-Compact Input Row */}
           <Flex
             as="form"
+            onSubmit={handleSubmit}
             w={{ base: "full", lg: "auto" }}
             maxW={{ base: "full", sm: "400px", lg: "450px" }}
             bg="white"
@@ -69,6 +96,9 @@ const NewsLetter = () => {
               </InputLeftElement>
               <Input
                 type="email"
+                name="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email address"
                 variant="unstyled"
                 px={2}
@@ -78,6 +108,7 @@ const NewsLetter = () => {
               />
             </InputGroup>
             <Button
+              type="submit"
               bg="gray.900"
               color="white"
               size="sm"

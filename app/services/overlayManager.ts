@@ -61,8 +61,14 @@ class OverlayManager {
   closeTopOverlay(): boolean {
     if (this.stack.length === 0) return false;
 
-    // Pop the topmost overlay
-    const top = this.stack.pop();
+    // Close the highest-priority overlay (tie-breaking by most recently pushed)
+    let bestIdx = this.stack.length - 1;
+    for (let i = this.stack.length - 2; i >= 0; i--) {
+      if (this.stack[i].priority > this.stack[bestIdx].priority) {
+        bestIdx = i;
+      }
+    }
+    const [top] = this.stack.splice(bestIdx, 1);
     if (top) {
       try {
         top.close();

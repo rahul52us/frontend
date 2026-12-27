@@ -14,6 +14,7 @@ import {
   Icon,
   IconButton,
   SimpleGrid,
+  Spinner,
   Switch,
   Text,
   useBreakpointValue,
@@ -361,6 +362,14 @@ const AccountPage = observer(() => {
       isMounted,
     ]
   );
+
+  if (isMounted && !authUser && (stores.auth.token || stores.auth.isLoading)) {
+    return (
+      <Box py={16} px={4} bg={pageBg} minH="65vh" display="flex" alignItems="center" justifyContent="center">
+        <Spinner size="lg" color="purple.500" />
+      </Box>
+    );
+  }
 
   if (isMounted && !authUser) {
     return (

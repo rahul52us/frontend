@@ -425,7 +425,7 @@ const HeaderProfile = observer(() => {
                   icon={FaKey}
                   label="Create New Account"
                   tone="purple"
-                  onClick={() => router.push(authentication.createOrganisationStep1)}
+                  onClick={() => router.push(authentication.register)}
                 />
               </>
             )}

@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useId, useRef } from "react";
 import {
   Box,
   Center,
@@ -133,7 +133,8 @@ const CustomDrawer: React.FC<CustomDrawerProps> = observer(({
   };
 
   // Register drawer for native back button dismissal on mobile devices
-  useRegisterOverlay(isDrawerOpen, handleCloseDrawer, "custom_drawer");
+  const overlayId = `custom_drawer_${useId()}`;
+  useRegisterOverlay(isDrawerOpen, handleCloseDrawer, overlayId);
 
   const getResolvedWidth = () => {
     if (width) return width;

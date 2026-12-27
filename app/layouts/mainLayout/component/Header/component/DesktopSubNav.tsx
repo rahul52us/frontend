@@ -9,7 +9,7 @@ import {
   useColorMode,
 } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, useEffect, useState } from "react";
 import { FiGrid, FiTrendingUp } from "react-icons/fi";
 import NavItemsLayout from "./NavItemsLayout";
 
@@ -23,6 +23,11 @@ const QuickLinks = [
 export const DesktopSubNav: React.FC = memo(() => {
   const router = useRouter();
   const pathname = usePathname();
+  const [currentSearch, setCurrentSearch] = useState("");
+
+  useEffect(() => {
+    setCurrentSearch(typeof window !== "undefined" ? window.location.search : "");
+  }, [pathname]);
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
 
@@ -81,7 +86,18 @@ export const DesktopSubNav: React.FC = memo(() => {
           <Divider orientation="vertical" h="16px" borderColor={subNavDivider} />
 
           {QuickLinks.map((item) => {
-            const isItemActive = pathname === item.path;
+            const [itemPath, itemQuery] = item.path.split("?");
+            const isItemActive = (() => {
+              if (pathname !== itemPath) return false;
+              if (!itemQuery) return true;
+              const curParams = new URLSearchParams(currentSearch);
+              const tgtParams = new URLSearchParams(itemQuery);
+              let allMatch = true;
+              tgtParams.forEach((val, key) => {
+                if (curParams.get(key) !== val) allMatch = false;
+              });
+              return allMatch;
+            })();
             return (
               <Button
                 key={item.label}

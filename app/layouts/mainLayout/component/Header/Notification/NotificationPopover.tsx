@@ -85,6 +85,11 @@ const NotificationPopover = observer(({ children }: { children: React.ReactNode 
         return;
       }
 
+      if (/^https?:\/\//i.test(rawActionUrl)) {
+        window.open(rawActionUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+
       router.push(rawActionUrl);
     }
   };

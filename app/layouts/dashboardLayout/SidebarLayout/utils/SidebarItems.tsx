@@ -182,7 +182,7 @@ export const sidebarFooterData: SidebarItem[] = [
     id: 34,
     name: "Settings",
     icon: <FaCog />,
-    url: "/profile",
+    url: "/account",
     role: ["buyer", "seller", "user", "admin", "superAdmin", "manager"],
   },
 ];

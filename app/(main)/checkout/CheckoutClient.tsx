@@ -168,6 +168,15 @@ const CheckoutClient = memo(
 
     const buyNowId = searchParams.get("productId");
     const isBuyNow = searchParams.get("buyNow") === "true";
+    const buyNowColor = searchParams.get("color") || "";
+    const buyNowSize = searchParams.get("size") || "";
+    const buyNowVariant = useMemo(() => {
+      if (!buyNowColor && !buyNowSize) return undefined;
+      return {
+        ...(buyNowColor ? { color: buyNowColor } : {}),
+        ...(buyNowSize ? { size: buyNowSize } : {}),
+      };
+    }, [buyNowColor, buyNowSize]);
 
     const [buyNowProduct, setBuyNowProduct] = useState<any>(null);
     const [selectedAddress, setSelectedAddress] = useState<string>("");
@@ -322,6 +331,15 @@ const CheckoutClient = memo(
         .catch(() => {});
     }, [auth.token]);
 
+    const selectedAddressRef = useRef(selectedAddress);
+    selectedAddressRef.current = selectedAddress;
+    const addressesRef = useRef(addresses);
+    addressesRef.current = addresses;
+    const buyNowProductRef = useRef(buyNowProduct);
+    buyNowProductRef.current = buyNowProduct;
+    const isInitInFlightRef = useRef(false);
+    const didInitWithoutAddressRef = useRef(false);
+
     // Initialize Order
     const initOrder = useCallback(async (
       couponOverride?: string,
@@ -329,15 +347,16 @@ const CheckoutClient = memo(
       modeOverride?: "delivery" | "pickup",
       slotIdOverride?: string
     ) => {
-      if (!auth.token) return;
+      if (!auth.token || isInitInFlightRef.current) return;
 
+      isInitInFlightRef.current = true;
       setIsInitializing(true);
       setInitError(null);
       try {
         let itemsPayload: any[] = [];
 
         if (isBuyNow && buyNowId) {
-          let product = buyNowProduct;
+          let product = buyNowProductRef.current;
           if (!product) {
             const res = await shopStore.getProductById(buyNowId);
             if (res?.data) {
@@ -346,10 +365,11 @@ const CheckoutClient = memo(
             }
           }
           if (product) {
+            const mergedVariant = buyNowVariant || product.variant;
             itemsPayload.push({
               product: product._id || product.id,
               quantity: 1,
-              variant: product.variant,
+              ...(mergedVariant ? { variant: mergedVariant } : {}),
             });
           }
         } else {
@@ -368,9 +388,10 @@ const CheckoutClient = memo(
         }
 
         if (itemsPayload.length > 0) {
+          const currentAddresses = addressesRef.current;
           const address =
-            addresses.find((a: any) => (a._id || a.id) === selectedAddress) ||
-            addresses[0];
+            currentAddresses.find((a: any) => (a._id || a.id) === selectedAddressRef.current) ||
+            currentAddresses[0];
 
           const effectiveCoupon =
             couponOverride !== undefined
@@ -382,6 +403,9 @@ const CheckoutClient = memo(
           };
           if (address) {
             payload.shippingAddress = address;
+            didInitWithoutAddressRef.current = false;
+          } else {
+            didInitWithoutAddressRef.current = true;
           }
           if (effectiveCoupon) {
             payload.couponCode = effectiveCoupon;
@@ -463,18 +487,17 @@ const CheckoutClient = memo(
           error?.message || "Could not prepare order with current items."
         );
       } finally {
+        isInitInFlightRef.current = false;
         setIsInitializing(false);
       }
     }, [
-      addresses,
       auth.token,
       buyNowId,
-      buyNowProduct,
+      buyNowVariant,
       cartStore,
       couponStorageKey,
       isBuyNow,
       orderStore,
-      selectedAddress,
       shopStore,
       toast,
     ]);
@@ -557,6 +580,18 @@ const CheckoutClient = memo(
       }
     }, [auth.token, isBuyNow, buyNowId, cartStore.cartItems.length, initOrder]);
 
+    useEffect(() => {
+      if (
+        auth.token &&
+        addresses.length > 0 &&
+        didInitWithoutAddressRef.current &&
+        !isInitInFlightRef.current
+      ) {
+        didInitWithoutAddressRef.current = false;
+        initOrder();
+      }
+    }, [auth.token, addresses.length, initOrder]);
+
     // Address modal controls
     const {
       isOpen: isAddressModalOpen,
@@ -599,14 +634,17 @@ const CheckoutClient = memo(
           }
 
           if (currentItems.length > 0) {
+            const activeSlot =
+              DELIVERY_SLOTS.find((s) => s.id === selectedSlotIdRef.current) ||
+              DELIVERY_SLOTS[0];
             const payload: any = {
               items: currentItems,
               shippingAddress: address,
               fulfillmentMode: fulfillmentModeRef.current,
               ...(appliedCouponCodeRef.current ? { couponCode: appliedCouponCodeRef.current } : {}),
               ...(useWalletRef.current ? { useWallet: true } : {}),
-              ...(fulfillmentModeRef.current !== "pickup" && selectedSlotIdRef.current
-                ? { deliverySlot: selectedSlotIdRef.current }
+              ...(fulfillmentModeRef.current !== "pickup" && activeSlot
+                ? { deliverySlot: activeSlot }
                 : {}),
             };
             const res = await orderStore.initializeOrder(payload);
@@ -785,11 +823,13 @@ const CheckoutClient = memo(
           // Auto-heal fallback: if orderIds not found, try initializing immediately
           if (orderIds.length === 0) {
             let itemsPayload: any[] = [];
-            if (isBuyNow && buyNowProduct) {
+            const activeBuyNowProduct = buyNowProductRef.current;
+            if (isBuyNow && activeBuyNowProduct) {
+              const mergedVariant = buyNowVariant || activeBuyNowProduct.variant;
               itemsPayload.push({
-                product: buyNowProduct._id || buyNowProduct.id,
+                product: activeBuyNowProduct._id || activeBuyNowProduct.id,
                 quantity: 1,
-                variant: buyNowProduct.variant,
+                ...(mergedVariant ? { variant: mergedVariant } : {}),
               });
             } else if (cartStore.cartItems.length > 0) {
               itemsPayload = cartStore.cartItems.map((item) => ({
@@ -992,9 +1032,12 @@ const CheckoutClient = memo(
     const displayItems = useMemo(() => {
       // 1. Buy Now Mode
       if (isBuyNow && buyNowProduct) {
-        const price = Number(
-          buyNowProduct.discountPrice ?? buyNowProduct.price ?? 0
-        );
+        const rawBase = Number(buyNowProduct.price ?? 0);
+        const rawDisc = Number(buyNowProduct.discountPrice ?? 0);
+        const price =
+          Number.isFinite(rawDisc) && rawDisc > 0 && (rawBase <= 0 || rawDisc < rawBase)
+            ? rawDisc
+            : rawBase;
         const img =
           buyNowProduct.images?.[0]?.url ||
           buyNowProduct.images?.[0] ||
@@ -1093,7 +1136,12 @@ const CheckoutClient = memo(
       // 3. Fallback to cartStore items
       return cartStore.cartItems.map((c, idx) => {
         const p = c.product || {};
-        const unitPrice = Number(p.discountPrice ?? p.price ?? 0);
+        const rawBase = Number(p.price ?? 0);
+        const rawDisc = Number(p.discountPrice ?? 0);
+        const unitPrice =
+          Number.isFinite(rawDisc) && rawDisc > 0 && (rawBase <= 0 || rawDisc < rawBase)
+            ? rawDisc
+            : rawBase;
         const rawImg =
           p.images?.[0]?.url ||
           p.images?.[0] ||
