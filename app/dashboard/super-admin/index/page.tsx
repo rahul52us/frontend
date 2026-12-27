@@ -629,56 +629,21 @@ const SuperAdminDashboard = observer(() => {
                 ))}
             </SimpleGrid>
 
-            {/* Secondary metrics - Unified Action Queue Panel */}
-            <MerchantPanel p={{ base: 3.5, md: 5 }} mb={{ base: 4, md: 6 }} animation={merchantFadeUp(320)}>
-                <Text
-                    fontSize="11px"
-                    fontWeight="800"
-                    color="var(--merchant-text-muted)"
-                    textTransform="uppercase"
-                    letterSpacing="wider"
-                    mb={3}
-                >
-                    Catalog & Action Queue
-                </Text>
-                <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
-                    {secondaryStats.map((stat) => (
-                        <Flex
-                            key={stat.label}
-                            as="button"
-                            type="button"
-                            align="center"
-                            justify="space-between"
-                            gap={2}
-                            p={{ base: 2.5, md: 3.5 }}
-                            borderRadius="14px"
-                            bg="var(--merchant-surface-alt, rgba(148, 163, 184, 0.08))"
-                            border="1px solid"
-                            borderColor="var(--merchant-border)"
-                            textAlign="left"
-                            transition="all 0.18s ease"
-                            _hover={{ borderColor: "var(--merchant-border-strong)", transform: "translateY(-1px)" }}
-                            _active={{ transform: "scale(0.98)" }}
-                            onClick={() => router.push(stat.href)}
-                        >
-                            <HStack spacing={2.5} minW={0}>
-                                <Circle size="8" bg={stat.bg} flexShrink={0}>
-                                    <Icon as={stat.icon} boxSize={4} color={stat.color} />
-                                </Circle>
-                                <Box minW={0}>
-                                    <Text fontSize={{ base: "md", md: "lg" }} fontWeight="800" lineHeight="1.15" color="var(--merchant-text)">
-                                        {loading ? "—" : stat.value}
-                                    </Text>
-                                    <Text fontSize="11px" fontWeight="600" color="var(--merchant-text-muted)" noOfLines={1}>
-                                        {stat.label}
-                                    </Text>
-                                </Box>
-                            </HStack>
-                            <Icon as={FiChevronRight} boxSize={3.5} color="var(--merchant-text-muted)" flexShrink={0} />
-                        </Flex>
-                    ))}
-                </SimpleGrid>
-            </MerchantPanel>
+            {/* Secondary metrics - Unified Stat Cards */}
+            <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 3, md: 4 }} mb={{ base: 4, md: 6 }}>
+                {secondaryStats.map((stat) => (
+                    <MerchantStatCard
+                        key={stat.label}
+                        label={stat.label}
+                        value={loading ? "—" : stat.value}
+                        icon={stat.icon}
+                        iconColor={stat.color}
+                        iconBg={stat.bg}
+                        isLoading={loading}
+                        onClick={() => router.push(stat.href)}
+                    />
+                ))}
+            </SimpleGrid>
 
             {/* Activity + side column */}
             <Box
