@@ -195,7 +195,7 @@ export const MerchantPageHeader = ({
   badges,
   actions,
   mobileActions,
-  mb = { base: 2, md: 6 },
+  mb = { base: 3, md: 4 },
 }: {
   icon?: any;
   title: React.ReactNode;
@@ -208,66 +208,81 @@ export const MerchantPageHeader = ({
   mobileActions?: React.ReactNode;
   mb?: any;
 }) => {
-  const iconBg = useColorModeValue("brand.50", dashboardPalette.accentSoft);
-  const iconColor = useColorModeValue("brand.600", dashboardPalette.accentStrong);
+  const iconBg = useColorModeValue("rgba(59, 130, 246, 0.10)", "rgba(96, 165, 250, 0.16)");
+  const iconColor = useColorModeValue("#2563EB", "#60A5FA");
+  const iconBorder = useColorModeValue("rgba(59, 130, 246, 0.18)", "rgba(96, 165, 250, 0.24)");
+  const titleColor = useColorModeValue("#0F172A", "#F8FAFC");
+  const subtitleColor = useColorModeValue("#64748B", "#94A3B8");
+  const dividerColor = useColorModeValue("rgba(15, 23, 42, 0.08)", "rgba(148, 163, 184, 0.14)");
 
   return (
-    <Flex justify="space-between" align="center" gap={3} mb={mb} animation={merchantFadeUp(0)}>
-      <HStack spacing={{ base: 2.5, md: 3 }} align="center" minW={0}>
-        {icon ? (
-          <Flex
-            w={{ base: "36px", md: "44px" }}
-            h={{ base: "36px", md: "44px" }}
-            borderRadius="12px"
-            align="center"
-            justify="center"
-            bg={iconBg}
-            border="1px solid"
-            borderColor="var(--merchant-border-strong)"
-            flexShrink={0}
-          >
-            <Icon as={icon} boxSize={{ base: 4, md: 5 }} color={iconColor} />
-          </Flex>
-        ) : null}
-        <Box minW={0}>
-          <Heading
-            as="h1"
-            fontSize={{ base: "lg", md: "2xl" }}
-            fontWeight="800"
-            letterSpacing="-0.02em"
-            lineHeight="1.2"
-            color="var(--merchant-text)"
-            noOfLines={1}
-          >
-            {title}
-          </Heading>
-          {description ? (
-            <Text
-              display={{ base: "none", md: "block" }}
-              fontSize="sm"
-              color="var(--merchant-text-muted)"
-              mt={0.5}
+    <Box
+      pb={{ base: 2.5, md: 3 }}
+      mb={mb}
+      borderBottom="1px solid"
+      borderColor={dividerColor}
+      animation={merchantFadeUp(0)}
+    >
+      <Flex justify="space-between" align="center" gap={{ base: 2, md: 4 }}>
+        <HStack spacing={{ base: 0, md: 3.5 }} align="center" minW={0} flex={1}>
+          {icon ? (
+            <Flex
+              display={{ base: "none", md: "flex" }}
+              w="42px"
+              h="42px"
+              borderRadius="12px"
+              align="center"
+              justify="center"
+              bg={iconBg}
+              border="1px solid"
+              borderColor={iconBorder}
+              flexShrink={0}
+            >
+              <Icon as={icon} boxSize="20px" color={iconColor} />
+            </Flex>
+          ) : null}
+          <Box minW={0} flex={1}>
+            <Heading
+              as="h1"
+              fontSize={{ base: "19px", md: "22px" }}
+              fontWeight="800"
+              letterSpacing="-0.02em"
+              lineHeight="1.2"
+              color={titleColor}
               noOfLines={1}
             >
-              {description}
-            </Text>
-          ) : null}
-        </Box>
-      </HStack>
-
-      {mobileActions ? (
-        <HStack display={{ base: "flex", md: "none" }} spacing={2} flexShrink={0}>
-          {mobileActions}
+              {title}
+            </Heading>
+            {description ? (
+              <Text
+                display={{ base: "none", md: "block" }}
+                fontSize="13px"
+                fontWeight="500"
+                color={subtitleColor}
+                mt={0.5}
+                lineHeight="1.35"
+                noOfLines={1}
+              >
+                {description}
+              </Text>
+            ) : null}
+          </Box>
         </HStack>
-      ) : null}
 
-      {(badges || actions) && (
-        <Flex display={{ base: "none", md: "flex" }} align="center" gap={2} flexWrap="wrap" justify="flex-end">
-          {badges}
-          {actions}
-        </Flex>
-      )}
-    </Flex>
+        {mobileActions ? (
+          <HStack display={{ base: "flex", md: "none" }} spacing={1.5} flexShrink={0}>
+            {mobileActions}
+          </HStack>
+        ) : null}
+
+        {(badges || actions) && (
+          <Flex display={{ base: "none", md: "flex" }} align="center" gap={2} flexWrap="wrap" justify="flex-end" flexShrink={0}>
+            {badges}
+            {actions}
+          </Flex>
+        )}
+      </Flex>
+    </Box>
   );
 };
 
@@ -285,31 +300,36 @@ export const MerchantSectionHeader = ({
   subtitle?: React.ReactNode;
   right?: React.ReactNode;
   mb?: any;
-}) => (
-  <Flex
-    justify="space-between"
-    align={{ base: "flex-start", sm: "center" }}
-    direction={{ base: "column", sm: "row" }}
-    gap={{ base: 2, sm: 3 }}
-    mb={mb}
-  >
-    <Box minW={0} flex={1}>
-      <Text fontSize={{ base: "md", md: "lg" }} fontWeight="700" color="var(--merchant-text)" lineHeight="1.3">
-        {title}
-      </Text>
-      {subtitle ? (
-        <Text fontSize="xs" color="var(--merchant-text-muted)" mt={0.5}>
-          {subtitle}
+}) => {
+  const titleColor = useColorModeValue("#0F172A", "#F8FAFC");
+  const subtitleColor = useColorModeValue("#64748B", "#94A3B8");
+
+  return (
+    <Flex
+      justify="space-between"
+      align={{ base: "flex-start", sm: "center" }}
+      direction={{ base: "column", sm: "row" }}
+      gap={{ base: 2, sm: 3 }}
+      mb={mb}
+    >
+      <Box minW={0} flex={1}>
+        <Text fontSize={{ base: "15px", md: "17px" }} fontWeight="800" letterSpacing="-0.015em" color={titleColor} lineHeight="1.3">
+          {title}
         </Text>
-      ) : null}
-    </Box>
-    {right ? (
-      <Box alignSelf={{ base: "stretch", sm: "auto" }}>
-        {right}
+        {subtitle ? (
+          <Text fontSize={{ base: "12px", md: "12.5px" }} fontWeight="500" color={subtitleColor} mt={0.5}>
+            {subtitle}
+          </Text>
+        ) : null}
       </Box>
-    ) : null}
-  </Flex>
-);
+      {right ? (
+        <Box alignSelf={{ base: "stretch", sm: "auto" }}>
+          {right}
+        </Box>
+      ) : null}
+    </Flex>
+  );
+};
 
 /* ------------------------------------------------------------------ */
 /* Hero (kept for other pages that still use it)                       */

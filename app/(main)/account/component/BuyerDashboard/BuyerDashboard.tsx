@@ -34,6 +34,7 @@ import {
   MerchantBadge,
   MerchantPageHeader,
   MerchantPageShell,
+  MerchantStatCard,
   merchantSpin,
 } from "../../../../dashboard/components/common/merchantDashboardUI";
 import { BuyerDashboardSkeleton } from "./BuyerDashboardSkeleton";
@@ -139,12 +140,13 @@ export default function BuyerDashboard() {
   const isOrderActive = heroOrder && heroOrder.orderStatus !== "delivered" && heroOrder.orderStatus !== "completed";
 
   return (
-    <VStack align="stretch" spacing={{ base: 4, md: 5 }} py={{ base: 1, md: 2 }}>
+    <VStack align="stretch" spacing={{ base: 3, md: 4 }} py={0}>
       {/* 1. Unified Enterprise Merchant Page Header with Circular Icon */}
       <MerchantPageHeader
         icon={FiShoppingBag}
         title="Buyer Console"
         description="Here is what's happening with your orders, deliveries, and store khatas today"
+        mb={0}
         mobileActions={
           <HStack spacing={1.5}>
             <Button
@@ -243,122 +245,50 @@ export default function BuyerDashboard() {
         }
       />
 
-      {/* 2. Primary 4 KPI Stat Cards (Desktop 4-col, Mobile 2x2 grid with tight padding) */}
+      {/* 2. Primary 4 KPI Stat Cards (Desktop 4-col, Mobile 2x2 grid) */}
       <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 4 }}>
-        {/* IN DELIVERY */}
-        <Box
-          as={Link}
-          href="/dashboard/my-orders"
-          bg={cardBg}
-          p={{ base: 3, md: 4 }}
-          borderRadius="2xl"
-          border="1px solid"
-          borderColor={borderColor}
-          boxShadow="sm"
-          transition="all 0.2s"
-          _hover={{ transform: "translateY(-1px)", boxShadow: "md", borderColor: "blue.300" }}
-        >
-          <Flex justify="space-between" align="center" mb={1}>
-            <Text fontSize={{ base: "10px", md: "xs" }} fontWeight="700" color={textMuted} textTransform="uppercase">
-              In Delivery
-            </Text>
-            <Circle size={{ base: "26px", md: "32px" }} bg="blue.50" color="blue.500">
-              <Icon as={FiTruck} boxSize={{ base: 3, md: 4 }} />
-            </Circle>
-          </Flex>
-          <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="900" color={textPrimary}>
-            {stats?.activeOrders ?? 0}
-          </Text>
-          <Text fontSize={{ base: "10px", md: "11px" }} color="blue.500" fontWeight="600" mt={0.5} noOfLines={1}>
-            {stats?.activeOrders ? "Active & on the way" : "No active shipment"}
-          </Text>
+        <Box as={Link} href="/dashboard/my-orders" display="block">
+          <MerchantStatCard
+            label="In Delivery"
+            value={stats?.activeOrders ?? 0}
+            helper={stats?.activeOrders ? "Active & on the way" : "No active shipment"}
+            icon={FiTruck}
+            iconColor="#3B82F6"
+            iconBg="rgba(59, 130, 246, 0.14)"
+          />
         </Box>
 
-        {/* TOTAL KHATA DUE */}
-        <Box
-          as={Link}
-          href="/dashboard/my-sellers"
-          bg={cardBg}
-          p={{ base: 3, md: 4 }}
-          borderRadius="2xl"
-          border="1px solid"
-          borderColor={summary.totalOutstanding > 0 ? "orange.300" : borderColor}
-          boxShadow="sm"
-          transition="all 0.2s"
-          _hover={{ transform: "translateY(-1px)", boxShadow: "md", borderColor: "orange.400" }}
-        >
-          <Flex justify="space-between" align="center" mb={1}>
-            <Text fontSize={{ base: "10px", md: "xs" }} fontWeight="700" color={textMuted} textTransform="uppercase">
-              Total Khata Due
-            </Text>
-            <Circle size={{ base: "26px", md: "32px" }} bg="orange.50" color="orange.500">
-              <Icon as={FiCreditCard} boxSize={{ base: 3, md: 4 }} />
-            </Circle>
-          </Flex>
-          <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="900" color={summary.totalOutstanding > 0 ? "orange.500" : textPrimary} noOfLines={1}>
-            {formatCurrency(summary.totalOutstanding)}
-          </Text>
-          <Text fontSize={{ base: "10px", md: "11px" }} color={summary.totalOutstanding > 0 ? "orange.600" : "green.500"} fontWeight="600" mt={0.5} noOfLines={1}>
-            {summary.totalOutstanding > 0 ? "Outstanding to sellers" : "All khata clear"}
-          </Text>
+        <Box as={Link} href="/dashboard/my-sellers" display="block">
+          <MerchantStatCard
+            label="Total Khata Due"
+            value={formatCurrency(summary.totalOutstanding)}
+            helper={summary.totalOutstanding > 0 ? "Outstanding to sellers" : "All khata clear"}
+            icon={FiCreditCard}
+            iconColor={summary.totalOutstanding > 0 ? "#F59E0B" : "#10B981"}
+            iconBg={summary.totalOutstanding > 0 ? "rgba(245, 158, 11, 0.14)" : "rgba(16, 185, 129, 0.14)"}
+          />
         </Box>
 
-        {/* DELIVERED */}
-        <Box
-          as={Link}
-          href="/dashboard/my-orders"
-          bg={cardBg}
-          p={{ base: 3, md: 4 }}
-          borderRadius="2xl"
-          border="1px solid"
-          borderColor={borderColor}
-          boxShadow="sm"
-          transition="all 0.2s"
-          _hover={{ transform: "translateY(-1px)", boxShadow: "md", borderColor: "green.300" }}
-        >
-          <Flex justify="space-between" align="center" mb={1}>
-            <Text fontSize={{ base: "10px", md: "xs" }} fontWeight="700" color={textMuted} textTransform="uppercase">
-              Delivered
-            </Text>
-            <Circle size={{ base: "26px", md: "32px" }} bg="green.50" color="green.500">
-              <Icon as={FiCheckCircle} boxSize={{ base: 3, md: 4 }} />
-            </Circle>
-          </Flex>
-          <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="900" color={textPrimary}>
-            {stats?.deliveredOrders ?? 0}
-          </Text>
-          <Text fontSize={{ base: "10px", md: "11px" }} color="green.500" fontWeight="600" mt={0.5} noOfLines={1}>
-            Successfully received
-          </Text>
+        <Box as={Link} href="/dashboard/my-orders" display="block">
+          <MerchantStatCard
+            label="Delivered"
+            value={stats?.deliveredOrders ?? 0}
+            helper="Successfully received"
+            icon={FiCheckCircle}
+            iconColor="#10B981"
+            iconBg="rgba(16, 185, 129, 0.14)"
+          />
         </Box>
 
-        {/* STORES / VYAPARI */}
-        <Box
-          as={Link}
-          href="/dashboard/my-sellers"
-          bg={cardBg}
-          p={{ base: 3, md: 4 }}
-          borderRadius="2xl"
-          border="1px solid"
-          borderColor={borderColor}
-          boxShadow="sm"
-          transition="all 0.2s"
-          _hover={{ transform: "translateY(-1px)", boxShadow: "md", borderColor: "teal.300" }}
-        >
-          <Flex justify="space-between" align="center" mb={1}>
-            <Text fontSize={{ base: "10px", md: "xs" }} fontWeight="700" color={textMuted} textTransform="uppercase">
-              Stores / Vyapari
-            </Text>
-            <Circle size={{ base: "26px", md: "32px" }} bg="teal.50" color="teal.500">
-              <Icon as={FiUsers} boxSize={{ base: 3, md: 4 }} />
-            </Circle>
-          </Flex>
-          <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="900" color={textPrimary}>
-            {connections.length}
-          </Text>
-          <Text fontSize={{ base: "10px", md: "11px" }} color="teal.600" fontWeight="600" mt={0.5} noOfLines={1}>
-            Linked suppliers
-          </Text>
+        <Box as={Link} href="/dashboard/my-sellers" display="block">
+          <MerchantStatCard
+            label="Stores / Vyapari"
+            value={connections.length}
+            helper="Linked suppliers"
+            icon={FiUsers}
+            iconColor="#14B8A6"
+            iconBg="rgba(20, 184, 166, 0.14)"
+          />
         </Box>
       </SimpleGrid>
 

@@ -122,12 +122,13 @@ export default function BuyerDashboardOrdersPage() {
 
   return (
     <MerchantPageShell>
-      <VStack align="stretch" spacing={{ base: 4, md: 5 }} py={2}>
+      <VStack align="stretch" spacing={{ base: 3, md: 4 }} py={{ base: 1, md: 2 }}>
         {/* Header with Circular Icon */}
         <MerchantPageHeader
           icon={FiShoppingBag}
           title="My Orders & Purchases"
           description="Detailed tracking, delivery progress, and receipts for all your orders"
+          mb={0}
           mobileActions={
             <IconButton
               aria-label="Refresh"
@@ -178,20 +179,15 @@ export default function BuyerDashboardOrdersPage() {
         {/* Search & Filter Bar */}
         <Flex
           direction={{ base: "column", md: "row" }}
-          gap={3}
+          gap={{ base: 2.5, md: 3 }}
           justify="space-between"
           align={{ base: "stretch", md: "center" }}
         >
-          {/* Segmented Interactive Status Tabs */}
+          {/* Status Filter Pills */}
           <HStack
-            spacing={2}
+            spacing={{ base: 1.5, md: 2 }}
             overflowX="auto"
-            p="5px"
-            borderRadius="14px"
-            bg={cardBg}
-            border="1px solid"
-            borderColor={borderColor}
-            boxShadow="sm"
+            pb={0.5}
             flexShrink={0}
             css={{
               "&::-webkit-scrollbar": { display: "none" },
@@ -214,14 +210,16 @@ export default function BuyerDashboardOrdersPage() {
                   display="inline-flex"
                   alignItems="center"
                   justifyContent="center"
-                  borderRadius="10px"
-                  px={{ base: 3.5, md: 5 }}
-                  py={2}
-                  h="38px"
-                  fontSize="13px"
-                  fontWeight="600"
+                  flexShrink={0}
+                  borderRadius="full"
+                  border="1px solid"
+                  borderColor={isSelected ? "brand.500" : borderColor}
+                  px={{ base: 3, md: 4 }}
+                  h={{ base: "32px", md: "36px" }}
+                  fontSize={{ base: "xs", md: "13px" }}
+                  fontWeight={isSelected ? "700" : "600"}
                   whiteSpace="nowrap"
-                  bg={isSelected ? "brand.500" : "transparent"}
+                  bg={isSelected ? "brand.500" : cardBg}
                   color={isSelected ? "white" : textMuted}
                   transition="all 0.18s ease"
                   _hover={{

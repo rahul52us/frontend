@@ -320,6 +320,7 @@ const SellerOverview = observer(() => {
       {
         label: "Today's Sales",
         value: formatCurrency(todaySales),
+        helper: "Completed today",
         icon: FiTrendingUp,
         color: dashboardPalette.accentStrong,
         bg: "rgba(59, 130, 246, 0.12)",
@@ -327,6 +328,7 @@ const SellerOverview = observer(() => {
       {
         label: "Active Products",
         value: formatNumber(metrics.activeProducts || metrics.totalProducts),
+        helper: `${formatNumber(metrics.totalProducts || metrics.activeProducts)} total listed`,
         icon: FiBox,
         color: dashboardPalette.warning,
         bg: "rgba(224, 179, 91, 0.14)",
@@ -335,6 +337,7 @@ const SellerOverview = observer(() => {
       {
         label: "Pending Orders",
         value: formatNumber(metrics.pendingOrders),
+        helper: metrics.pendingOrders > 0 ? "Needs action" : "All caught up",
         icon: FiShoppingCart,
         color: metrics.pendingOrders > 0 ? dashboardPalette.warning : dashboardPalette.success,
         bg: "rgba(245, 158, 11, 0.14)",
@@ -343,6 +346,7 @@ const SellerOverview = observer(() => {
       {
         label: "Total Customers",
         value: formatNumber(metrics.totalCustomers),
+        helper: "Khata & online buyers",
         icon: FiUsers,
         color: dashboardPalette.info,
         bg: "rgba(139, 92, 246, 0.14)",
@@ -520,14 +524,16 @@ const SellerOverview = observer(() => {
         </MerchantPanel>
       )}
 
-      {/* Quick Action Navigation Bar */}
-      <QuickActionNav
-        actions={quickActions}
-        surfaceBg={surfaceBg}
-        borderCol={borderCol}
-        textCol={textCol}
-        onNavigate={handleNavigate}
-      />
+      {/* Quick Action Navigation Bar (Desktop/Tablet; mobile uses bottom nav) */}
+      <Box display={{ base: "none", md: "block" }}>
+        <QuickActionNav
+          actions={quickActions}
+          surfaceBg={surfaceBg}
+          borderCol={borderCol}
+          textCol={textCol}
+          onNavigate={handleNavigate}
+        />
+      </Box>
 
       {/* Primary KPI Cards (Top 4) */}
       <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 3, md: 4 }} mb={{ base: 3, md: 4 }}>
@@ -536,6 +542,7 @@ const SellerOverview = observer(() => {
             <MerchantStatCard
               label={stat.label}
               value={stat.value}
+              helper={stat.helper}
               icon={stat.icon}
               iconColor={stat.color}
               iconBg={stat.bg}

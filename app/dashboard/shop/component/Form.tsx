@@ -37,6 +37,10 @@ import { normalizeGstNumber } from "../../../config/utils/gstValidation";
 import { buildBase64ImageUpload } from "../../../config/utils/imageUpload";
 import { dashboardPalette } from "../../../layouts/dashboardLayout/dashboardPalette";
 import stores from "../../../store/stores";
+import {
+  MerchantBadge,
+  MerchantPageHeader,
+} from "../../components/common/merchantDashboardUI";
 import AdditionalLocationsSection from "./AdditionalLocationsSection";
 import ContactInfoSection from "./ContactInfoSection";
 import GallerySection from "./GallerySection";
@@ -651,70 +655,40 @@ const ShopFormHero = ({
   onSelect: (index: number) => void;
 }) => {
   const tone = useMerchantTone(activeSection.tint);
-  const bg = useColorModeValue("white", dashboardPalette.shell);
   const borderColor = useColorModeValue("#E2E8F0", dashboardPalette.border);
   const titleColor = useColorModeValue("#0F172A", dashboardPalette.text);
   const mutedText = useColorModeValue("#64748B", dashboardPalette.textSoft);
-  const stepText = useColorModeValue("#475569", dashboardPalette.textMuted);
-  const activeStepBg = useColorModeValue("rgba(6, 95, 104, 0.08)", "rgba(6, 95, 104, 0.22)");
-  const completedStepBg = useColorModeValue("white", "rgba(255, 255, 255, 0.04)");
-  const hoverStepBg = useColorModeValue("rgba(6, 95, 104, 0.05)", "rgba(255, 255, 255, 0.06)");
+  const activeBorderColor = useColorModeValue("brand.500", "brand.400");
+  const activeStepBg = useColorModeValue("brand.50", "rgba(124, 58, 237, 0.16)");
+  const inactiveStepBg = useColorModeValue("white", "rgba(255, 255, 255, 0.03)");
+  const completedStepBg = useColorModeValue("white", "rgba(255, 255, 255, 0.05)");
+  const hoverStepBg = useColorModeValue("gray.50", "rgba(255, 255, 255, 0.07)");
+  const activeTextColor = useColorModeValue("brand.700", "brand.200");
+  const activeIconBg = useColorModeValue("brand.600", "brand.500");
   const completedIconBg = useColorModeValue("green.100", "rgba(34, 197, 94, 0.2)");
   const defaultIconBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const completedIconColor = useColorModeValue("green.700", "green.300");
-  // const inactiveTrack = useColorModeValue("#E2E8F0", "rgba(138,170,200,0.20)");
   const total = sections.length;
 
   return (
-    <Box
-      as="header"
-      bg={bg}
-      rounded={'xl'}
-      borderBottom="1px solid"
-      borderColor={borderColor}
-      boxShadow={{ base: "none", md: "0 6px 20px rgba(15, 23, 42, 0.04)" }}
-    >
-      <Box px={{ base: 3, md: 4 }} py={{ base: 2, md: 3.5 }}>
-        <Flex align="center" justify="space-between" gap={2}>
-          <HStack spacing={1.5} fontSize="xs" fontWeight="600" color={stepText}>
-            <Icon as={activeSection.icon} boxSize={3.5} color={tone.text} />
-            <Text fontSize={{ base: "xs", md: "xs" }}>Shop setup</Text>
-          </HStack>
-          <Badge
-            px={{ base: 2, md: 3 }}
-            py={{ base: 0.5, md: 1 }}
-            borderRadius="full"
-            bg={tone.soft}
-            color={tone.text}
-            border="1px solid"
-            borderColor={tone.border}
-            fontSize={{ base: "10px", md: "11px" }}
-            fontWeight="700"
-            textTransform="none"
-          >
+    <Box as="header" mb={0}>
+      <MerchantPageHeader
+        icon={activeSection.icon}
+        title={activeSection.headline}
+        description={activeSection.description}
+        actions={
+          <MerchantBadge tone="accent" px={3} py={1} fontSize="xs">
             Step {activeSectionIndex + 1} of {total}
-          </Badge>
-        </Flex>
-
-        <Flex
-          mt={{ base: 1.5, md: 2.5 }}
-          align={{ base: "start", md: "center" }}
-          justify="space-between"
-          direction={{ base: "column", md: "row" }}
-          gap={1}
-        >
-          <Box>
-            <Text fontSize={{ base: "md", md: "xl" }} fontWeight="700" color={titleColor} letterSpacing="-0.02em" lineHeight="short">
-              {activeSection.headline}
-            </Text>
-            <Text display={{ base: "none", md: "block" }} mt={0.5} fontSize="sm" color={mutedText}>
-              {activeSection.description}
-            </Text>
-          </Box>
-          <Text fontSize="xs" fontWeight="600" color={mutedText} display={{ base: "none", md: "block" }}>
+          </MerchantBadge>
+        }
+        mobileActions={
+          <MerchantBadge tone="accent" px={2.5} py={0.5} fontSize="10px">
             {activeSectionIndex + 1}/{total}
-          </Text>
-        </Flex>
+          </MerchantBadge>
+        }
+        mb={0}
+      />
+      <Box>
 
         {/* <HStack mt={3} spacing={1.5}>
           {sections.map((section, index) => {
@@ -740,11 +714,11 @@ const ShopFormHero = ({
         </HStack> */}
 
         <Flex
-          mt={3}
+          mt={{ base: 2.5, md: 3 }}
           align="center"
-          gap={2}
+          gap={{ base: 1.5, md: 2 }}
           overflowX="auto"
-          pb={1}
+          pb={0.5}
           sx={{
             scrollbarWidth: "none",
             "&::-webkit-scrollbar": { display: "none" },
@@ -760,22 +734,22 @@ const ShopFormHero = ({
                 as="button"
                 type="button"
                 onClick={() => onSelect(index)}
-                spacing={2}
-                px={3.5}
-                py={1.5}
+                spacing={{ base: 1.5, md: 2 }}
+                px={{ base: 2.5, md: 3.5 }}
+                py={{ base: 1, md: 1.5 }}
                 borderRadius="full"
                 border="1px solid"
-                borderColor={isActive ? "var(--color-primary, #065F68)" : isCompleted ? borderColor : "transparent"}
+                borderColor={isActive ? activeBorderColor : borderColor}
                 bg={
                   isActive
                     ? activeStepBg
                     : isCompleted
                     ? completedStepBg
-                    : "transparent"
+                    : inactiveStepBg
                 }
                 color={
                   isActive
-                    ? "var(--color-primary, #065F68)"
+                    ? activeTextColor
                     : isCompleted
                     ? titleColor
                     : mutedText
@@ -791,12 +765,12 @@ const ShopFormHero = ({
                 <Flex
                   align="center"
                   justify="center"
-                  h="24px"
-                  w="24px"
+                  h={{ base: "20px", md: "22px" }}
+                  w={{ base: "20px", md: "22px" }}
                   borderRadius="full"
                   bg={
                     isActive
-                      ? "var(--color-primary, #065F68)"
+                      ? activeIconBg
                       : isCompleted
                       ? completedIconBg
                       : defaultIconBg
@@ -813,10 +787,10 @@ const ShopFormHero = ({
                   {isCompleted ? (
                     <CheckIcon boxSize={2.5} />
                   ) : (
-                    <Icon as={section.icon} boxSize={3} />
+                    <Icon as={section.icon} boxSize={{ base: 2.5, md: 3 }} />
                   )}
                 </Flex>
-                <Text fontSize="12.5px" fontWeight={isActive ? "700" : "600"} whiteSpace="nowrap">
+                <Text fontSize={{ base: "xs", md: "12.5px" }} fontWeight={isActive ? "700" : "600"} whiteSpace="nowrap">
                   {section.label}
                 </Text>
               </HStack>
@@ -1381,8 +1355,8 @@ const ShopForm = observer(() => {
     <Box minH="100%" bg="transparent" sx={merchantFormSx}>
       <Box
         mx="auto"
-        px={{ base: 3, sm: 4, md: 5 }}
-        py={{ base: 2, md: 3 }}
+        px={{ base: 0, md: 2 }}
+        py={{ base: 0, md: 1 }}
         pb={{ base: 4, md: 6 }}
       >
         {reviewBanner ? (
@@ -1514,8 +1488,8 @@ const ShopForm = observer(() => {
                   onSelect={goToSection}
                 />
 
-                <Box pt={{ base: 3, md: 4 }}>
-                  <VStack spacing={4} align="stretch">
+                <Box pt={{ base: 2.5, md: 3.5 }}>
+                  <VStack spacing={{ base: 3, md: 4 }} align="stretch">
                     {showError && currentSectionFieldLabels.length > 0 ? (
                       <Box>
                         <Alert

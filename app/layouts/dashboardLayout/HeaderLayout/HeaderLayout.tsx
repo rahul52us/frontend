@@ -13,8 +13,8 @@ const HeaderLayout = observer(() => {
     "#0B1120"
   );
   const borderColor = useColorModeValue(
-    "rgba(226, 232, 240, 0.8)",
-    "rgba(255, 255, 255, 0.08)"
+    "rgba(15, 23, 42, 0.07)",
+    "rgba(148, 163, 184, 0.12)"
   );
   const boxShadow = useColorModeValue(
     "0 10px 40px -10px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.02)",
@@ -31,11 +31,11 @@ const HeaderLayout = observer(() => {
       h={{ base: "52px", md: headerHeight }}
       px={{ base: 3, md: 5 }}
       py={{ base: 2, md: 3 }}
-      gap={{ base: 3, md: 4 }}
+      gap={{ base: 2, md: 4 }}
       bg={bgHeader}
       borderBottom="1px solid"
       borderColor={borderColor}
-      boxShadow={boxShadow}
+      boxShadow={{ base: "none", md: boxShadow }}
       color={textColor}
       transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
       position="sticky"

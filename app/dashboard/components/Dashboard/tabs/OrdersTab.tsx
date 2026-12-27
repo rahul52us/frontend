@@ -37,6 +37,7 @@ import {
   getOrderStatusMeta,
 } from "../../../../utils/orderStatus";
 import DashboardMetricCard from "../../common/DashboardCard/DashboardMetricCard";
+import { MerchantBadge, MerchantPageHeader } from "../../common/merchantDashboardUI";
 import OrderDrawer from "./OrderDrawer";
 
 const formatCurrency = (amount: any) => {
@@ -324,80 +325,21 @@ const OrdersTab = observer(() => {
         pb={{ base: 4, md: 6 }}
         pt={{ base: 2, md: 3 }}
       >
-        <Box
-          mb={{ base: 3, sm: 4 }}
-          borderRadius={{ base: "xl", sm: "20px" }}
-          border="1px solid"
-          borderColor={borderColor}
-          bg={cardBg}
-          px={{ base: 3, md: 5 }}
-          py={{ base: 2.5, md: 4 }}
-          boxShadow={{ base: "none", sm: "sm" }}
-        >
-  <Flex
-    direction={{ base: "column", sm: "row" }}
-    align={{ sm: "center" }}
-    justify={{ sm: "space-between" }}
-    gap={{ base: 3, sm: 4 }}
-  >
-    <Box minW={0} w="full">
-      {/* Top Meta Row: Badge + Mobile Revenue */}
-      <Flex justify="space-between" align="center" mb={{ sm: 2 }}>
-        <Badge
-          display="inline-flex"
-          alignItems="center"
-          gap={1.5}
-          borderRadius="full"
-          bg="green.100"
-          color="green.700"
-          px={2.5}
-          py={{base:0.5,md:1}}
-          fontSize={{base:"10px",md:"11px"}}
-          fontWeight="semibold"
-          textTransform="none"
-        >
-          <Circle size={1.5} bg="green.600" />
-          Live
-        </Badge>
-
-        {/* 📱 MOBILE ONLY: Revenue sits top right to save vertical space */}
-        <Box display={{ base: "block", sm: "none" }} textAlign="right">
-          <Text fontSize="10px" fontWeight="semibold" textTransform="uppercase" letterSpacing="wider" color={textMuted}>
-            Revenue
-          </Text>
-          <Text fontFamily="heading" fontSize="md" fontWeight="bold" letterSpacing="tight" color={textColor}>
-            {formatCurrency(metrics.revenue)}
-          </Text>
-        </Box>
-      </Flex>
-
-      <Heading
-        fontFamily="heading"
-        fontSize={{ sm: "2xl" }}
-        fontWeight="bold"
-        letterSpacing="tight"
-        color={textColor}
-      >
-        Good day, Merchant 👋
-      </Heading>
-      <Text mt={{md:1}} fontSize={{ base: "xs", sm: "md" }} color={textMuted}>
-        You have <Text as="span" fontWeight="semibold" color={textColor}>{metrics.pending}</Text> placed orders awaiting processing.
-      </Text>
-    </Box>
-
-    {/* 💻 DESKTOP ONLY: Preserves your original boxed design */}
-    <Flex display={{ base: "none", sm: "flex" }} align="center" gap={2} shrink={0}>
-      <Box borderRadius="2xl" bg={mutedBg} px={4} py={3} minW="120px" textAlign="right">
-        <Text fontSize="10px" fontWeight="semibold" textTransform="uppercase" letterSpacing="wider" color={textMuted}>
-          Revenue
-        </Text>
-        <Text fontFamily="heading" fontSize="lg" fontWeight="bold" letterSpacing="tight" color={textColor}>
-          {formatCurrency(metrics.revenue)}
-        </Text>
-      </Box>
-    </Flex>
-  </Flex>
-</Box>
+        <MerchantPageHeader
+          icon={FiPackage}
+          title="Orders"
+          description={`You have ${metrics.pending} placed orders awaiting processing.`}
+          actions={
+            <MerchantBadge tone="accent" px={3} py={1.5} fontSize="xs">
+              Revenue: {formatCurrency(metrics.revenue)}
+            </MerchantBadge>
+          }
+          mobileActions={
+            <MerchantBadge tone="accent" px={2.5} py={1} fontSize="11px">
+              {formatCurrency(metrics.revenue)}
+            </MerchantBadge>
+          }
+        />
 
         {/* Stat grid using common DashboardMetricCard */}
         <Grid templateColumns={{ base: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }} gap={{ base: 2, sm: 4 }} mb={{ base: 5, sm: 6 }}>

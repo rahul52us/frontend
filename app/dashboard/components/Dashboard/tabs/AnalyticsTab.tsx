@@ -59,6 +59,7 @@ import { motion } from "framer-motion";
 import Select from "react-select";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { MerchantStatCard } from "../../common/merchantDashboardUI";
 
 ChartJS.register(
   CategoryScale,
@@ -741,6 +742,13 @@ const AnalyticsTab: React.FC = () => {
   );
 };
 
+const COLOR_MAP: Record<string, string> = {
+  blue: "#3B82F6",
+  purple: "#8B5CF6",
+  green: "#10B981",
+  orange: "#F59E0B",
+};
+
 const StatCard = ({
   title,
   value,
@@ -748,81 +756,19 @@ const StatCard = ({
   isUp,
   icon,
   color,
-  gradient,
-}: any) => (
-  <MotionBox
-    initial={{ opacity: 0, scale: 0.95 }}
-    animate={{ opacity: 1, scale: 1 }}
-    whileHover={{ y: -4, shadow: "xl" }}
-    bg="white"
-    p={{ base: 5, md: 6 }}
-    borderRadius="3xl"
-    position="relative"
-    overflow="hidden"
-    boxShadow="sm"
-    border="1px solid"
-    borderColor="gray.100"
-  >
-    <Box
-      position="absolute"
-      top={0}
-      left={0}
-      w="100%"
-      h="100%"
-      bgGradient={gradient}
-      opacity={0.04}
+}: any) => {
+  const accent = COLOR_MAP[String(color)] || "#3B82F6";
+  return (
+    <MerchantStatCard
+      label={title}
+      value={value}
+      icon={icon}
+      iconColor={accent}
+      iconBg={`${accent}1F`}
+      helper={`${isUp ? "↑" : "↓"} ${growth} vs last month`}
+      variant="panel"
     />
-    <Flex
-      justify="space-between"
-      align="start"
-      direction={{ base: "row", sm: "row" }}
-    >
-      <VStack align="start" spacing={2} flex={1}>
-        <Text
-          fontSize="10px"
-          fontWeight="900"
-          color="gray.400"
-          letterSpacing="widest"
-        >
-          {title}
-        </Text>
-        <Heading
-          size={{ base: "lg", md: "xl" }}
-          fontWeight="900"
-          color="gray.800"
-        >
-          {value}
-        </Heading>
-        <HStack spacing={2}>
-          <Icon
-            as={FaChartLine}
-            color={isUp ? "green.400" : "red.400"}
-            transform={isUp ? "" : "rotate(180deg)"}
-            boxSize={4}
-          />
-          <Text
-            fontSize="xs"
-            fontWeight="bold"
-            color={isUp ? "green.400" : "red.400"}
-          >
-            {growth}
-          </Text>
-          <Text fontSize="10px" color="gray.400">
-            vs last month
-          </Text>
-        </HStack>
-      </VStack>
-      <Center
-        bg={`${color}.50`}
-        p={4}
-        borderRadius="2xl"
-        color={`${color}.600`}
-        minW="60px"
-      >
-        <Icon as={icon} boxSize={6} />
-      </Center>
-    </Flex>
-  </MotionBox>
-);
+  );
+};
 
 export default AnalyticsTab;

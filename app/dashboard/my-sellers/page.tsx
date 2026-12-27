@@ -19,7 +19,7 @@ import {
 import axios from "axios";
 import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
-import { FiArrowLeft, FiRefreshCw, FiUsers } from "react-icons/fi";
+import { FiArrowLeft, FiCheckCircle, FiClock, FiRefreshCw, FiUsers } from "react-icons/fi";
 import { ConnectedSellersList } from "../../(main)/account/component/BuyerDashboard/ConnectedSellersList";
 import { ConnectionSummary, SellerConnection } from "../../(main)/account/component/BuyerDashboard/types";
 import { formatCurrency } from "../../(main)/account/component/BuyerDashboard/utils";
@@ -27,6 +27,7 @@ import {
   MerchantBadge,
   MerchantPageHeader,
   MerchantPageShell,
+  MerchantStatCard,
 } from "../components/common/merchantDashboardUI";
 import { CustomerDetailView } from "../components/Dashboard/tabs/customers/CustomerDetailView";
 import { PaymentModal } from "../components/Dashboard/tabs/customers/PaymentModal";
@@ -411,12 +412,13 @@ export default function BuyerDashboardSellersPage() {
 
   return (
     <MerchantPageShell>
-      <VStack align="stretch" spacing={6} py={2}>
+      <VStack align="stretch" spacing={{ base: 3, md: 4 }} py={0}>
         {/* Standardized Enterprise Header with Icon */}
         <MerchantPageHeader
           icon={FiUsers}
           title="Seller Khata & Connections"
           description="View connected vendors, outstanding credit dues, and purchase logs"
+          mb={0}
           mobileActions={
             <IconButton
               aria-label="Refresh"
@@ -471,51 +473,35 @@ export default function BuyerDashboardSellersPage() {
 
         {/* Khata Summary Cards */}
         <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={4}>
-          <Box
-            bg={cardBg}
-            p={5}
-            borderRadius="2xl"
-            border="1px solid"
-            borderColor={borderColor}
-            boxShadow="sm"
-          >
-            <Text fontSize="xs" fontWeight="800" color="brand.500" _dark={{ color: "brand.300" }} textTransform="uppercase">
-              Connected Sellers
-            </Text>
-            <Text fontSize="2xl" fontWeight="900" color={textPrimary} mt={1}>
-              {summary.totalSellers}
-            </Text>
-          </Box>
-          <Box
-            bg={cardBg}
-            p={5}
-            borderRadius="2xl"
-            border="1px solid"
-            borderColor={borderColor}
-            boxShadow="sm"
-          >
-            <Text fontSize="xs" fontWeight="800" color="orange.500" _dark={{ color: "orange.300" }} textTransform="uppercase">
-              Outstanding (You Owe)
-            </Text>
-            <Text fontSize="2xl" fontWeight="900" color="orange.500" _dark={{ color: "orange.300" }} mt={1}>
-              {formatCurrency(summary.totalOutstanding)}
-            </Text>
-          </Box>
-          <Box
-            bg={cardBg}
-            p={5}
-            borderRadius="2xl"
-            border="1px solid"
-            borderColor={borderColor}
-            boxShadow="sm"
-          >
-            <Text fontSize="xs" fontWeight="800" color="green.600" _dark={{ color: "green.400" }} textTransform="uppercase">
-              Payable (Suppliers)
-            </Text>
-            <Text fontSize="2xl" fontWeight="900" color="green.600" _dark={{ color: "green.400" }} mt={1}>
-              {formatCurrency(summary.totalPayable)}
-            </Text>
-          </Box>
+          <MerchantStatCard
+            label="Connected Sellers"
+            value={summary.totalSellers}
+            icon={FiUsers}
+            iconColor="#3B82F6"
+            iconBg="rgba(59, 130, 246, 0.14)"
+            helper="Active vendor ledgers"
+            isLoading={loading}
+          />
+          <MerchantStatCard
+            label="Outstanding (You Owe)"
+            value={formatCurrency(summary.totalOutstanding)}
+            icon={FiClock}
+            iconColor="#F59E0B"
+            iconBg="rgba(245, 158, 11, 0.14)"
+            valueColor={summary.totalOutstanding > 0 ? "#F59E0B" : undefined}
+            helper="Pending credit balance"
+            isLoading={loading}
+          />
+          <MerchantStatCard
+            label="Payable (Suppliers)"
+            value={formatCurrency(summary.totalPayable)}
+            icon={FiCheckCircle}
+            iconColor="#10B981"
+            iconBg="rgba(16, 185, 129, 0.14)"
+            valueColor="#10B981"
+            helper="Supplier account summary"
+            isLoading={loading}
+          />
         </SimpleGrid>
 
         {loading ? (

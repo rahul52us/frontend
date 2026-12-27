@@ -25,7 +25,7 @@ const HeaderNavbar = observer(() => {
       justifyContent="flex-end"
       alignItems="center"
       width="auto"
-      gap={{ base: 2, md: 3 }}
+      gap={{ base: 1.5, md: 3 }}
       flexShrink={0}
     >
       <Box display={{ base: "none", md: "block" }}>
@@ -38,9 +38,9 @@ const HeaderNavbar = observer(() => {
         <IconButton
           aria-label="Open navigation"
           fontSize="md"
-          w="38px"
-          h="38px"
-          minW="38px"
+          w={{ base: "34px", md: "38px" }}
+          h={{ base: "34px", md: "38px" }}
+          minW={{ base: "34px", md: "38px" }}
           isRound
           bg={iconBtnBg}
           color={iconBtnColor}

@@ -294,22 +294,35 @@ export function MerchantSectionCard({
         pointerEvents="none"
       />
 
-      <Box px={{ base: 4, sm: 5, md: 6 }} py={{ base: 5, md: 6 }} position="relative" zIndex={1}>
-        <Flex direction="column" gap={{ base: 5, md: 6 }}>
-          <Flex align="center" gap={4}>
+      <Box px={{ base: 3.5, sm: 5, md: 6 }} py={{ base: 4, md: 6 }} position="relative" zIndex={1}>
+        <Flex direction="column" gap={{ base: 3.5, md: 5 }}>
+          <Flex align="center" gap={{ base: 3, md: 4 }}>
             <Circle
-              size={{ base: "44px", md: "50px" }}
+              display={{ base: "none", sm: "flex" }}
+              size={{ base: "40px", md: "50px" }}
               bg={tone.iconBg}
               boxShadow={{ base: "none", md: `0 8px 18px ${tone.glow}` }}
             >
               <Icon as={icon} color={tone.iconColor} boxSize={{ base: 5, md: 6 }} />
             </Circle>
-            <Box>
-              <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="700" color={titleColor} letterSpacing="-0.02em">
+            <Box minW={0}>
+              <Text
+                fontSize={{ base: "md", md: "xl" }}
+                fontWeight="700"
+                color={titleColor}
+                letterSpacing="-0.02em"
+                lineHeight="short"
+              >
                 {title}
               </Text>
               {description ? (
-                <Text mt={1} fontSize={{ base: "sm", md: "md" }} color={descColor} maxW="2xl">
+                <Text
+                  mt={{ base: 0.5, md: 1 }}
+                  fontSize={{ base: "xs", md: "md" }}
+                  color={descColor}
+                  lineHeight="tall"
+                  maxW="2xl"
+                >
                   {description}
                 </Text>
               ) : null}
