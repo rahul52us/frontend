@@ -105,18 +105,26 @@ export const ProductColumns = [
         key: "price",
         type: "component",
         metaData: {
-            component: (row: any) => (
-                <HStack align="baseline" spacing={1.5}>
-                    <Text fontWeight="700" fontSize="sm" color="var(--merchant-text, #ffffff)">
-                        ₹{(Number(row.price) || 0).toLocaleString("en-IN")}
-                    </Text>
-                    {row.mrp > row.price && (
-                        <Text as="s" fontSize="xs" color="var(--merchant-text-muted, #94a3b8)">
-                            ₹{(Number(row.mrp) || 0).toLocaleString("en-IN")}
+            component: (row: any) => {
+                const base = Number(row.price) || 0;
+                const disc = Number(row.discountPrice) || 0;
+                const mrp = Number(row.mrp) || 0;
+                const hasDisc = disc > 0 && disc < base;
+                const selling = hasDisc ? disc : base;
+                const strike = hasDisc ? base : mrp;
+                return (
+                    <HStack align="baseline" spacing={1.5}>
+                        <Text fontWeight="700" fontSize="sm" color="var(--merchant-text, #ffffff)">
+                            ₹{selling.toLocaleString("en-IN")}
                         </Text>
-                    )}
-                </HStack>
-            )
+                        {strike > selling && (
+                            <Text as="s" fontSize="xs" color="var(--merchant-text-muted, #94a3b8)">
+                                ₹{strike.toLocaleString("en-IN")}
+                            </Text>
+                        )}
+                    </HStack>
+                );
+            }
         }
     },
     {

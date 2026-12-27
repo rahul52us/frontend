@@ -181,7 +181,9 @@ const CartItemCard = memo(({
     item.product.image ||
     (Array.isArray(item.product.images) ? item.product.images[0] : "") ||
     FALLBACK_IMAGE;
-  const price = Number(item.product.discountPrice ?? item.product.price) || 0;
+  const basePrice = Number(item.product.price) || 0;
+  const discPrice = Number(item.product.discountPrice);
+  const price = Number.isFinite(discPrice) && discPrice > 0 && discPrice < basePrice ? discPrice : basePrice;
   const title = item.product.name || item.product.title || "Product";
 
   const handleDecrease = useCallback(() => {
@@ -454,7 +456,9 @@ const CartSection = observer(() => {
   const subtotal = useMemo(() => {
     return cartStore.cartItems.reduce((sum, item) => {
       if (!item.product) return sum;
-      const price = Number(item.product.discountPrice ?? item.product.price) || 0;
+      const basePrice = Number(item.product.price) || 0;
+      const discPrice = Number(item.product.discountPrice);
+      const price = Number.isFinite(discPrice) && discPrice > 0 && discPrice < basePrice ? discPrice : basePrice;
       return sum + price * (item.quantity || 1);
     }, 0);
   }, [cartStore.cartItems]);

@@ -74,13 +74,17 @@ export const SearchClient = observer(() => {
   ).trim();
 
   const previousSearchTermRef = useRef(searchTerm);
+  const prevUrlSearchTermRef = useRef(urlSearchTerm);
   const hasFetchedInitiallyRef = useRef(false);
   const fetchIdRef = useRef(0);
 
-  // Sync store query with URL query
+  // Sync store query with URL query only when URL query itself changes
   useEffect(() => {
-    if (urlSearchTerm !== layout.productSearchQuery) {
-      layout.setProductSearchQuery(urlSearchTerm);
+    if (prevUrlSearchTermRef.current !== urlSearchTerm) {
+      prevUrlSearchTermRef.current = urlSearchTerm;
+      if (urlSearchTerm !== layout.productSearchQuery) {
+        layout.setProductSearchQuery(urlSearchTerm);
+      }
     }
   }, [layout, urlSearchTerm]);
 
@@ -417,8 +421,26 @@ export const SearchClient = observer(() => {
       </Text>
     </Box>
 
-    {/* Actions: Relevance and Reset */}
+    {/* Actions: Mobile Filters, Sort and Reset */}
     <HStack spacing={2} w={{ base: "full", md: "auto" }} justify={{ base: "space-between", md: "flex-end" }}>
+      <Button
+        display={{ base: "inline-flex", lg: "none" }}
+        leftIcon={<FiSliders size={14} />}
+        size="sm"
+        h="36px"
+        px={3.5}
+        borderRadius="full"
+        variant="outline"
+        bg={surfaceBg}
+        borderColor={borderColor}
+        color={titleColor}
+        fontWeight="600"
+        fontSize="xs"
+        onClick={mobileFilterDrawer.onOpen}
+      >
+        Filters{advancedFilterCount > 0 ? ` (${advancedFilterCount})` : ""}
+      </Button>
+
       <Select
         size="sm"
         h="36px"
@@ -433,6 +455,9 @@ export const SearchClient = observer(() => {
         onChange={(e) => setSortBy(e.target.value)}
       >
         <option value="relevance">Relevance</option>
+        <option value="price_asc">Price: Low to High</option>
+        <option value="price_desc">Price: High to Low</option>
+        <option value="newest">Newest First</option>
       </Select>
 
       {(activeFilterChips.length > 0 || advancedFilterCount > 0) && (

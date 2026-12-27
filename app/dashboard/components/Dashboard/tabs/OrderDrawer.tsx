@@ -16,7 +16,7 @@ import {
 } from "@chakra-ui/react";
 import { format } from "date-fns";
 import { observer } from "mobx-react-lite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FiArrowRight,
   FiCheck,
@@ -183,20 +183,32 @@ const buildOrderInvoiceHtml = ({
   isPaid: boolean;
 }) => {
   const items = Array.isArray(order?.items) ? order.items : [];
-  const normalizedItems = items.map((item: any) => {
-    const quantity = Number(item?.quantity || 0);
-    const unitPrice = Number(item?.unitPrice || 0);
-    const isFreebie = unitPrice === 0 || String(item?.productName || "").startsWith("[FREE]");
-    const lineTotal = isFreebie ? 0 : quantity * unitPrice;
+  const fulfillments = Array.isArray(order?.fulfillments) ? order.fulfillments : [];
+  const isOrderCancelled = String(order?.orderStatus || "").toLowerCase() === "cancelled";
+  const normalizedItems = items
+    .filter((item: any) => {
+      if (isOrderCancelled) return true;
+      const matched = fulfillments.find(
+        (f: any) =>
+          (item?.fulfillment_id && f.id === item.fulfillment_id) ||
+          (item?.item_id && f.item_id === item.item_id)
+      );
+      return String(matched?.status || "").toLowerCase() !== "cancelled";
+    })
+    .map((item: any) => {
+      const quantity = Number(item?.quantity || 0);
+      const unitPrice = Number(item?.unitPrice || 0);
+      const isFreebie = unitPrice === 0 || String(item?.productName || "").startsWith("[FREE]");
+      const lineTotal = isFreebie ? 0 : quantity * unitPrice;
 
-    return {
-      name: cleanItemName(item?.productName) || "Unnamed item",
-      quantity,
-      unitPrice,
-      lineTotal,
-      isFreebie,
-    };
-  });
+      return {
+        name: cleanItemName(item?.productName) || "Unnamed item",
+        quantity,
+        unitPrice,
+        lineTotal,
+        isFreebie,
+      };
+    });
 
   const subtotal = normalizedItems.reduce((sum, item) => sum + item.lineTotal, 0);
   const customerName = order?.user?.name || "Unknown";
@@ -503,6 +515,20 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const [reviewingReturn, setReviewingReturn] = useState(false);
   const toast = useToast();
 
+  useEffect(() => {
+    setShowCancelForm(false);
+    setCancelReason("");
+    setPendingCancelItemId(null);
+    setItemCancelReason("");
+    setPickupCodeInput("");
+    setShowPickupPrompt(false);
+    setReturnReviewNote("");
+    setReturnCourierName("");
+    setReturnAwbNumber("");
+    setReturnTrackingUrl("");
+    setShowHistory(false);
+  }, [order?._id, isOpen]);
+
   const isCompact = useBreakpointValue({ base: true, md: false });
 
   const bg        = useColorModeValue("white", "#0F1117");
@@ -528,7 +554,21 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const meta          = getOrderStatusMeta(rawStatus);
   const stepIdx       = flow.indexOf(curStatus);
   const cancelled     = curStatus === "cancelled";
-  const totalValue    = Number(order.quote?.price?.value || order.total || 0);
+  const rawTotalValue = Number(order.quote?.price?.value || order.total || 0);
+  const legacyPartialRefund =
+    !order.quote?.originalValue &&
+    String(order.paymentMethod || "").toLowerCase() === "online" &&
+    !cancelled &&
+    Array.isArray(order.refundDetails?.partialRefunds)
+      ? order.refundDetails.partialRefunds.reduce(
+          (s: number, pr: any) =>
+            String(pr?.status || "").toLowerCase() === "failed"
+              ? s
+              : s + (Number(pr?.amount || 0) || 0),
+          0
+        )
+      : 0;
+  const totalValue    = Math.max(0, Math.round((rawTotalValue - legacyPartialRefund) * 100) / 100);
   const breakup: any[] = order.quote?.breakup ?? [];
   const taxValue      = breakup
     .filter((b: any) => b.title_type === "tax")
@@ -536,10 +576,17 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const deliveryValue = breakup
     .filter((b: any) => b.title_type === "delivery")
     .reduce((sum: number, b: any) => sum + Number(b.price?.value ?? 0), 0);
-  const discountValue = (order.items ?? []).reduce(
-    (sum: number, it: any) => sum + Number(it?.discount ?? 0),
-    0
-  );
+  const discountValue = (order.items ?? []).reduce((sum: number, it: any) => {
+    const matched = (order.fulfillments ?? []).find(
+      (f: any) =>
+        (it?.fulfillment_id && f.id === it.fulfillment_id) ||
+        (it?.item_id && f.item_id === it.item_id)
+    );
+    if (!cancelled && String(matched?.status || "").toLowerCase() === "cancelled") {
+      return sum;
+    }
+    return sum + Number(it?.discount ?? 0);
+  }, 0);
   const couponDiscountValue = Number(order?.couponDiscount ?? 0);
   const walletDiscountValue = Number(order?.walletDiscount ?? 0);
   const hasFreebies   = breakup.some((b: any) => b.title_type === "item" && Number(b.price?.value) === 0);
@@ -1599,7 +1646,7 @@ const footerButtons = (
         size="full"
         title="Order Details"
         bodyProps={{ p: 0 }}
-        // footer={footerButtons}
+        footer={footerButtons}
       >
         {renderOrderContent()}
       </BottomSheetDrawer>

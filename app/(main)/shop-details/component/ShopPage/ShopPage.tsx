@@ -93,21 +93,22 @@ const ShopPage = memo(
         setLoading(true);
         setError(null);
         try {
+          const isCategoryFiltered = selectedCategory !== "All";
           const res = await getShopProducts({
             company: shopData?._id,
-            page,
-            limit: 8,
+            page: isCategoryFiltered ? 1 : page,
+            limit: isCategoryFiltered ? 100 : 8,
           });
           setProducts(res?.data?.products || []);
-          setTotalPages(res?.data?.totalPages || 1);
-          setCurrentPage(page);
+          setTotalPages(isCategoryFiltered ? 1 : res?.data?.totalPages || 1);
+          setCurrentPage(isCategoryFiltered ? 1 : page);
         } catch (err: any) {
           setError(err?.message || "Couldn’t load products");
         } finally {
           setLoading(false);
         }
       },
-      [getShopProducts, shopData?._id]
+      [getShopProducts, selectedCategory, shopData?._id]
     );
 
     useEffect(() => {

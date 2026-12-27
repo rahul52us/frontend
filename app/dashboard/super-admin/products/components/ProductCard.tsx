@@ -104,10 +104,17 @@ const ProductCard: React.FC<ProductCardProps> = ({
     (typeof product.company === "string" ? product.company : "Direct Store");
   const categoryName = product.category?.name || "General";
 
-  const price =
+  const rawBasePrice =
     typeof product.price === "number" ? product.price : parseFloat(product.price) || 0;
-  const mrp =
+  const rawDiscPrice =
+    typeof product.discountPrice === "number"
+      ? product.discountPrice
+      : parseFloat(product.discountPrice) || 0;
+  const rawMrp =
     typeof product.mrp === "number" ? product.mrp : parseFloat(product.mrp) || 0;
+  const hasDiscountPrice = rawDiscPrice > 0 && rawDiscPrice < rawBasePrice;
+  const price = hasDiscountPrice ? rawDiscPrice : rawBasePrice;
+  const mrp = hasDiscountPrice ? rawBasePrice : rawMrp;
   const hasDiscount = mrp > price;
   const discountPct = hasDiscount ? Math.round(((mrp - price) / mrp) * 100) : 0;
 

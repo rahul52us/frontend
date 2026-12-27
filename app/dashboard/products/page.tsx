@@ -896,7 +896,10 @@ const ProductsPage = observer(() => {
                     size="sm"
                     variant="outline"
                     isDisabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((p: number) => Math.max(1, p - 1))}
+                    onClick={() => {
+                      const prevPage = Math.max(1, currentPage - 1);
+                      fetchProducts(prevPage, searchQuery, selectedCategory, stockFilter);
+                    }}
                   >
                     Previous
                   </Button>
@@ -907,7 +910,10 @@ const ProductsPage = observer(() => {
                     size="sm"
                     variant="outline"
                     isDisabled={currentPage >= totalPages}
-                    onClick={() => setCurrentPage((p: number) => Math.min(totalPages, p + 1))}
+                    onClick={() => {
+                      const nextPage = Math.min(totalPages, currentPage + 1);
+                      fetchProducts(nextPage, searchQuery, selectedCategory, stockFilter);
+                    }}
                   >
                     Next
                   </Button>

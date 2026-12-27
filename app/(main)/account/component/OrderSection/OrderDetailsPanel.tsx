@@ -168,7 +168,19 @@ const OrderDetailsPanel = ({
         </HStack>
         {(() => {
           const itemsTax = (Array.isArray(order?.items) ? order.items : []).reduce(
-            (s: number, it: any) => s + Number(it?.tax || 0),
+            (s: number, it: any) => {
+              const fulfillment = Array.isArray(order?.fulfillments)
+                ? order.fulfillments.find(
+                    (f: any) =>
+                      (it.fulfillment_id && f.id === it.fulfillment_id) ||
+                      (it.item_id && f.item_id === it.item_id)
+                  )
+                : null;
+              if (String(fulfillment?.status || "").toLowerCase() === "cancelled") {
+                return s;
+              }
+              return s + Number(it?.tax || 0);
+            },
             0
           );
           const deliveryBreakup = (order?.quote?.breakup || []).filter(
@@ -178,6 +190,18 @@ const OrderDetailsPanel = ({
             (s: number, b: any) => s + parseFloat(b?.price?.value || "0"),
             0
           );
+          const onlinePartialRefunded =
+            String(order?.paymentMethod || "").toLowerCase() === "online" &&
+            String(order?.orderStatus || "").toLowerCase() !== "cancelled" &&
+            Array.isArray(order?.refundDetails?.partialRefunds)
+              ? order.refundDetails.partialRefunds.reduce(
+                  (sum: number, pr: any) =>
+                    String(pr?.status || "").toLowerCase() === "failed"
+                      ? sum
+                      : sum + (Number(pr?.amount || 0) || 0),
+                  0
+                )
+              : 0;
           return (
             <>
               {itemsTax > 0 && (
@@ -192,6 +216,12 @@ const OrderDetailsPanel = ({
                   {deliveryFee > 0 ? `₹${INR_FORMATTER.format(deliveryFee)}` : "FREE"}
                 </Text>
               </HStack>
+              {onlinePartialRefunded > 0 && (
+                <HStack justify="space-between" fontSize="xs" color="teal.500" mb={1}>
+                  <Text>Refunded (Cancelled Items):</Text>
+                  <Text fontWeight="700">-₹{INR_FORMATTER.format(onlinePartialRefunded)}</Text>
+                </HStack>
+              )}
             </>
           );
         })()}

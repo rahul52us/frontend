@@ -16,6 +16,7 @@ import {
   SimpleGrid,
   Switch,
   Text,
+  useBreakpointValue,
   VStack,
   useColorModeValue,
   useDisclosure,
@@ -270,8 +271,10 @@ const AccountPage = observer(() => {
     router.push("/account");
   }, [router]);
 
+  const isMobileViewport = useBreakpointValue({ base: true, lg: false }) ?? false;
+
   useRegisterOverlay(
-    Boolean(mobileSelectedTab),
+    Boolean(isMobileViewport && mobileSelectedTab),
     handleMobileBack,
     "account_mobile_section",
     2

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Box,
@@ -64,6 +64,7 @@ const OrdersSection = observer(() => {
   const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
+  const fetchSeqRef = useRef(0);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -78,6 +79,8 @@ const OrdersSection = observer(() => {
       const targetPage = opts?.targetPage ?? 1;
       const append = opts?.append ?? false;
       const isFilterChange = opts?.isFilterChange ?? false;
+
+      const seq = ++fetchSeqRef.current;
 
       if (append) {
         setLoadingMore(true);
@@ -99,6 +102,7 @@ const OrdersSection = observer(() => {
         if (endDate) params.endDate = endDate;
 
         const res = await stores.orderStore.fetchMyOrders(params);
+        if (seq !== fetchSeqRef.current) return;
         if (res?.success) {
           const nextOrders = Array.isArray(res.data) ? res.data : [];
           setOrders((prev) => (append ? [...prev, ...nextOrders] : nextOrders));
@@ -117,13 +121,16 @@ const OrdersSection = observer(() => {
           setError(res.message);
         }
       } catch (err: any) {
+        if (seq !== fetchSeqRef.current) return;
         console.error('Failed to fetch orders', err);
         setError(err?.message || 'Failed to load orders. Please try again.');
       } finally {
-        setLoading(false);
-        setFiltering(false);
-        setLoadingMore(false);
-        setRefreshing(false);
+        if (seq === fetchSeqRef.current) {
+          setLoading(false);
+          setFiltering(false);
+          setLoadingMore(false);
+          setRefreshing(false);
+        }
       }
     },
     [debouncedSearch, endDate, startDate, statusFilter]
@@ -190,11 +197,19 @@ const OrdersSection = observer(() => {
           data: base64Data,
           directory: Directory.Cache,
         });
-        await Share.share({
-          title: fileName,
-          files: [written.uri],
-          dialogTitle: 'Save or Share Order Statement',
-        });
+        try {
+          await Share.share({
+            title: fileName,
+            files: [written.uri],
+            dialogTitle: 'Save or Share Order Statement',
+          });
+        } catch (shareErr: any) {
+          const msg = String(shareErr?.message || '').toLowerCase();
+          if (msg.includes('cancel') || msg.includes('dismiss')) {
+            return;
+          }
+          throw shareErr;
+        }
       } else {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -493,6 +508,7 @@ const OrdersSection = observer(() => {
                       : item
                   )
                 );
+                void fetchOrders({ silent: true });
               }}
             />
           ))}

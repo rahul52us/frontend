@@ -251,6 +251,7 @@ const CategoryPage = observer(() => {
           isClosable: true,
         });
         onDeleteClose();
+        fetchCategories(currentPage, searchQuery);
       } else {
         toast({
           title: "Error",

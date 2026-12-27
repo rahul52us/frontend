@@ -271,6 +271,7 @@ const SellerOverview = observer(() => {
         topCustomers: Array.isArray(payload.topCustomers) ? payload.topCustomers : [],
         topSuppliers: Array.isArray(payload.topSuppliers) ? payload.topSuppliers : [],
         notifications: Array.isArray(payload.notifications) ? payload.notifications : [],
+        analytics: payload.analytics || undefined,
       });
     } catch (loadError: any) {
       setError(loadError?.message || "Unable to load merchant overview");

@@ -313,20 +313,46 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
 
               {/* Payment & Price Summary */}
               {(() => {
+                const fulfillments = Array.isArray((order as any).fulfillments) ? (order as any).fulfillments : [];
                 const itemsTotal = Array.isArray(order.items)
-                  ? order.items.reduce((sum: number, it: any) => sum + Number(it.total || it.unitPrice * it.quantity || 0), 0)
+                  ? order.items.reduce((sum: number, it: any) => {
+                      const matched = fulfillments.find(
+                        (f: any) =>
+                          (it.fulfillment_id && f.id === it.fulfillment_id) ||
+                          (it.item_id && f.item_id === it.item_id)
+                      );
+                      if (String(matched?.status || "").toLowerCase() === "cancelled") {
+                        return sum;
+                      }
+                      return sum + Number(it.unitPrice || 0) * Number(it.quantity || 1);
+                    }, 0)
                   : 0;
-                const subtotal = Number(order.subtotal || itemsTotal || 0);
-                const totalPaid = Number(order.quote?.price?.value || order.total || itemsTotal || 0);
+                const subtotal = Number(itemsTotal || order.subtotal || 0);
+                const rawTotalPaid = Number(order.quote?.price?.value || order.total || itemsTotal || 0);
+                const legacyPartialRefund =
+                  !(order.quote as any)?.originalValue &&
+                  String(order.paymentMethod || "").toLowerCase() === "online" &&
+                  String(order.orderStatus || "").toLowerCase() !== "cancelled" &&
+                  Array.isArray(order.refundDetails?.partialRefunds)
+                    ? order.refundDetails.partialRefunds.reduce(
+                        (s: number, pr: any) =>
+                          String(pr?.status || "").toLowerCase() === "failed"
+                            ? s
+                            : s + (Number(pr?.amount || 0) || 0),
+                        0
+                      )
+                    : 0;
+                const totalPaid = Math.max(0, Math.round((rawTotalPaid - legacyPartialRefund) * 100) / 100);
 
                 const quoteBreakup = Array.isArray(order.quote?.breakup) ? order.quote.breakup : [];
-                const taxItem = quoteBreakup.find((b: any) => b.title_type === "tax");
-                const deliveryItem = quoteBreakup.find((b: any) => b.title_type === "delivery");
-                const discountItem = quoteBreakup.find((b: any) => b.title_type === "discount");
+                const sumBreakup = (type: string) =>
+                  quoteBreakup
+                    .filter((b: any) => b.title_type === type)
+                    .reduce((s: number, b: any) => s + Number(b?.price?.value || 0), 0);
 
-                const deliveryCharge = Number(order.deliveryCharges || deliveryItem?.price?.value || 0);
-                const discount = Number(order.discount || discountItem?.price?.value || 0);
-                const tax = Number(order.tax || taxItem?.price?.value || 0);
+                const deliveryCharge = Number(order.deliveryCharges ?? sumBreakup("delivery"));
+                const discount = Number(order.discount ?? sumBreakup("discount"));
+                const tax = Number(order.tax ?? sumBreakup("tax"));
 
                 return (
                   <Box p={3.5} borderRadius="16px" bg={softBg} border="1px solid" borderColor={borderColor}>

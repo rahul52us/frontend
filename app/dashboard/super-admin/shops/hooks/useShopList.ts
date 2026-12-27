@@ -66,11 +66,14 @@ export const useShopList = () => {
             return;
         }
         fetchShops(1, reviewStatus, startDate, endDate, debouncedSearch);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [reviewStatus, startDate, endDate, debouncedSearch]);
 
     useEffect(() => {
+        if (currentPage === 1) return;
         fetchShops(currentPage, reviewStatus, startDate, endDate, debouncedSearch);
-    }, [fetchShops, currentPage]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentPage]);
 
     return {
         shops,

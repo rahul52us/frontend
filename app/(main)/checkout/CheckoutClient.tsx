@@ -263,6 +263,7 @@ const CheckoutClient = memo(
     });
     const [useWallet, setUseWallet] = useState<boolean>(false);
     const useWalletRef = useRef<boolean>(false);
+    const pricingTotalRef = useRef<number>(0);
     const DELIVERY_SLOTS = useMemo(
       () => [
         { id: "morning", label: "Morning", window: "9:00 AM - 12:00 PM" },
@@ -598,9 +599,15 @@ const CheckoutClient = memo(
           }
 
           if (currentItems.length > 0) {
-            const payload = {
+            const payload: any = {
               items: currentItems,
               shippingAddress: address,
+              fulfillmentMode: fulfillmentModeRef.current,
+              ...(appliedCouponCodeRef.current ? { couponCode: appliedCouponCodeRef.current } : {}),
+              ...(useWalletRef.current ? { useWallet: true } : {}),
+              ...(fulfillmentModeRef.current !== "pickup" && selectedSlotIdRef.current
+                ? { deliverySlot: selectedSlotIdRef.current }
+                : {}),
             };
             const res = await orderStore.initializeOrder(payload);
             if (res?.success) {
@@ -706,12 +713,13 @@ const CheckoutClient = memo(
       }
 
       setIsProcessing(true);
+      let keepProcessing = false;
       try {
         const address = addresses.find(
           (a: any) => (a._id || a.id) === selectedAddress
         );
 
-        if (paymentMethod === "cod" || pricing.total <= 0) {
+        if (paymentMethod === "cod" || pricingTotalRef.current <= 0) {
           const initializedOrderIds = Array.isArray(initializedOrder?.orders)
             ? initializedOrder.orders.map((o: any) => o?._id).filter(Boolean)
             : [];
@@ -912,6 +920,7 @@ const CheckoutClient = memo(
 
           if (Capacitor.isNativePlatform()) {
             try {
+              keepProcessing = true;
               const { Checkout } = await import("capacitor-razorpay");
               const nativeRes: any = await Checkout.open(options);
               const paymentData = nativeRes?.response || nativeRes;
@@ -942,6 +951,7 @@ const CheckoutClient = memo(
               status: "error",
             });
           });
+          keepProcessing = true;
           rzp.open();
           return;
         }
@@ -954,7 +964,9 @@ const CheckoutClient = memo(
           status: "error",
         });
       } finally {
-        setIsProcessing(false);
+        if (!keepProcessing) {
+          setIsProcessing(false);
+        }
       }
     }, [
       addresses,
@@ -1201,6 +1213,8 @@ const CheckoutClient = memo(
         total,
       };
     }, [initializedOrder, displayItems, appliedCoupon?.discountAmount, deliveryEstimate.deliveryFee]);
+
+    pricingTotalRef.current = pricing.total;
 
     const currentAddress = useMemo(() => {
       return (

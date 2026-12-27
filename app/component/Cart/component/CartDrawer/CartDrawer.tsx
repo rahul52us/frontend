@@ -198,7 +198,9 @@ const CartDrawer = observer(
 
     const subtotal = cartStore.cartItems.reduce((sum, item) => {
       if (!item.product) return sum;
-      const price = Number(item.product.discountPrice ?? item.product.price) || 0;
+      const basePrice = Number(item.product.price) || 0;
+      const discPrice = Number(item.product.discountPrice);
+      const price = Number.isFinite(discPrice) && discPrice > 0 && discPrice < basePrice ? discPrice : basePrice;
       return sum + price * (item.quantity || 1);
     }, 0);
 
@@ -499,8 +501,12 @@ const CartDrawer = observer(
                             ? item.product.images[0]
                             : "") ||
                           "";
+                        const basePrice = Number(item.product.price) || 0;
+                        const discPrice = Number(item.product.discountPrice);
                         const price =
-                          item.product.discountPrice ?? item.product.price;
+                          Number.isFinite(discPrice) && discPrice > 0 && discPrice < basePrice
+                            ? discPrice
+                            : basePrice;
                         const originalPrice =
                           item.product.originalPrice ?? item.product.mrp;
 

@@ -207,6 +207,7 @@ class AuthStore {
 
       if (this.token && typeof window !== "undefined") {
         localStorage.setItem(AUTH_TOKEN, this.token);
+        await stores.cartStore.syncCart().catch(() => {});
         await this.fetchUser();
       }
 

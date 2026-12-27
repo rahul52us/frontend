@@ -24,7 +24,9 @@ export function useDeliveryEstimate(
     for (const item of cartItems || []) {
       const prod = item?.product || item;
       if (!prod) continue;
-      const price = Number(prod.discountPrice ?? prod.price ?? item?.unitPrice) || 0;
+      const base = Number(prod.price ?? item?.unitPrice) || 0;
+      const disc = Number(prod.discountPrice);
+      const price = Number.isFinite(disc) && disc > 0 && disc < base ? disc : base;
       const qty = Math.max(1, Number(item?.quantity || 1));
       sum += price * qty;
       const pid = String(prod._id || prod.id || item?.productId || "");

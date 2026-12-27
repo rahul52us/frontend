@@ -281,33 +281,43 @@ export const LocationSelectModal = observer(
                     await auth.updateCurrentLocation({
                       coordinates: [lng, lat],
                       address: res.formatted_address,
-                      city: city || "Gwalior",
-                      state: state || "Madhya Pradesh",
+                      city: city || area || "Current Location",
+                      state: state || "",
                       postalCode,
-                      area: area || city,
+                      area: area || city || "Current Location",
                     });
 
                     toast({
                       title: "Current location set as default",
-                      description: `Deliver to: ${area || city}, ${city}`,
+                      description: `Deliver to: ${area || city || "Current Location"}${city ? `, ${city}` : ""}`,
                       status: "success",
                       duration: 3000,
                       isClosable: true,
                       position: "top",
                     });
                     onClose();
+                  } else {
+                    toast({
+                      title: "Could not detect address",
+                      description: "Please search and select your city or area manually.",
+                      status: "warning",
+                      duration: 3500,
+                      isClosable: true,
+                      position: "top",
+                    });
                   }
                   setIsLocating(false);
                 }
               );
             } else {
-              await auth.updateCurrentLocation({
-                coordinates: [lng, lat],
-                city: "Gwalior",
-                state: "Madhya Pradesh",
-                address: "Detected via GPS",
+              toast({
+                title: "Location lookup unavailable",
+                description: "Please type your city or area in the search box.",
+                status: "warning",
+                duration: 3500,
+                isClosable: true,
+                position: "top",
               });
-              onClose();
               setIsLocating(false);
             }
           } catch {

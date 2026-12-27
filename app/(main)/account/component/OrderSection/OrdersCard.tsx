@@ -248,7 +248,22 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
   const paymentMeta = getPaymentStatusMeta(order?.paymentStatus);
 
   const orderItems: OrderItem[] = useMemo(() => order?.items || [], [order?.items]);
-  const orderTotal = Number(order?.quote?.price?.value || order?.total || 0) || 0;
+  const rawOrderTotal = Number(order?.quote?.price?.value || order?.total || 0) || 0;
+  const onlinePartialRefundTotal = useMemo(() => {
+    if (String(order?.paymentMethod || "").toLowerCase() !== "online") return 0;
+    const partials = Array.isArray(order?.refundDetails?.partialRefunds)
+      ? order.refundDetails.partialRefunds
+      : [];
+    return partials.reduce((sum: number, pr: any) => {
+      if (String(pr?.status || "").toLowerCase() === "failed") return sum;
+      return sum + (Number(pr?.amount || 0) || 0);
+    }, 0);
+  }, [order?.paymentMethod, order?.refundDetails?.partialRefunds]);
+  const hasBackendAdjustedTotal = Boolean(order?.quote?.originalValue);
+  const orderTotal =
+    hasBackendAdjustedTotal || String(order?.orderStatus || "").toLowerCase() === "cancelled"
+      ? rawOrderTotal
+      : Math.max(0, Math.round((rawOrderTotal - onlinePartialRefundTotal) * 100) / 100);
   const { itemsSubtotal, totalQuantity } = useMemo(
     () =>
       orderItems.reduce(
@@ -289,7 +304,8 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
 
   const formattedDate = useMemo(() => {
     if (!order?.createdAt) return "N/A";
-    return ORDER_DATE_FORMATTER.format(new Date(order.createdAt));
+    const parsed = new Date(order.createdAt);
+    return Number.isNaN(parsed.getTime()) ? "N/A" : ORDER_DATE_FORMATTER.format(parsed);
   }, [order?.createdAt]);
 
   const buyAgainItems = useMemo(
@@ -387,7 +403,7 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
     await shareContent({
       title: `Track Order #${trackId}`,
       text: `Track my Business Sahayata order #${trackId} live here:`,
-      path: `/track?orderId=${encodeURIComponent(String(trackId))}`,
+      path: `/track/${encodeURIComponent(String(trackId))}`,
       imageUrl,
       onCopied: () =>
         toast({
@@ -426,11 +442,19 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
           data: base64Data,
           directory: Directory.Cache,
         });
-        await Share.share({
-          title: fileName,
-          files: [written.uri],
-          dialogTitle: "Save or Share Invoice",
-        });
+        try {
+          await Share.share({
+            title: fileName,
+            files: [written.uri],
+            dialogTitle: "Save or Share Invoice",
+          });
+        } catch (shareErr: any) {
+          const msg = String(shareErr?.message || "").toLowerCase();
+          if (msg.includes("cancel") || msg.includes("dismiss")) {
+            return;
+          }
+          throw shareErr;
+        }
       } else {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -566,95 +590,6 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
               Number(item.unitPrice || 0) > 0 &&
               Boolean(cancelTargetId);
 
-            const handleShareTracking = useCallback(async () => {
-    const trackId = order?.orderId || order?._id;
-    if (!trackId) return;
-    const firstWithImage = orderItems.find(
-      (it: any) =>
-        it?.productImage ||
-        (Array.isArray(it?.product?.images) && it.product.images[0])
-    );
-    const rawImg =
-      firstWithImage?.productImage ||
-      (Array.isArray(firstWithImage?.product?.images) ? firstWithImage.product.images[0] : "");
-    const imageUrl = typeof rawImg === "string" ? rawImg : rawImg?.url || undefined;
-
-    await shareContent({
-      title: `Track Order #${trackId}`,
-      text: `Track my Business Sahayata order #${trackId} live here:`,
-      path: `/track?orderId=${encodeURIComponent(String(trackId))}`,
-      imageUrl,
-      onCopied: () =>
-        toast({
-          title: "Tracking link copied!",
-          description: "Share it on WhatsApp or with anyone — no login needed to view status.",
-          status: "success",
-          duration: 3000,
-          isClosable: true,
-        }),
-    });
-  }, [order?._id, order?.orderId, orderItems, toast]);
-
-  const handleDownloadInvoice = useCallback(async () => {
-    if (isDownloadingInvoice || !order?._id) return;
-    setIsDownloadingInvoice(true);
-    try {
-      const res = await axios.get(`/order/${order._id}/invoice`, {
-        responseType: "blob",
-      });
-      const fileName = `Invoice-${String(order.orderId || order._id)}.pdf`;
-      const blob = new Blob([res.data], { type: "application/pdf" });
-
-      if (Capacitor.isNativePlatform()) {
-        const base64Data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const result = String(reader.result || "");
-            const idx = result.indexOf(",");
-            resolve(idx >= 0 ? result.slice(idx + 1) : result);
-          };
-          reader.onerror = () => reject(new Error("Failed to read PDF"));
-          reader.readAsDataURL(blob);
-        });
-        const written = await Filesystem.writeFile({
-          path: fileName,
-          data: base64Data,
-          directory: Directory.Cache,
-        });
-        await Share.share({
-          title: fileName,
-          files: [written.uri],
-          dialogTitle: "Save or Share Invoice",
-        });
-      } else {
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", fileName);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      }
-      toast({
-        title: "Invoice downloaded",
-        status: "success",
-        duration: 2500,
-        isClosable: true,
-      });
-    } catch (err: any) {
-      toast({
-        title: "Could not download invoice",
-        description: err?.response?.data?.message || "Please try again.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    } finally {
-      setIsDownloadingInvoice(false);
-    }
-  }, [isDownloadingInvoice, order?._id, order?.orderId, toast]);
-
   return (
               <Flex
                 key={item.fulfillment_id || item.item_id || index}
@@ -725,9 +660,10 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                     align="center"
                     justify="flex-end"
                     gap={1}
-                    color="var(--color-text-primary)"
+                    color={isItemCancelled ? "gray.400" : "var(--color-text-primary)"}
                     fontWeight="800"
                     fontSize="md"
+                    textDecoration={isItemCancelled ? "line-through" : undefined}
                   >
                     <Icon as={FaRupeeSign} boxSize={3.5} />
                     <Text>{INR_FORMATTER.format(Number(item.unitPrice || 0) * Number(item.quantity || 1))}</Text>
@@ -969,95 +905,6 @@ const OrderCard = ({ order, onOrderUpdated }: OrderCardProps) => {
                 <Flex gap={1.5} flexWrap="wrap">
                   {QUICK_REVIEW_TAGS.map((tag) => {
                     const active = reviewText.toLowerCase().includes(tag.toLowerCase());
-                    const handleShareTracking = useCallback(async () => {
-    const trackId = order?.orderId || order?._id;
-    if (!trackId) return;
-    const firstWithImage = orderItems.find(
-      (it: any) =>
-        it?.productImage ||
-        (Array.isArray(it?.product?.images) && it.product.images[0])
-    );
-    const rawImg =
-      firstWithImage?.productImage ||
-      (Array.isArray(firstWithImage?.product?.images) ? firstWithImage.product.images[0] : "");
-    const imageUrl = typeof rawImg === "string" ? rawImg : rawImg?.url || undefined;
-
-    await shareContent({
-      title: `Track Order #${trackId}`,
-      text: `Track my Business Sahayata order #${trackId} live here:`,
-      path: `/track?orderId=${encodeURIComponent(String(trackId))}`,
-      imageUrl,
-      onCopied: () =>
-        toast({
-          title: "Tracking link copied!",
-          description: "Share it on WhatsApp or with anyone — no login needed to view status.",
-          status: "success",
-          duration: 3000,
-          isClosable: true,
-        }),
-    });
-  }, [order?._id, order?.orderId, orderItems, toast]);
-
-  const handleDownloadInvoice = useCallback(async () => {
-    if (isDownloadingInvoice || !order?._id) return;
-    setIsDownloadingInvoice(true);
-    try {
-      const res = await axios.get(`/order/${order._id}/invoice`, {
-        responseType: "blob",
-      });
-      const fileName = `Invoice-${String(order.orderId || order._id)}.pdf`;
-      const blob = new Blob([res.data], { type: "application/pdf" });
-
-      if (Capacitor.isNativePlatform()) {
-        const base64Data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const result = String(reader.result || "");
-            const idx = result.indexOf(",");
-            resolve(idx >= 0 ? result.slice(idx + 1) : result);
-          };
-          reader.onerror = () => reject(new Error("Failed to read PDF"));
-          reader.readAsDataURL(blob);
-        });
-        const written = await Filesystem.writeFile({
-          path: fileName,
-          data: base64Data,
-          directory: Directory.Cache,
-        });
-        await Share.share({
-          title: fileName,
-          files: [written.uri],
-          dialogTitle: "Save or Share Invoice",
-        });
-      } else {
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", fileName);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      }
-      toast({
-        title: "Invoice downloaded",
-        status: "success",
-        duration: 2500,
-        isClosable: true,
-      });
-    } catch (err: any) {
-      toast({
-        title: "Could not download invoice",
-        description: err?.response?.data?.message || "Please try again.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    } finally {
-      setIsDownloadingInvoice(false);
-    }
-  }, [isDownloadingInvoice, order?._id, order?.orderId, toast]);
-
   return (
                       <Button
                         key={tag}

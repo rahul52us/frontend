@@ -41,7 +41,10 @@ class CartStore {
     }
 
     get totalItems() {
-        return this.cartItems.reduce((total, item) => total + item.quantity, 0);
+        return this.cartItems.reduce((total, item) => {
+            if (!item?.product) return total;
+            return total + (Number(item?.quantity || 0) || 0);
+        }, 0);
     }
 
     fetchCart = async (forceRefresh: boolean = false) => {
@@ -149,8 +152,10 @@ class CartStore {
     };
 
     optimisticAdd = (product: any, quantity: number) => {
+        if (!product) return;
+        const targetId = product._id || product.id;
         const existingIndex = this.cartItems.findIndex(
-            (item) => (item.product._id || item.product.id) === (product._id || product.id)
+            (item) => item?.product && (item.product._id || item.product.id) === targetId
         );
 
         if (existingIndex > -1) {
@@ -189,7 +194,9 @@ class CartStore {
     }
 
     optimisticRemove = (productId: string) => {
-        this.cartItems = this.cartItems.filter(item => (item.product._id || item.product.id) !== productId);
+        this.cartItems = this.cartItems.filter(
+            (item) => item?.product && (item.product._id || item.product.id) !== productId
+        );
     }
 
     updateSeqMap = new Map<string, number>();
@@ -231,7 +238,9 @@ class CartStore {
     }
 
     optimisticUpdate = (productId: string, quantity: number) => {
-        const item = this.cartItems.find(item => (item.product._id || item.product.id) === productId);
+        const item = this.cartItems.find(
+            (item) => item?.product && (item.product._id || item.product.id) === productId
+        );
         if (item) {
             item.quantity = quantity;
         }
