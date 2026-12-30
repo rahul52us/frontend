@@ -1,6 +1,9 @@
 "use client";
 
 import { CloseIcon } from "@chakra-ui/icons";
+import { Capacitor } from "@capacitor/core";
+import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
+import axios from "axios";
 import {
   Box,
   Button,
@@ -32,13 +35,16 @@ import {
 import { Field, FieldArray, Form, Formik } from "formik";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  FaBolt,
   FaBoxOpen,
+  FaCamera,
   FaChevronRight,
   FaCogs,
   FaFileAlt,
   FaGift,
   FaImage,
   FaInfoCircle,
+  FaMagic,
   FaPlus,
   FaRupeeSign,
   FaSave,
@@ -228,10 +234,14 @@ const ProductForm: React.FC<ProductFormProps> = ({
   const merchantFormSx = useMerchantFormSx();
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const quickFileInputRef = useRef<HTMLInputElement>(null);
+  const quickCameraInputRef = useRef<HTMLInputElement>(null);
   const freebieModalTargetOfferRef = useRef<string | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
 
   const [activeSection, setActiveSection] = useState<SectionId>("basic");
+  const [isQuickMode, setIsQuickMode] = useState<boolean>(!isEdit);
+  const [isAiFilling, setIsAiFilling] = useState<boolean>(false);
   const [tagInput, setTagInput] = useState("");
   const [isFreebieModalOpen, setIsFreebieModalOpen] = useState(false);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
@@ -333,9 +343,11 @@ const ProductForm: React.FC<ProductFormProps> = ({
   useEffect(() => {
     if (isOpen) {
       setActiveSection("basic");
+      setIsQuickMode(!isEdit);
+      setIsAiFilling(false);
       setTagInput("");
     }
-  }, [isOpen, initialValues?._id]);
+  }, [isOpen, isEdit, initialValues?._id]);
 
   useEffect(() => {
     return () => {
@@ -372,10 +384,100 @@ const ProductForm: React.FC<ProductFormProps> = ({
     },
   };
 
+  const runPhotoAiAutofill = async (
+    imageItem: any,
+    setFieldValue: (field: string, value: any) => void,
+    rootCategories: any[],
+    currentValues: any
+  ) => {
+    const base64 = String(imageItem?.buffer || "").trim();
+    if (!base64) {
+      toast({
+        title: "Upload a new photo first",
+        description: "Select or snap a product photo to auto-fill details with AI.",
+        status: "info",
+        duration: 3000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    setIsAiFilling(true);
+    try {
+      const response = await axios.post("/product/ai-autofill", {
+        imageBase64: base64,
+        mimeType: imageItem?.type || "image/webp",
+        fileName: imageItem?.filename || "",
+        categoryNames: rootCategories.map((c: any) => c?.name).filter(Boolean),
+      });
+
+      const suggestion = response?.data?.data;
+      if (!suggestion) return;
+
+      let filledAny = false;
+      if (suggestion.name && !String(currentValues?.name || "").trim()) {
+        setFieldValue("name", suggestion.name);
+        filledAny = true;
+      } else if (suggestion.name && suggestion.source !== "fallback") {
+        setFieldValue("name", suggestion.name);
+        filledAny = true;
+      }
+
+      if (suggestion.brand) {
+        setFieldValue("brand", suggestion.brand);
+        filledAny = true;
+      }
+      if (suggestion.weight) {
+        setFieldValue("weight", suggestion.weight);
+        filledAny = true;
+      }
+      if (suggestion.description) {
+        setFieldValue("description", suggestion.description);
+        filledAny = true;
+      }
+      if (Array.isArray(suggestion.tags) && suggestion.tags.length > 0) {
+        setFieldValue("tags", suggestion.tags);
+      }
+      if (suggestion.category) {
+        const matchedCat = rootCategories.find(
+          (c: any) =>
+            String(c?.name || "").trim().toLowerCase() ===
+            String(suggestion.category).trim().toLowerCase()
+        );
+        if (matchedCat?._id) {
+          setFieldValue("category", matchedCat._id);
+          setFieldValue("subCategories", []);
+          filledAny = true;
+        }
+      }
+
+      if (filledAny) {
+        toast({
+          title: suggestion.source === "fallback" ? "Details suggested from filename" : "Details filled from photo!",
+          description: "Check Name & Category, then enter Price & Stock.",
+          status: "success",
+          duration: 3500,
+          isClosable: true,
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Could not auto-fill from photo",
+        description: error?.response?.data?.message || "Please enter product name manually.",
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setIsAiFilling(false);
+    }
+  };
+
   const handleImageUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
     setFieldValue: (field: string, value: any) => void,
-    currentImages: any[]
+    currentImages: any[],
+    onFirstUpload?: (firstUploaded: any) => void
   ) => {
     const files = Array.from(event.target.files || []);
     if (files.length === 0) {
@@ -395,6 +497,9 @@ const ProductForm: React.FC<ProductFormProps> = ({
       );
 
       setFieldValue("images", [...currentImages, ...uploads]);
+      if (onFirstUpload && currentImages.length === 0 && uploads.length > 0) {
+        onFirstUpload(uploads[0]);
+      }
     } catch (error: any) {
       toast({
         title: "Image upload failed",
@@ -408,6 +513,94 @@ const ProductForm: React.FC<ProductFormProps> = ({
       if (event.target) {
         event.target.value = "";
       }
+    }
+  };
+
+  const handleQuickMediaAction = async (
+    source: "camera" | "gallery",
+    setFieldValue: (field: string, value: any) => void,
+    currentImages: any[],
+    onFirstUpload?: (firstUploaded: any) => void
+  ) => {
+    const triggerWebFallback = () => {
+      if (source === "camera") {
+        quickCameraInputRef.current?.click();
+      } else {
+        quickFileInputRef.current?.click();
+      }
+    };
+
+    if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("Camera")) {
+      triggerWebFallback();
+      return;
+    }
+
+    try {
+      const permKey = source === "camera" ? "camera" : "photos";
+      const currentPerms = await Camera.checkPermissions();
+      let status = (currentPerms as any)?.[permKey];
+
+      if (status !== "granted" && status !== "limited") {
+        const requested = await Camera.requestPermissions({ permissions: [permKey] });
+        status = (requested as any)?.[permKey];
+      }
+
+      if (status !== "granted" && status !== "limited") {
+        toast({
+          title: source === "camera" ? "Camera permission required" : "Gallery permission required",
+          description: "Please allow permission in App Settings to add product photos.",
+          status: "warning",
+          duration: 4000,
+          isClosable: true,
+        });
+        return;
+      }
+
+      setIsUploadingImages(true);
+      const photo = await Camera.getPhoto({
+        quality: 85,
+        allowEditing: false,
+        resultType: CameraResultType.Base64,
+        source: source === "camera" ? CameraSource.Camera : CameraSource.Photos,
+      });
+
+      if (!photo?.base64String) {
+        return;
+      }
+
+      const format = (photo.format || "jpeg").toLowerCase();
+      const dataUrl = `data:image/${format};base64,${photo.base64String}`;
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], `product_${Date.now()}.${format}`, {
+        type: blob.type || `image/${format}`,
+      });
+      const payload = await buildBase64ImageUpload(file, { isAdd: 1, isDeleted: 0 });
+      const preview = URL.createObjectURL(file);
+      objectUrlsRef.current.push(preview);
+      const uploaded = { ...payload, preview };
+
+      setFieldValue("images", [...currentImages, uploaded]);
+      if (onFirstUpload && currentImages.length === 0) {
+        onFirstUpload(uploaded);
+      }
+    } catch (error: any) {
+      const msg = String(error?.message || "").toLowerCase();
+      if (msg.includes("cancel")) {
+        return;
+      }
+      if (msg.includes("not implemented") || msg.includes("unimplemented")) {
+        triggerWebFallback();
+        return;
+      }
+      toast({
+        title: "Could not open " + source,
+        description: error?.message || "Please try again.",
+        status: "error",
+        duration: 3500,
+        isClosable: true,
+      });
+    } finally {
+      setIsUploadingImages(false);
     }
   };
 
@@ -1576,6 +1769,486 @@ const ProductForm: React.FC<ProductFormProps> = ({
             };
             const isLastMobileStep = sectionIndex === FORM_SECTIONS.length - 1;
             const mobileProgress = ((sectionIndex + 1) / FORM_SECTIONS.length) * 100;
+
+            const renderQuickAddContent = () => {
+              const currentImages = Array.isArray(formik.values.images) ? formik.values.images : [];
+              const firstUploadableImage = currentImages.find((img: any) => Boolean(img?.buffer));
+              const quickCategories = rootCategories.slice(0, 6);
+
+              return (
+                <VStack align="stretch" spacing={4} py={1}>
+                  {/* 1. Photo + AI Auto-Fill */}
+                  <Box
+                    borderRadius="18px"
+                    borderWidth="1px"
+                    borderColor={border}
+                    bg={surfaceMuted}
+                    p={{ base: 3.5, md: 4 }}
+                  >
+                    <Flex justify="space-between" align="center" gap={2} mb={3} flexWrap="wrap">
+                      <Text fontSize="sm" fontWeight="700" color={text}>
+                        1. Product Photo
+                      </Text>
+                      {isAiFilling ? (
+                        <HStack
+                          spacing={1.5}
+                          px={2.5}
+                          py={0.5}
+                          borderRadius="full"
+                          bg={accentSoft}
+                          color={accent}
+                          fontSize="11px"
+                          fontWeight="700"
+                        >
+                          <Spinner size="xs" />
+                          <Text>Reading...</Text>
+                        </HStack>
+                      ) : !firstUploadableImage ? (
+                        <HStack
+                          spacing={1}
+                          px={2.5}
+                          py={0.5}
+                          borderRadius="full"
+                          bg={accentSoft}
+                          color={accent}
+                          fontSize="11px"
+                          fontWeight="700"
+                        >
+                          <Icon as={FaMagic} boxSize={2.5} />
+                          <Text>Auto-fill</Text>
+                        </HStack>
+                      ) : null}
+                    </Flex>
+
+                    <Input
+                      ref={quickFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      display="none"
+                      onChange={(event) =>
+                        handleImageUpload(
+                          event,
+                          formik.setFieldValue,
+                          currentImages,
+                          (firstUploaded) => {
+                            runPhotoAiAutofill(
+                              firstUploaded,
+                              formik.setFieldValue,
+                              rootCategories,
+                              formik.values
+                            );
+                          }
+                        )
+                      }
+                    />
+                    <Input
+                      ref={quickCameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      display="none"
+                      onChange={(event) =>
+                        handleImageUpload(
+                          event,
+                          formik.setFieldValue,
+                          currentImages,
+                          (firstUploaded) => {
+                            runPhotoAiAutofill(
+                              firstUploaded,
+                              formik.setFieldValue,
+                              rootCategories,
+                              formik.values
+                            );
+                          }
+                        )
+                      }
+                    />
+
+                    {currentImages.length === 0 ? (
+                      <Box>
+                        {isUploadingImages || isAiFilling ? (
+                          <Center py={4} borderRadius="14px" bg={surface} borderWidth="1px" borderColor={border}>
+                            <HStack spacing={2.5}>
+                              <Spinner size="sm" color={accent} />
+                              <Text fontSize="sm" fontWeight="700" color={text}>
+                                {isAiFilling ? "Reading photo..." : "Loading photo..."}
+                              </Text>
+                            </HStack>
+                          </Center>
+                        ) : (
+                          <SimpleGrid columns={2} spacing={2.5}>
+                            <Flex
+                              as="button"
+                              type="button"
+                              align="center"
+                              justify="center"
+                              gap={2.5}
+                              h="54px"
+                              px={3}
+                              borderRadius="14px"
+                              bg={surface}
+                              border="1px solid"
+                              borderColor={borderStrong}
+                              boxShadow="xs"
+                              transition="all 0.16s ease"
+                              _hover={{ borderColor: accent, bg: accentSoft }}
+                              _active={{ transform: "scale(0.98)" }}
+                              onClick={() =>
+                                handleQuickMediaAction(
+                                  "camera",
+                                  formik.setFieldValue,
+                                  currentImages,
+                                  (firstUploaded) => {
+                                    runPhotoAiAutofill(
+                                      firstUploaded,
+                                      formik.setFieldValue,
+                                      rootCategories,
+                                      formik.values
+                                    );
+                                  }
+                                )
+                              }
+                            >
+                              <Center boxSize="30px" borderRadius="10px" bg={accentSoft} color={accent} flexShrink={0}>
+                                <Icon as={FaCamera} boxSize={3.5} />
+                              </Center>
+                              <Text fontSize="sm" fontWeight="700" color={text}>
+                                Camera
+                              </Text>
+                            </Flex>
+                            <Flex
+                              as="button"
+                              type="button"
+                              align="center"
+                              justify="center"
+                              gap={2.5}
+                              h="54px"
+                              px={3}
+                              borderRadius="14px"
+                              bg={surface}
+                              border="1px solid"
+                              borderColor={borderStrong}
+                              boxShadow="xs"
+                              transition="all 0.16s ease"
+                              _hover={{ borderColor: accent, bg: accentSoft }}
+                              _active={{ transform: "scale(0.98)" }}
+                              onClick={() =>
+                                handleQuickMediaAction(
+                                  "gallery",
+                                  formik.setFieldValue,
+                                  currentImages,
+                                  (firstUploaded) => {
+                                    runPhotoAiAutofill(
+                                      firstUploaded,
+                                      formik.setFieldValue,
+                                      rootCategories,
+                                      formik.values
+                                    );
+                                  }
+                                )
+                              }
+                            >
+                              <Center boxSize="30px" borderRadius="10px" bg={surfaceMuted} color={textMuted} flexShrink={0}>
+                                <Icon as={FaImage} boxSize={3.5} />
+                              </Center>
+                              <Text fontSize="sm" fontWeight="700" color={text}>
+                                Gallery
+                              </Text>
+                            </Flex>
+                          </SimpleGrid>
+                        )}
+                      </Box>
+                    ) : (
+                      <HStack spacing={2.5} overflowX="auto" pb={1}>
+                        {currentImages.map((img: any, idx: number) => {
+                          const src = img?.preview || img?.url || img?.buffer || "";
+                          return (
+                            <Box
+                              key={`quick-img-${idx}`}
+                              position="relative"
+                              boxSize="72px"
+                              borderRadius="12px"
+                              overflow="hidden"
+                              border="1px solid"
+                              borderColor={borderStrong}
+                              flexShrink={0}
+                            >
+                              <Image src={src} alt={`Product ${idx + 1}`} w="full" h="full" objectFit="cover" />
+                              <IconButton
+                                aria-label="Remove photo"
+                                icon={<CloseIcon boxSize={2} />}
+                                size="xs"
+                                position="absolute"
+                                top="4px"
+                                right="4px"
+                                minW="20px"
+                                h="20px"
+                                borderRadius="full"
+                                bg="blackAlpha.700"
+                                color="white"
+                                _hover={{ bg: "red.500" }}
+                                onClick={() => {
+                                  const next = currentImages.filter((_: any, i: number) => i !== idx);
+                                  formik.setFieldValue("images", next);
+                                }}
+                              />
+                            </Box>
+                          );
+                        })}
+                        <Center
+                          as="button"
+                          type="button"
+                          boxSize="72px"
+                          borderRadius="12px"
+                          borderWidth="1.5px"
+                          borderStyle="dashed"
+                          borderColor={borderStrong}
+                          bg={surface}
+                          flexShrink={0}
+                          _hover={{ borderColor: accent }}
+                          onClick={() => quickFileInputRef.current?.click()}
+                        >
+                          <Icon as={FaPlus} color={accent} boxSize={4} />
+                        </Center>
+                      </HStack>
+                    )}
+                  </Box>
+
+                  {/* 2. Product Name */}
+                  <Field name="name">
+                    {({ field, form }: any) => (
+                      <FormControl isRequired isInvalid={Boolean(form.errors.name && form.touched.name)}>
+                        <FormLabel fontSize="sm" fontWeight="700">
+                          2. Product Name
+                        </FormLabel>
+                        <Input
+                          {...field}
+                          placeholder="e.g. Tata Salt 1kg, Parle-G, Cotton T-Shirt"
+                          h="44px"
+                          {...sharedInputStyles}
+                        />
+                        <FormErrorMessage>{getErrorText(form.errors.name)}</FormErrorMessage>
+                      </FormControl>
+                    )}
+                  </Field>
+
+                  {/* 3. Price & Stock */}
+                  <SimpleGrid columns={2} spacing={3}>
+                    <Field name="price">
+                      {({ field, form }: any) => (
+                        <FormControl isRequired isInvalid={Boolean(form.errors.price && form.touched.price)}>
+                          <FormLabel fontSize="sm" fontWeight="700">
+                            3. Price (₹)
+                          </FormLabel>
+                          <Input
+                            {...field}
+                            type="number"
+                            min={0}
+                            step="any"
+                            placeholder="e.g. 120"
+                            h="44px"
+                            {...sharedInputStyles}
+                          />
+                          <FormErrorMessage>{getErrorText(form.errors.price)}</FormErrorMessage>
+                        </FormControl>
+                      )}
+                    </Field>
+
+                    <Field name="stock">
+                      {({ field, form }: any) => (
+                        <FormControl isRequired isInvalid={Boolean(form.errors.stock && form.touched.stock)}>
+                          <FormLabel fontSize="sm" fontWeight="700">
+                            Stock Qty
+                          </FormLabel>
+                          <Input
+                            {...field}
+                            type="number"
+                            min={0}
+                            placeholder="e.g. 25"
+                            h="44px"
+                            {...sharedInputStyles}
+                          />
+                          <FormErrorMessage>{getErrorText(form.errors.stock)}</FormErrorMessage>
+                        </FormControl>
+                      )}
+                    </Field>
+                  </SimpleGrid>
+
+                  {/* 4. Category */}
+                  <Field name="category">
+                    {({ field, form }: any) => (
+                      <FormControl isRequired isInvalid={Boolean(form.errors.category && form.touched.category)}>
+                        <FormLabel fontSize="sm" fontWeight="700">
+                          4. Category
+                        </FormLabel>
+                        <Select
+                          {...field}
+                          placeholder="Select category"
+                          h="44px"
+                          {...sharedInputStyles}
+                          sx={selectMenuSx}
+                          onChange={(event) => {
+                            form.setFieldValue("category", event.target.value);
+                            form.setFieldValue("subCategories", []);
+                          }}
+                        >
+                          {rootCategories.map((category: any) => (
+                            <option key={category._id} value={category._id}>
+                              {category.name}
+                            </option>
+                          ))}
+                        </Select>
+                        {quickCategories.length > 0 ? (
+                          <Flex gap={1.5} flexWrap="wrap" mt={2}>
+                            {quickCategories.map((cat: any) => {
+                              const isSelected = String(form.values.category) === String(cat._id);
+                              return (
+                                <Button
+                                  key={cat._id}
+                                  type="button"
+                                  size="xs"
+                                  borderRadius="full"
+                                  variant={isSelected ? "solid" : "outline"}
+                                  colorScheme={isSelected ? "brand" : "gray"}
+                                  borderColor={borderStrong}
+                                  onClick={() => {
+                                    form.setFieldValue("category", cat._id);
+                                    form.setFieldValue("subCategories", []);
+                                  }}
+                                >
+                                  {cat.name}
+                                </Button>
+                              );
+                            })}
+                          </Flex>
+                        ) : null}
+                        <FormErrorMessage>{getErrorText(form.errors.category)}</FormErrorMessage>
+                      </FormControl>
+                    )}
+                  </Field>
+
+                  {/* 5. Description & Tags (Optional) */}
+                  <VStack align="stretch" spacing={3}>
+                    <Field name="description">
+                      {({ field, form }: any) => (
+                        <FormControl isInvalid={Boolean(form.errors.description && form.touched.description)}>
+                          <FormLabel fontSize="sm" fontWeight="700">
+                            5. Description{" "}
+                            <Text as="span" fontSize="xs" fontWeight="500" color={textMuted}>
+                              (Optional)
+                            </Text>
+                          </FormLabel>
+                          <Textarea
+                            {...field}
+                            rows={4}
+                            minH="96px"
+                            placeholder="Product description (auto-fills from photo)"
+                            py={2.5}
+                            {...sharedInputStyles}
+                          />
+                          <FormErrorMessage>{getErrorText(form.errors.description)}</FormErrorMessage>
+                        </FormControl>
+                      )}
+                    </Field>
+
+                    <Box>
+                      <FormLabel fontSize="sm" fontWeight="700" mb={1.5}>
+                        Tags{" "}
+                        <Text as="span" fontSize="xs" fontWeight="500" color={textMuted}>
+                          (Optional)
+                        </Text>
+                      </FormLabel>
+                      <HStack spacing={2}>
+                        <Input
+                          value={tagInput}
+                          onChange={(event) => setTagInput(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === ",") {
+                              event.preventDefault();
+                              addTag();
+                            }
+                          }}
+                          placeholder="Add tag (e.g. kids, toys, gift)"
+                          h="40px"
+                          {...sharedInputStyles}
+                        />
+                        <Button
+                          type="button"
+                          h="40px"
+                          px={4}
+                          borderRadius="14px"
+                          variant="outline"
+                          borderColor={borderStrong}
+                          color={text}
+                          fontSize="xs"
+                          fontWeight="700"
+                          onClick={addTag}
+                        >
+                          Add
+                        </Button>
+                      </HStack>
+                      {Array.isArray(formik.values.tags) && formik.values.tags.length > 0 ? (
+                        <Flex gap={1.5} flexWrap="wrap" mt={2}>
+                          {formik.values.tags.map((tag: string) => (
+                            <HStack
+                              key={`quick-tag-${tag}`}
+                              spacing={1.5}
+                              px={2.5}
+                              py={1}
+                              borderRadius="full"
+                              bg={accentSoft}
+                              color={accent}
+                              fontSize="xs"
+                              fontWeight="600"
+                            >
+                              <Text>{tag}</Text>
+                              <Box
+                                as="button"
+                                type="button"
+                                onClick={() => removeTag(tag)}
+                                aria-label={`Remove tag ${tag}`}
+                                display="inline-flex"
+                                alignItems="center"
+                              >
+                                <CloseIcon boxSize={2} />
+                              </Box>
+                            </HStack>
+                          ))}
+                        </Flex>
+                      ) : null}
+                    </Box>
+                  </VStack>
+
+                  {/* Optional Switch to Full Details */}
+                  <Flex
+                    justify="space-between"
+                    align="center"
+                    px={3.5}
+                    py={2.5}
+                    borderRadius="14px"
+                    bg={surfaceMuted}
+                    border="1px solid"
+                    borderColor={border}
+                  >
+                    <Text fontSize="xs" color={textMuted}>
+                      Discount, Variants ya Offers add karna hai?
+                    </Text>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="link"
+                      color={accent}
+                      fontWeight="700"
+                      onClick={() => setIsQuickMode(false)}
+                    >
+                      More Options →
+                    </Button>
+                  </Flex>
+                </VStack>
+              );
+            };
+
             return (
               <CustomDrawer
                 isOpen={isVisible}
@@ -1583,76 +2256,107 @@ const ProductForm: React.FC<ProductFormProps> = ({
                 size="2xl"
                 width="760px"
                 icon={FaBoxOpen}
-                title={isEdit ? "Edit Product" : "Add Product"}
+                title={isEdit ? "Edit Product" : isQuickMode ? "Quick Add Product" : "Add Product"}
                 subtitle={
-                  isDesktop
-                    ? (isEdit ? "Update inventory details, pricing, and media" : "Enter product details, pricing, and inventory")
-                    : `${activeSectionConfig.title} • Step ${sectionIndex + 1} of ${FORM_SECTIONS.length}`
+                  isQuickMode
+                    ? "Photo daalo, Price & Stock likho — 10 second mein live"
+                    : isDesktop
+                      ? (isEdit ? "Update inventory details, pricing, and media" : "Enter product details, pricing, and inventory")
+                      : `${activeSectionConfig.title} • Step ${sectionIndex + 1} of ${FORM_SECTIONS.length}`
                 }
                 contentWrapper={Form}
                 contentProps={{ sx: merchantFormSx }}
-                bodyProps={{ px: { base: 4, md: 5 }, py: { base: 2, md: 5 } }}
+                bodyProps={{ px: { base: 4, md: 5 }, py: { base: 2, md: 4 } }}
                 subHeader={
-                  !isDesktop ? (
-                    <Box
-                      px={4}
-                      py={3.5}
-                      bg={surface}
+                  <Box px={{ base: 4, md: 5 }} py={2.5} bg={surface} borderBottomWidth="1px" borderColor={border}>
+                    <Flex
+                      p="4px"
+                      borderRadius="12px"
+                      bg={surfaceMuted}
+                      border="1px solid"
+                      borderColor={border}
+                      gap={1.5}
+                      align="center"
                     >
-                      <Flex justify="space-between" align="center" gap={3}>
-                        <Text
-                          fontSize="xs"
-                          fontWeight="700"
-                          textTransform="uppercase"
-                          letterSpacing="0.12em"
-                          color={textSoft}
-                        >
-                          Step {sectionIndex + 1} of {FORM_SECTIONS.length}
-                        </Text>
-
-                        <Text
-                          fontSize="xs"
-                          color={textMuted}
-                          noOfLines={1}
-                        >
-                          {activeSectionConfig.subtitle}
-                        </Text>
-                      </Flex>
-
-                      <Box
-                        mt={3}
-                        h="6px"
-                        borderRadius="full"
-                        bg={surfaceMuted}
-                        overflow="hidden"
+                      <Button
+                        type="button"
+                        flex={1}
+                        size="xs"
+                        h="32px"
+                        px={3}
+                        borderRadius="9px"
+                        leftIcon={<Icon as={FaBolt} />}
+                        variant={isQuickMode ? "solid" : "ghost"}
+                        colorScheme={isQuickMode ? "brand" : "gray"}
+                        onClick={() => setIsQuickMode(true)}
                       >
-                        <Box
-                          h="100%"
-                          w={`${mobileProgress}%`}
-                          borderRadius="full"
-                          bg={accent}
-                          transition="width 0.28s ease"
-                        />
+                        Quick Add (10 sec)
+                      </Button>
+                      <Button
+                        type="button"
+                        flex={1}
+                        size="xs"
+                        h="32px"
+                        px={3}
+                        borderRadius="9px"
+                        leftIcon={<Icon as={FaCogs} />}
+                        variant={!isQuickMode ? "solid" : "ghost"}
+                        colorScheme={!isQuickMode ? "brand" : "gray"}
+                        onClick={() => setIsQuickMode(false)}
+                      >
+                        Full Details
+                      </Button>
+                    </Flex>
+
+                    {!isDesktop && !isQuickMode ? (
+                      <Box mt={2.5}>
+                        <Flex justify="space-between" align="center" gap={3}>
+                          <Text
+                            fontSize="xs"
+                            fontWeight="700"
+                            textTransform="uppercase"
+                            letterSpacing="0.12em"
+                            color={textSoft}
+                          >
+                            Step {sectionIndex + 1} of {FORM_SECTIONS.length}
+                          </Text>
+
+                          <Text fontSize="xs" color={textMuted} noOfLines={1}>
+                            {activeSectionConfig.subtitle}
+                          </Text>
+                        </Flex>
+
+                        <Box mt={2} h="5px" borderRadius="full" bg={surfaceMuted} overflow="hidden">
+                          <Box
+                            h="100%"
+                            w={`${mobileProgress}%`}
+                            borderRadius="full"
+                            bg={accent}
+                            transition="width 0.28s ease"
+                          />
+                        </Box>
                       </Box>
-                    </Box>
-                  ) : null
+                    ) : null}
+                  </Box>
                 }
                 footer={
-                  isDesktop ? (
+                  isDesktop || isQuickMode ? (
                     <Flex
                       justify="space-between"
                       align="center"
                       gap={3}
                       w="full"
                     >
-                      <Text fontSize="sm" color={textMuted}>
-                        Review every section in the drawer, then save
-                        when you are ready.
+                      <Text display={{ base: "none", md: "block" }} fontSize="sm" color={textMuted}>
+                        {isQuickMode
+                          ? "Photo, Name, Price, Stock aur Category check karke Save dabayein."
+                          : "Review every section in the drawer, then save when you are ready."}
                       </Text>
 
-                      <HStack spacing={3}>
+                      <HStack spacing={3} w={{ base: "full", md: "auto" }}>
                         <Button
                           type="button"
+                          flex={{ base: 1, md: "initial" }}
                           h="40px"
                           px={5}
                           borderRadius="10px"
@@ -1792,7 +2496,9 @@ const ProductForm: React.FC<ProductFormProps> = ({
                   )
                 }
               >
-          {isDesktop ? (
+          {isQuickMode ? (
+            renderQuickAddContent()
+          ) : isDesktop ? (
             <VStack align="stretch" spacing={6}>
               {FORM_SECTIONS.map((section, idx) => {
                 const tone = sectionTone(section.tint);

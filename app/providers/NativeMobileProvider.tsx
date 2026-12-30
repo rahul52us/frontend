@@ -45,16 +45,16 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
         if (Capacitor.getPlatform() === 'android') {
           try {
-            (window as any).AndroidSystemBars?.setSystemBars?.(isDark);
-          } catch {
-            // fallback to Capacitor StatusBar
-          }
-          try {
             await StatusBar.setBackgroundColor({
               color: isDark ? '#070B14' : '#FFFFFF',
             });
           } catch {
             // Android 15+ edge-to-edge ignores setBackgroundColor
+          }
+          try {
+            (window as any).AndroidSystemBars?.setSystemBars?.(isDark);
+          } catch {
+            // fallback to Capacitor StatusBar
           }
         }
 

@@ -21,7 +21,6 @@ import {
     FiActivity,
     FiAlertTriangle,
     FiBox,
-    FiChevronRight,
     FiCheckCircle,
     FiClock,
     FiFileText,
@@ -390,7 +389,11 @@ const SuperAdminDashboard = observer(() => {
                 notifications: Array.isArray(payload.notifications) ? payload.notifications : [],
             });
         } catch (loadError: any) {
-            setError(loadError?.message || "Unable to load dashboard summary");
+            const resolvedMessage =
+                typeof loadError === "string"
+                    ? loadError
+                    : loadError?.message || loadError?.error || "Unable to load dashboard summary";
+            setError(resolvedMessage);
         } finally {
             setLoading(false);
         }
