@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" role="img" aria-label="No photo">
+  <rect width="400" height="400" fill="#eef1f6"/>
+  <g fill="none" stroke="#94a3b8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M200 105l80 42v88l-80 42-80-42v-88z"/><path d="M120 147l80 42 80-42M200 189v88"/>
+  </g>
+  <text x="200" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#64748b">No photo</text>
+</svg>

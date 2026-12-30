@@ -396,6 +396,13 @@ export const OrderDetailsDrawer: React.FC<OrderDetailsDrawerProps> = ({
                           </Badge>
                         </HStack>
                       </Flex>
+                      {Number((order.refundDetails as any)?.codRefund?.amount) > 0 && (
+                        <Text fontSize="11px" fontWeight="600" color={textMuted}>
+                          {(order.refundDetails as any).codRefund.status === "due"
+                            ? `${formatCurrency((order.refundDetails as any).codRefund.amount)} will be returned to you by the seller.`
+                            : `The seller has returned ${formatCurrency((order.refundDetails as any).codRefund.amount)} to you.`}
+                        </Text>
+                      )}
                       {order.refundDetails?.refundId && (
                         <Flex justify="space-between" fontSize="11px" color={textMuted}>
                           <Text>Refund Reference</Text>

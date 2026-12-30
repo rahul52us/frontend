@@ -326,7 +326,8 @@ class AuthStore {
       void axios
         .post(
           "/auth/logout",
-          {},
+          // Stops push notifications for this account on this device only
+          { fcmToken: (typeof window !== "undefined" && localStorage.getItem("fcm_token")) || undefined },
           { headers: { Authorization: `Bearer ${activeToken}` } }
         )
         .catch(() => {});
@@ -417,7 +418,7 @@ class AuthStore {
           if (data.data.activeAddress) {
             this.user.location = {
               type: "Point",
-              coordinates: data.data.activeAddress.location?.coordinates || [78.1792, 26.2183],
+              coordinates: data.data.activeAddress.location?.coordinates,
               address: [data.data.activeAddress.addressLine1, data.data.activeAddress.addressLine2].filter(Boolean).join(", "),
               city: data.data.activeAddress.city,
               state: data.data.activeAddress.state,
@@ -465,6 +466,7 @@ class AuthStore {
   };
 
   updateProfile = async (profileData: {
+    name?: string;
     phone?: string;
     email?: string;
     alternatePhone?: string;
@@ -475,6 +477,7 @@ class AuthStore {
       const { data } = await axios.put("/user/profile", profileData);
       runInAction(() => {
         if (this.user) {
+          if (profileData.name) this.user.name = profileData.name;
           if (profileData.phone) this.user.phone = profileData.phone;
           if (profileData.email) this.user.email = profileData.email;
           if (profileData.alternatePhone !== undefined) this.user.alternatePhone = profileData.alternatePhone;

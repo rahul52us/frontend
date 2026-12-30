@@ -293,13 +293,13 @@ const ProductsPage = observer(() => {
         if (search.trim()) payload.search = search.trim();
         if (cat !== "all") payload.category = cat;
         if (stock && stock !== "all") {
-          payload.availability = [
+          payload.filters = { availability: [
             stock === "in_stock"
               ? "inStock"
               : stock === "out_of_stock"
               ? "outOfStock"
               : "lowStock",
-          ];
+          ] };
         }
 
         const response = await shopStore.getShopProducts(payload, forceRefresh);

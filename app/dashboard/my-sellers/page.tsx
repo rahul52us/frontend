@@ -320,10 +320,9 @@ export default function BuyerDashboardSellersPage() {
         entryDate: toSafeLocalInputIso(ledgerFormValues.entryDate),
       });
 
-      const createdPaymentId = res.data?.data?.entry?.paymentId;
       toast({
-        title: createdPaymentId ? `Payment recorded (${createdPaymentId})` : "Payment recorded",
-        description: "The seller has been notified.",
+        title: "Payment sent to the seller",
+        description: res.data?.message,
         status: "success",
         duration: 3000,
         isClosable: true,
@@ -348,10 +347,23 @@ export default function BuyerDashboardSellersPage() {
     }
   };
 
+  const pendingPaymentAmount = Number(
+    connections.find((connection) => connection.profileId === selectedConnection?.profileId)
+      ?.pendingPaymentAmount || 0
+  );
+
   if (selectedSellerAsBuyerProfile) {
     return (
       <>
         <MerchantPageShell>
+          {pendingPaymentAmount > 0 && (
+            <Box mb={3} p={3} borderRadius="14px" border="1px solid" borderColor="orange.300" bg="var(--color-surface)">
+              <Text fontSize="sm" fontWeight="700">
+                {formatCurrency(pendingPaymentAmount)} is waiting for the seller&apos;s confirmation
+              </Text>
+              <Text fontSize="xs" opacity={0.75}>Your balance will reduce once the seller accepts it.</Text>
+            </Box>
+          )}
           <CustomerDetailView
             selectedLedgerBuyer={selectedSellerAsBuyerProfile}
             ledgerEntries={ledgerEntries}

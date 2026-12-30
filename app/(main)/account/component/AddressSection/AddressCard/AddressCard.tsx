@@ -9,6 +9,7 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
+import { getAddressPoint } from "../../../../../utils/mapAddress";
 import React, { memo, useCallback, useMemo, useState } from "react";
 import {
   FaCheckCircle,
@@ -182,6 +183,11 @@ const AddressCard = ({
             {cityLine && <Text>{cityLine}</Text>}
             {address?.country && (
               <Text>{address.country}</Text>
+            )}
+            {!getAddressPoint(address) && (
+              <Text color="orange.500" fontWeight="600" fontSize="xs">
+                Tap Edit and pick this address on the map to use it
+              </Text>
             )}
           </Box>
         </Box>

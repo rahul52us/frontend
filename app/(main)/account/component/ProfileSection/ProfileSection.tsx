@@ -31,7 +31,6 @@ import {
   FaExclamationCircle,
   FaFacebook,
   FaGlobe,
-  FaInfoCircle,
   FaInstagram,
   FaLinkedin,
   FaPen,
@@ -64,6 +63,7 @@ const SOCIALS: SocialItem[] = [
 ];
 
 type FormState = {
+  name: string;
   email: string;
   phone: string;
   alternatePhone: string;
@@ -71,6 +71,7 @@ type FormState = {
 } & Record<SocialKey, string>;
 
 type FormErrors = {
+  name: string;
   email: string;
   phone: string;
   alternatePhone: string;
@@ -78,6 +79,7 @@ type FormErrors = {
 };
 
 const EMPTY_ERRORS: FormErrors = {
+  name: "",
   email: "",
   phone: "",
   alternatePhone: "",
@@ -87,6 +89,7 @@ const EMPTY_ERRORS: FormErrors = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const buildForm = (user: any): FormState => ({
+  name: user?.name || "",
   email: user?.email || "",
   phone: user?.phone || "",
   alternatePhone: user?.alternatePhone || "",
@@ -288,7 +291,6 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
   const headingColor = useColorModeValue("var(--color-text)", "var(--color-text)");
   const mutedColor = useColorModeValue("var(--color-text-muted)", "var(--color-text-muted)");
   const barBg = useColorModeValue("whiteAlpha.950", "var(--color-surface)");
-  const noteColor = useColorModeValue("var(--color-text-muted)", "var(--color-text-muted)");
 
   const startEdit = useCallback(() => {
     // Always start from the latest saved values
@@ -312,6 +314,10 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
     const altEmail = formData.alternateEmail.trim();
     const altPhone = formData.alternatePhone.trim();
 
+    if (!formData.name.trim()) {
+      newErrors.name = "Enter your name.";
+      isValid = false;
+    }
     if (email && !EMAIL_REGEX.test(email)) {
       newErrors.email = "Enter a valid email address, like name@example.com.";
       isValid = false;
@@ -346,6 +352,8 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
       const altEmail = formData.alternateEmail.trim();
       const altPhone = formData.alternatePhone.trim();
 
+      const name = formData.name.trim();
+      if (name !== user?.name) updateData.name = name;
       if (email && email !== user?.email) updateData.email = email;
 
       // Alternate contacts (can be cleared)
@@ -528,15 +536,18 @@ export const ProfileSection = memo(({ user }: { user: any }) => {
       {isEditing && (
         <Box as="form" onSubmit={handleSubmit} noValidate w="full">
           <VStack spacing={5} align="stretch">
-            <Group title="Personal" divided>
-              <InfoRow icon={FaUser} label="Full name" value={user.name} />
+            <Group title="Personal">
+              <Field
+                label="Full name"
+                icon={FaUser}
+                name="name"
+                autoComplete="name"
+                placeholder="Your name"
+                value={formData.name}
+                onChange={handleInputChange}
+                error={errors.name}
+              />
             </Group>
-            <Flex align="center" gap={2} mt={-3} px={1}>
-              <Icon as={FaInfoCircle} boxSize={3} color={noteColor} />
-              <Text fontSize="xs" color={noteColor}>
-                Your name can&apos;t be changed.
-              </Text>
-            </Flex>
 
             <Group title="Contact">
               <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>

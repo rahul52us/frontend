@@ -1,6 +1,7 @@
 export interface WalletConfigState {
   referralEnabled: boolean;
   referralRewardRupees: number;
+  minOrderForReferral: number;
   cashbackEnabled: boolean;
   cashbackRatePercent: number;
   maxCashbackPerOrder: number;
@@ -12,6 +13,7 @@ export interface WalletConfigState {
 export const DEFAULT_WALLET_CONFIG: WalletConfigState = {
   referralEnabled: true,
   referralRewardRupees: 50,
+  minOrderForReferral: 300,
   cashbackEnabled: true,
   cashbackRatePercent: 2,
   maxCashbackPerOrder: 100,

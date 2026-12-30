@@ -13,6 +13,7 @@ export type SellerConnection = {
   sellerShop: SellerShop | null;
   displayName: string | null;
   outstandingBalance: number;
+  pendingPaymentAmount?: number;
   isBlocked: boolean;
   lastPurchaseAt: string | null;
   createdAt: string | null;
@@ -125,5 +126,13 @@ export type SellerPurchaseDetails = {
   summary: SellerPurchaseDetailsSummary;
   records: SellerPurchaseRecord[];
   ledgerEntries?: SellerLedgerEntry[];
+  paymentRequests?: {
+    _id: string;
+    amount: number;
+    paymentMode: string;
+    status: "pending" | "rejected";
+    rejectReason?: string;
+    createdAt: string | null;
+  }[];
 };
 

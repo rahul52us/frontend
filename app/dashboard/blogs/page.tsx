@@ -2,26 +2,16 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { observer } from "mobx-react-lite";
-import stores from "../../store/stores";
-import { getDashboardCapabilities } from "../../utils/dashboardRole";
 
-const BlogsPage = observer(() => {
+// The blog API does not exist yet, so nobody should land on an empty page
+const BlogsPage = () => {
   const router = useRouter();
-  const { user } = stores.auth;
-  const { isBuyerOnly } = getDashboardCapabilities(user);
 
   useEffect(() => {
-    if (user && isBuyerOnly) {
-      router.replace("/dashboard");
-    }
-  }, [user, isBuyerOnly, router]);
+    router.replace("/dashboard");
+  }, [router]);
 
-  if (user && isBuyerOnly) {
-    return null;
-  }
-
-  return <div>page</div>;
-});
+  return null;
+};
 
 export default BlogsPage;

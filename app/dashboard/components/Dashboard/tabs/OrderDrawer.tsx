@@ -1,3 +1,4 @@
+import { getVariantLabel } from "../../../../utils/cartLine";
 import {
   Badge,
   Box,
@@ -537,6 +538,11 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const [retryingRefund, setRetryingRefund] = useState(false);
   const [pickupCodeInput, setPickupCodeInput] = useState("");
   const [showPickupPrompt, setShowPickupPrompt] = useState(false);
+  // Set when the code is being asked for one item instead of the whole order
+  const [pickupItemId, setPickupItemId] = useState<string | null>(null);
+  const [codRefundMode, setCodRefundMode] = useState<"cash" | "upi" | "bank">("cash");
+  const [codRefundReference, setCodRefundReference] = useState("");
+  const [settlingCodRefund, setSettlingCodRefund] = useState(false);
   const [returnReviewNote, setReturnReviewNote] = useState("");
   const [returnCourierName, setReturnCourierName] = useState("");
   const [returnAwbNumber, setReturnAwbNumber] = useState("");
@@ -551,6 +557,9 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
     setItemCancelReason("");
     setPickupCodeInput("");
     setShowPickupPrompt(false);
+    setPickupItemId(null);
+    setCodRefundMode("cash");
+    setCodRefundReference("");
     setReturnReviewNote("");
     setReturnCourierName("");
     setReturnAwbNumber("");
@@ -623,11 +632,16 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
   const isPaid        = order.paymentStatus === "paid";
 
   const isSuperAdmin  = auth?.user?.type === "superAdmin";
+  // The shop needs the full address only when it delivers the order itself
+  const isSelfDelivery = order.deliveryPartner === "seller" && order.fulfillmentMode !== "pickup";
+  const deliveryPhone = order.shippingAddress?.phone || order.user?.phone || "";
+  const codRefund = order.refundDetails?.codRefund;
   const addressStr = (
-    isSuperAdmin
+    isSuperAdmin || isSelfDelivery
       ? [
           order.shippingAddress?.addressLine1,
           order.shippingAddress?.addressLine2,
+          order.shippingAddress?.landmark,
           order.shippingAddress?.city,
           order.shippingAddress?.state,
           order.shippingAddress?.postalCode,
@@ -656,6 +670,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
       return;
     }
     if (s === "delivered" && order?.fulfillmentMode === "pickup" && !isSuperAdmin && !pickupCode) {
+      setPickupItemId(null);
       setShowPickupPrompt(true);
       return;
     }
@@ -726,19 +741,40 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
     }
   };
 
-  const doItemStatus = async (fid: string, s: string, reason?: string) => {
+  const handleSettleCodRefund = async () => {
+    setSettlingCodRefund(true);
+    try {
+      const d = await orderStore.settleCodRefund(order._id, codRefundMode, codRefundReference.trim() || undefined);
+      toast({ title: d?.message || "Refund marked as paid", status: "success", duration: 3000 });
+      onOrderUpdated?.();
+    } catch (e: any) {
+      toast({ title: "Could not update refund", description: e?.message, status: "error" });
+    } finally {
+      setSettlingCodRefund(false);
+    }
+  };
+
+  const doItemStatus = async (fid: string, s: string, reason?: string, pickupCode?: string) => {
     if (!fid) return;
+    if (s === "delivered" && order?.fulfillmentMode === "pickup" && !isSuperAdmin && !pickupCode) {
+      setPickupItemId(fid);
+      setShowPickupPrompt(true);
+      return;
+    }
     if (s === "cancelled" && !reason) {
       setPendingCancelItemId(fid);
       return;
     }
     setIsUpdating(true);
     try {
-      const d = await orderStore.updateOrderItemStatus(order._id, fid, s, reason);
+      const d = await orderStore.updateOrderItemStatus(order._id, fid, s, reason, pickupCode);
       if (d.success) {
         toast({ title: "Item updated", status: "success", duration: 2000 });
         setPendingCancelItemId(null);
         setItemCancelReason("");
+        setShowPickupPrompt(false);
+        setPickupItemId(null);
+        setPickupCodeInput("");
         onOrderUpdated?.();
       } else {
         toast({ title: "Failed", description: d.message, status: "error" });
@@ -911,7 +947,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
               _focus={{ boxShadow: `0 0 0 3px ${accent}25`, borderColor: accent }}>
               {selectableStatuses.map((statusOption) => {
                 const isCurrent = statusOption === currentStatusValue;
-                const isAllowed = isCurrent || canTransitionOrderStatus(curStatus, statusOption);
+                const isAllowed = isCurrent || canTransitionOrderStatus(curStatus, statusOption, order.fulfillmentMode);
                 return (
                   <option key={statusOption} value={statusOption} disabled={!isAllowed}>
                     {SELECTABLE_STATUS_LABELS[statusOption] || statusOption}
@@ -945,7 +981,11 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                 colorScheme="purple"
                 isLoading={isUpdating}
                 isDisabled={pickupCodeInput.trim().length < 4}
-                onClick={() => doStatusChange("delivered", undefined, pickupCodeInput.trim())}
+                onClick={() =>
+                  pickupItemId
+                    ? doItemStatus(pickupItemId, "delivered", undefined, pickupCodeInput.trim())
+                    : doStatusChange("delivered", undefined, pickupCodeInput.trim())
+                }
               >
                 Verify
               </Button>
@@ -1108,6 +1148,42 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
           </Box>
         )}
 
+        {codRefund?.amount > 0 && (
+          <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid"
+            borderColor={codRefund.status === "due" ? "orange.300" : "green.300"}>
+            <Text fontSize="12px" fontWeight="800" color={text} mb={1}>
+              {codRefund.status === "due"
+                ? `Return ${fmt(codRefund.amount)} to the customer`
+                : `${fmt(codRefund.amount)} returned to the customer`}
+            </Text>
+            {codRefund.status === "due" ? (
+              <>
+                <Text fontSize="11px" color={muted} mb={2}>
+                  This was a cash order. Give the money back, then mark it here.
+                </Text>
+                <Flex gap={2} direction={{ base: "column", sm: "row" }}>
+                  <Select size="sm" value={codRefundMode} bg={inputBg} borderRadius="lg" aria-label="Refund mode"
+                    onChange={(e) => setCodRefundMode(e.target.value as "cash" | "upi" | "bank")}>
+                    <option value="cash">Cash</option>
+                    <option value="upi">UPI</option>
+                    <option value="bank">Bank transfer</option>
+                  </Select>
+                  <Input size="sm" placeholder="Reference (optional)" value={codRefundReference}
+                    onChange={(e) => setCodRefundReference(e.target.value)} bg={inputBg} borderRadius="lg" />
+                  <Button size="sm" colorScheme="green" flexShrink={0} isLoading={settlingCodRefund}
+                    onClick={handleSettleCodRefund}>
+                    Mark as paid
+                  </Button>
+                </Flex>
+              </>
+            ) : (
+              <Text fontSize="11px" color={muted}>
+                {[String(codRefund.mode || "").toUpperCase(), codRefund.reference].filter(Boolean).join(" · ")}
+              </Text>
+            )}
+          </Box>
+        )}
+
         {showCancelForm && (
           <Box mt={3} p={3} borderRadius="xl" bg={sectionBg} border="1px solid" borderColor="red.300">
             <Text fontSize="12px" fontWeight="700" color={text} mb={2}>
@@ -1206,10 +1282,10 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
             <Text fontSize="14px" fontWeight="700" color={text} isTruncated>
               {order.user?.name ?? "Unknown"}
             </Text>
-            {isSuperAdmin && order.user?.phone && (
-              <Flex align="center" gap={1.5} mt={0.5}>
+            {(isSuperAdmin || isSelfDelivery) && deliveryPhone && (
+              <Flex as="a" href={`tel:${deliveryPhone}`} align="center" gap={1.5} mt={0.5}>
                 <Icon as={FiPhone} boxSize={3} color={sub} />
-                <Text fontSize="12px" color={muted}>{order.user.phone}</Text>
+                <Text fontSize="12px" color={muted}>{deliveryPhone}</Text>
               </Flex>
             )}
           </Box>
@@ -1312,6 +1388,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                     <Flex align="center" gap={1.5} mt={0.5} flexWrap="wrap">
                       <Text fontSize="11.5px" color={muted}>
                         Qty {it.quantity}{it.unitPrice > 0 ? ` · ${fmt(it.unitPrice)}` : ""}
+                        {getVariantLabel(it.variant) ? ` · ${getVariantLabel(it.variant)}` : ""}
                       </Text>
                       {isFreebie && (
                         <Flex align="center" gap={1} bg={greenBg} color={greenTxt}
@@ -1335,7 +1412,7 @@ const OrderDrawer = observer(function OrderDrawer({ isOpen, onClose, order, onOr
                         _focus={{ boxShadow: `0 0 0 2px ${accent}25` }}>
                         {ORDER_ITEM_STATUS_OPTIONS.map((option) => {
                           const isCurrent = option.value === itemStatus;
-                          const isAllowed = isCurrent || canTransitionOrderItemStatus(itemStatus, option.value);
+                          const isAllowed = isCurrent || canTransitionOrderItemStatus(itemStatus, option.value, order.fulfillmentMode);
                           return (
                             <option key={option.value} value={option.value} disabled={!isAllowed}>
                               {option.label}

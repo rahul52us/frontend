@@ -87,6 +87,32 @@ class BuyerStore {
     }
   };
 
+  listPaymentRequests = async (profileId: string) => {
+    try {
+      const response = await axios.get(`/buyer/${profileId}/payment-requests`, { params: { status: "pending" } });
+      return response.data?.data || [];
+    } catch (err: any) {
+      return Promise.reject(err?.response?.data || err);
+    }
+  };
+
+  decidePaymentRequest = async (
+    profileId: string,
+    requestId: string,
+    decision: "accept" | "reject",
+    reason?: string,
+  ) => {
+    try {
+      const response = await axios.post(
+        `/buyer/${profileId}/payment-requests/${requestId}/${decision}`,
+        reason ? { reason } : {},
+      );
+      return response.data;
+    } catch (err: any) {
+      return Promise.reject(err?.response?.data || err);
+    }
+  };
+
   createBuyerSaleRecord = async (profileId: string, payload: any) => {
     try {
       const response = await axios.post(`/buyer/${profileId}/sales`, payload);

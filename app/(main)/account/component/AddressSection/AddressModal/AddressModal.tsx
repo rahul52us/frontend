@@ -1,14 +1,15 @@
 "use client";
 
 import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
   Button,
   Checkbox,
-  Circle,
   FormControl,
+  FormHelperText,
   FormLabel,
   Grid,
-  HStack,
-  Icon,
   Input,
   Modal,
   ModalBody,
@@ -17,15 +18,51 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
-  Spinner,
-  Text,
   useBreakpointValue,
-  useToast,
   VStack,
 } from "@chakra-ui/react";
-import React, { memo, useEffect, useState } from "react";
-import { FiCompass, FiMapPin } from "react-icons/fi";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import BottomSheetDrawer from "../../../../../component/common/Drawer/BottomSheetDrawer";
+import AddressMapPicker from "../../../../../component/maps/AddressMapPicker";
+import { getAddressPoint, getPlaceProblem, MapPlace, MapPoint } from "../../../../../utils/mapAddress";
+
+const fieldStyle = {
+  rounded: "lg",
+  fontSize: "sm",
+  bg: "var(--color-surface)",
+  borderColor: "var(--color-border)",
+  color: "var(--color-text)",
+  _placeholder: { color: "var(--color-text-muted)" },
+};
+const labelStyle = { fontWeight: "600", fontSize: "xs", color: "var(--color-text)" };
+
+const toFormData = (address?: any) => ({
+  name: address?.name || "",
+  phone: address?.phone || "",
+  line1: address?.line1 || address?.addressLine1 || "",
+  line2: address?.line2 || address?.addressLine2 || "",
+  city: address?.city || "",
+  state: address?.state || "",
+  postalCode: address?.postalCode || "",
+  country: address?.country || "India",
+  isDefault: Boolean(address?.isDefault),
+});
+
+const MapField = ({ label, name, value }: { label: string; name: string; value: string }) => (
+  <FormControl>
+    <FormLabel {...labelStyle}>{label}</FormLabel>
+    <Input
+      {...fieldStyle}
+      name={name}
+      value={value}
+      title={value}
+      isReadOnly
+      placeholder="Filled from the map"
+      bg="var(--color-surface-soft)"
+      cursor="default"
+    />
+  </FormControl>
+);
 
 export const AddressForm = memo(
   ({
@@ -35,318 +72,134 @@ export const AddressForm = memo(
     currentAddress?: any;
     onSubmit: any;
   }) => {
-    const toast = useToast();
-    const [isDetecting, setIsDetecting] = useState(false);
-
-    // Form field states for automatic fill
-    const [formData, setFormData] = useState({
-      name: currentAddress?.name || "",
-      phone: currentAddress?.phone || "",
-      line1: currentAddress?.line1 || currentAddress?.addressLine1 || "",
-      line2: currentAddress?.line2 || currentAddress?.addressLine2 || "",
-      city: currentAddress?.city || "",
-      state: currentAddress?.state || "",
-      postalCode: currentAddress?.postalCode || "",
-      country: currentAddress?.country || "India",
-      isDefault: Boolean(currentAddress?.isDefault),
-    });
+    const [formData, setFormData] = useState(() => toFormData(currentAddress));
+    const [point, setPoint] = useState<MapPoint | null>(() => getAddressPoint(currentAddress));
+    const [isPicking, setIsPicking] = useState(false);
+    const [error, setError] = useState("");
+    const errorRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-      if (currentAddress) {
-        setFormData({
-          name: currentAddress?.name || "",
-          phone: currentAddress?.phone || "",
-          line1: currentAddress?.line1 || currentAddress?.addressLine1 || "",
-          line2: currentAddress?.line2 || currentAddress?.addressLine2 || "",
-          city: currentAddress?.city || "",
-          state: currentAddress?.state || "",
-          postalCode: currentAddress?.postalCode || "",
-          country: currentAddress?.country || "India",
-          isDefault: Boolean(currentAddress?.isDefault),
-        });
-      }
+      if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+    }, [error]);
+
+    useEffect(() => {
+      if (!currentAddress) return;
+      setFormData(toFormData(currentAddress));
+      setPoint(getAddressPoint(currentAddress));
+      setError("");
     }, [currentAddress]);
 
-    // Handle GPS Auto-detect and Autofill Form Fields
-    const handleAutoFillGPS = () => {
-      if (!navigator.geolocation) {
-        toast({
-          title: "Geolocation not supported",
-          description: "Your browser does not support GPS location.",
-          status: "warning",
-          duration: 3000,
-        });
+    const handlePick = useCallback((nextPoint: MapPoint, place: MapPlace | null) => {
+      // No usable address at the new pin: drop the old one, so the form never shows a different place
+      setPoint(place ? nextPoint : null);
+      setFormData((prev) => ({
+        ...prev,
+        ...(place || { line1: "", city: "", state: "", postalCode: "" }),
+        country: place?.country || "India",
+      }));
+      setError("");
+    }, []);
+
+    // Browsers skip "required" on read-only fields, so the map part is checked here
+    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+      const problem = isPicking
+        ? "Please wait, the address is still being filled from the map."
+        : !point
+        ? "Please pick your location on the map first."
+        : getPlaceProblem(formData);
+      setError(problem);
+      if (problem) {
+        event.preventDefault();
         return;
       }
-
-      setIsDetecting(true);
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-
-          try {
-            const res = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
-            );
-            const data = await res.json();
-            const addr = data.address || {};
-
-            const detectedCity =
-              addr.city || addr.town || addr.village || addr.suburb || "Gwalior";
-            const detectedState = addr.state || "Madhya Pradesh";
-            const detectedPostal = addr.postcode || "474001";
-            const detectedRoad =
-              [addr.house_number, addr.road, addr.neighbourhood]
-                .filter(Boolean)
-                .join(", ") || addr.suburb || "Main Road";
-            const detectedArea = addr.suburb || addr.city_district || "";
-
-            setFormData((prev) => ({
-              ...prev,
-              name: prev.name || "Current Location",
-              line1: detectedRoad,
-              line2: detectedArea,
-              city: detectedCity,
-              state: detectedState,
-              postalCode: detectedPostal,
-              country: addr.country || "India",
-            }));
-
-            toast({
-              title: "Location detected & autofilled!",
-              description: `${detectedCity}, ${detectedPostal}`,
-              status: "success",
-              duration: 3000,
-              isClosable: true,
-              position: "top",
-            });
-          } catch (err) {
-            toast({
-              title: "Couldn't fetch address details",
-              description: "Please enter your address manually.",
-              status: "warning",
-              duration: 3000,
-            });
-          } finally {
-            setIsDetecting(false);
-          }
-        },
-        (error) => {
-          setIsDetecting(false);
-          toast({
-            title: "GPS Permission Denied",
-            description: "Please enable location permission in browser.",
-            status: "warning",
-            duration: 3500,
-          });
-        },
-        { timeout: 10000, enableHighAccuracy: true }
-      );
+      return onSubmit(event);
     };
 
     return (
-      <form onSubmit={onSubmit} id="address-form">
+      <form onSubmit={handleSubmit} id="address-form">
+        <input type="hidden" name="coordinates" value={point ? `${point.lng},${point.lat}` : ""} />
         <VStack spacing={3.5} align="stretch">
-          {/* Quick GPS Auto-detect Button */}
-          <HStack
-            as="button"
-            type="button"
-            onClick={handleAutoFillGPS}
-            p={3}
-            borderRadius="xl"
-            border="1.5px dashed"
-            borderColor="var(--color-primary)"
-            bg="var(--color-primary-soft)"
-            _hover={{ opacity: 0.9, transform: "scale(1.01)" }}
-            transition="all 0.2s ease"
-            w="full"
-            justify="space-between"
-            cursor="pointer"
-          >
-            <HStack spacing={2.5}>
-              <Circle size="30px" bg="var(--color-primary)" color="white">
-                {isDetecting ? (
-                  <Spinner size="xs" color="white" />
-                ) : (
-                  <Icon as={FiCompass} boxSize={3.5} />
-                )}
-              </Circle>
-              <VStack align="flex-start" spacing={0} textAlign="left">
-                <Text fontSize="12.5px" fontWeight="800" color="var(--color-primary)">
-                  {isDetecting ? "Detecting GPS location..." : "Use Current Location (Auto-fill)"}
-                </Text>
-                <Text fontSize="10.5px" color="gray.500">
-                  Tap to autofill house, area, city & PIN automatically
-                </Text>
-              </VStack>
-            </HStack>
-            <Text fontSize="11px" fontWeight="700" color="var(--color-primary)">
-              📍 GPS
-            </Text>
-          </HStack>
+          {currentAddress && !point && (
+            <Alert status="info" rounded="lg" fontSize="xs" py={2}>
+              <AlertIcon boxSize={4} />
+              <AlertDescription>
+                This address has no map location yet. Pick it on the map to keep using it.
+              </AlertDescription>
+            </Alert>
+          )}
 
-          <FormControl isRequired>
-            <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-              Address Label / Name
-            </FormLabel>
-            <Input
-              name="name"
-              placeholder="e.g. Home, Work, Parents"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              rounded="lg"
-              fontSize="sm"
-              bg="var(--color-surface)"
-              borderColor="var(--color-border)"
-              color="var(--color-text)"
-              _placeholder={{ color: "var(--color-text-muted)" }}
-            />
-          </FormControl>
+          <AddressMapPicker point={point} onPick={handlePick} onBusyChange={setIsPicking} />
 
-          <FormControl isRequired>
-            <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-              Phone Number
-            </FormLabel>
-            <Input
-              name="phone"
-              type="tel"
-              placeholder="10-digit mobile number"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              rounded="lg"
-              fontSize="sm"
-              bg="var(--color-surface)"
-              borderColor="var(--color-border)"
-              color="var(--color-text)"
-              _placeholder={{ color: "var(--color-text-muted)" }}
-            />
-          </FormControl>
+          <MapField label="Address (from map)" name="line1" value={formData.line1} />
 
-          <FormControl isRequired>
-            <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-              Address Line 1 (House/Flat No., Road)
-            </FormLabel>
-            <Input
-              name="line1"
-              placeholder="Street address or flat number"
-              value={formData.line1}
-              onChange={(e) => setFormData({ ...formData, line1: e.target.value })}
-              rounded="lg"
-              fontSize="sm"
-              bg="var(--color-surface)"
-              borderColor="var(--color-border)"
-              color="var(--color-text)"
-              _placeholder={{ color: "var(--color-text-muted)" }}
-            />
-          </FormControl>
+          <Grid templateColumns="repeat(2, 1fr)" gap={3}>
+            <MapField label="City" name="city" value={formData.city} />
+            <MapField label="State" name="state" value={formData.state} />
+            <MapField label="PIN Code" name="postalCode" value={formData.postalCode} />
+            <MapField label="Country" name="country" value={formData.country} />
+          </Grid>
 
           <FormControl>
-            <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-              Address Line 2 (Area, Landmark) (Optional)
-            </FormLabel>
+            <FormLabel {...labelStyle}>House / Flat No., Floor, Landmark (Optional)</FormLabel>
             <Input
+              {...fieldStyle}
               name="line2"
-              placeholder="Area, colony or nearby landmark"
+              maxLength={300}
+              placeholder="e.g. Flat 302, 3rd floor, near temple"
               value={formData.line2}
               onChange={(e) => setFormData({ ...formData, line2: e.target.value })}
-              rounded="lg"
-              fontSize="sm"
-              bg="var(--color-surface)"
-              borderColor="var(--color-border)"
-              color="var(--color-text)"
-              _placeholder={{ color: "var(--color-text-muted)" }}
             />
+            <FormHelperText fontSize="xs" color="var(--color-text-muted)">
+              The map cannot know this, so it helps the delivery person find you.
+            </FormHelperText>
           </FormControl>
 
           <Grid templateColumns={{ base: "1fr", sm: "repeat(2, 1fr)" }} gap={3}>
             <FormControl isRequired>
-              <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-                City
-              </FormLabel>
+              <FormLabel {...labelStyle}>Address Label</FormLabel>
               <Input
-                name="city"
-                placeholder="City"
-                value={formData.city}
-                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                rounded="lg"
-                fontSize="sm"
-                bg="var(--color-surface)"
-                borderColor="var(--color-border)"
-                color="var(--color-text)"
-                _placeholder={{ color: "var(--color-text-muted)" }}
+                {...fieldStyle}
+                name="name"
+                maxLength={120}
+                placeholder="e.g. Home, Work, Parents"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
             </FormControl>
 
             <FormControl isRequired>
-              <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-                State
-              </FormLabel>
+              <FormLabel {...labelStyle}>Phone Number</FormLabel>
               <Input
-                name="state"
-                placeholder="State"
-                value={formData.state}
-                onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                rounded="lg"
-                fontSize="sm"
-                bg="var(--color-surface)"
-                borderColor="var(--color-border)"
-                color="var(--color-text)"
-                _placeholder={{ color: "var(--color-text-muted)" }}
+                {...fieldStyle}
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                pattern="(\+?91[\s\-]?|0)?[6-9][0-9]{4}[\s\-]?[0-9]{5}"
+                title="Enter a valid 10-digit mobile number"
+                placeholder="10-digit mobile number"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               />
             </FormControl>
           </Grid>
 
-          <Grid templateColumns={{ base: "1fr", sm: "repeat(2, 1fr)" }} gap={3}>
-            <FormControl isRequired>
-              <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-                PIN / Postal Code
-              </FormLabel>
-              <Input
-                name="postalCode"
-                placeholder="6-digit PIN"
-                value={formData.postalCode}
-                onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
-                rounded="lg"
-                fontSize="sm"
-                bg="var(--color-surface)"
-                borderColor="var(--color-border)"
-                color="var(--color-text)"
-                _placeholder={{ color: "var(--color-text-muted)" }}
-              />
-            </FormControl>
+          <Checkbox
+            name="isDefault"
+            isChecked={formData.isDefault}
+            onChange={(e) => setFormData({ ...formData, isDefault: e.target.checked })}
+            colorScheme="brand"
+            color="var(--color-text)"
+            fontSize="sm"
+          >
+            Set as default delivery address
+          </Checkbox>
 
-            <FormControl>
-              <FormLabel fontWeight="600" fontSize="xs" color="var(--color-text)">
-                Country
-              </FormLabel>
-              <Input
-                name="country"
-                placeholder="India"
-                value={formData.country}
-                onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                rounded="lg"
-                fontSize="sm"
-                bg="var(--color-surface)"
-                borderColor="var(--color-border)"
-                color="var(--color-text)"
-                _placeholder={{ color: "var(--color-text-muted)" }}
-              />
-            </FormControl>
-          </Grid>
-
-          <FormControl pt={1}>
-            <Checkbox
-              name="isDefault"
-              isChecked={formData.isDefault}
-              onChange={(e) => setFormData({ ...formData, isDefault: e.target.checked })}
-              colorScheme="brand"
-              color="var(--color-text)"
-              fontSize="sm"
-            >
-              Set as default delivery address
-            </Checkbox>
-          </FormControl>
+          {error && (
+            <Alert status="error" rounded="lg" fontSize="sm" py={2} ref={errorRef}>
+              <AlertIcon boxSize={4} />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
         </VStack>
       </form>
     );
@@ -411,7 +264,7 @@ const AddressModal: React.FC<AddressModalProps> = ({
           {isEditing ? "Edit Address" : "Add New Address"}
         </ModalHeader>
         <ModalCloseButton />
-        <ModalBody py={2}>
+        <ModalBody py={2} maxH="65vh" overflowY="auto">
           <AddressForm currentAddress={currentAddress} onSubmit={handleSubmit} />
         </ModalBody>
         <ModalFooter gap={3}>

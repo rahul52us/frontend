@@ -206,15 +206,15 @@ export const LocationSelectModal = observer(
               await auth.updateCurrentLocation({
                 coordinates: [lng, lat],
                 address: fullAddress,
-                city: city || "Gwalior",
-                state: state || "Madhya Pradesh",
+                city,
+                state,
                 postalCode,
                 area: area || city,
               });
 
               toast({
                 title: "Location updated & set as default",
-                description: `Deliver to: ${area || city}, ${city}`,
+                description: `Deliver to: ${[area, city].filter(Boolean).join(", ") || fullAddress}`,
                 status: "success",
                 duration: 2500,
                 isClosable: true,

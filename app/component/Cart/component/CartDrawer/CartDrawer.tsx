@@ -1,3 +1,4 @@
+import { getCartLineKey, getVariantLabel } from "../../../../utils/cartLine";
 import {
   Badge,
   Box,
@@ -55,6 +56,22 @@ const CartDrawer = observer(
     const { cartStore, auth } = stores;
     const router = useRouter();
     const toast = useToast();
+    const showCartError = (err: any) => {
+      toast({
+        title: err?.response?.data?.message || "Could not update your cart",
+        status: "error",
+        duration: 2500,
+        isClosable: true,
+      });
+    };
+    const handleRemove = (key: string) => cartStore.removeFromCart(key).catch(showCartError);
+    const handleUpdateQuantity = (key: string, quantity: number) =>
+      cartStore
+        .updateQuantity(key, quantity)
+        .then((message) => {
+          if (message) toast({ title: message, status: "info", duration: 2500, isClosable: true });
+        })
+        .catch(showCartError);
 
     // Register cart drawer for native back button dismissal
     useRegisterOverlay(isOpen, onClose, 'cart_drawer');
@@ -494,7 +511,7 @@ const CartDrawer = observer(
                     {cartStore.cartItems
                       .filter((item) => item.product)
                       .map((item) => {
-                        const id = item.product._id || item.product.id;
+                        const id = getCartLineKey(item.product);
                         const image =
                           item.product.image ||
                           (Array.isArray(item.product.images)
@@ -534,13 +551,14 @@ const CartDrawer = observer(
                                   item.product.name ||
                                   item.product.title ||
                                   "Product",
+                                variantLabel: getVariantLabel(item.product.variant),
                                 image,
                                 price,
                                 originalPrice,
                                 quantity: item.quantity,
                               }}
-                              updateQuantity={cartStore.updateQuantity}
-                              onRemove={cartStore.removeFromCart}
+                              updateQuantity={handleUpdateQuantity}
+                              onRemove={handleRemove}
                             />
                           </Box>
                         );

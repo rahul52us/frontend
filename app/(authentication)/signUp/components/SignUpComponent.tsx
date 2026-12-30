@@ -73,7 +73,7 @@ const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const GOOGLE_MAPS_LIBRARIES: any = ["places"];
 const FALLBACK_CENTER = { lat: 28.6139, lng: 77.209 };
 const mapContainerStyle = { width: "100%", height: "100%" };
-const phoneRegex = /^\d{10}$/;
+const phoneRegex = /^[6-9]\d{9}$/;
 const PRIMARY_COLOR = "var(--color-primary)";
 const SOFT_PRIMARY_COLOR = "var(--color-primary-soft)";
 const STORE_NAME_DUPLICATE_ERROR = "This shop name already exists. Please use another shop name.";
@@ -1218,10 +1218,19 @@ const SignUpForm = observer(() => {
         throw new Error("Token missing. Please try registering again.");
       }
 
-      await auth.verifyRegisterOtp({
+      const verified = await auth.verifyRegisterOtp({
         token,
         otp: normalizedOtp,
       });
+      if (verified?.referralWarning) {
+        toast({
+          title: "Referral code not applied",
+          description: verified.referralWarning,
+          status: "warning",
+          duration: 6000,
+          isClosable: true,
+        });
+      }
 
       if (typeof window !== "undefined") {
         sessionStorage.removeItem("signup_referral_code");

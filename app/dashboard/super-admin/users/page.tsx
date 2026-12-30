@@ -54,6 +54,7 @@ import {
 } from "../../components/common/merchantDashboardUI";
 import SellerBuyersDrawer, { SellerUserData } from "./components/SellerBuyersDrawer";
 import { SellerDetailsDrawer } from "./components/SellerDetailsDrawer";
+import { BlockUserModal } from "./components/BlockUserModal";
 
 const CATEGORY_OPTIONS = [
   { label: "Sellers (Shop Owners)", value: "seller" },
@@ -91,6 +92,8 @@ const SuperAdminUsersPage = observer(() => {
     supplierUsers: 0,
     appUsers: 0,
   });
+
+  const [blockTarget, setBlockTarget] = useState<any | null>(null);
 
   // Drawer modal state for seller buyers
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -408,16 +411,16 @@ const SuperAdminUsersPage = observer(() => {
           component: (row: any) => (
             <HStack spacing={1.5}>
               <Icon
-                as={row.isActive ? FiCheckCircle : FiXCircle}
-                color={row.isActive ? statusActiveColor : statusInactiveColor}
+                as={row.isActive && !row.blockedByAdmin ? FiCheckCircle : FiXCircle}
+                color={row.isActive && !row.blockedByAdmin ? statusActiveColor : statusInactiveColor}
                 boxSize={3.5}
               />
               <Text
                 fontSize="xs"
                 fontWeight={600}
-                color={row.isActive ? statusActiveColor : statusInactiveColor}
+                color={row.isActive && !row.blockedByAdmin ? statusActiveColor : statusInactiveColor}
               >
-                {row.isActive ? "Active" : "Inactive"}
+                {row.blockedByAdmin ? "Blocked" : row.isActive ? "Active" : "Inactive"}
               </Text>
             </HStack>
           ),
@@ -531,6 +534,27 @@ const SuperAdminUsersPage = observer(() => {
               </HStack>
             );
           },
+        },
+      });
+    }
+
+    // Customers and suppliers are khata entries, not logins, so there is nothing to block there
+    if (userType === "seller" || userType === "app_user") {
+      baseColumns.push({
+        headerName: "Access",
+        key: "access",
+        type: "component",
+        metaData: {
+          component: (row: any) => (
+            <Button
+              size="xs"
+              variant="outline"
+              colorScheme={row.blockedByAdmin ? "green" : "red"}
+              onClick={() => setBlockTarget(row)}
+            >
+              {row.blockedByAdmin ? "Unblock" : "Block"}
+            </Button>
+          ),
         },
       });
     }
@@ -1146,6 +1170,11 @@ const SuperAdminUsersPage = observer(() => {
       />
 
       {/* Modular Seller Complete Details Drawer */}
+      <BlockUserModal
+        user={blockTarget}
+        onClose={() => setBlockTarget(null)}
+        onDone={() => fetchUsers(currentPage)}
+      />
       <SellerDetailsDrawer
         isOpen={isDetailsDrawerOpen}
         onClose={handleCloseDetailsDrawer}

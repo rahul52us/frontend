@@ -183,6 +183,11 @@ const AccountPage = observer(() => {
       .finally(() => setFollowedLoading(false));
   }, [authUser, shopStore]);
 
+  // The address count shows on every tab, not only on "Saved Addresses"
+  useEffect(() => {
+    if (authUser) void stores.auth.fetchAddresses().catch(() => {});
+  }, [authUser?._id]);
+
   const [notifPrefs, setNotifPrefs] = useState({ pushEnabled: true, offersEnabled: true });
   const [notifPrefSaving, setNotifPrefSaving] = useState(false);
 
@@ -273,6 +278,10 @@ const AccountPage = observer(() => {
   }, [router]);
 
   const isMobileViewport = useBreakpointValue({ base: true, lg: false }) ?? false;
+  // Both layouts stay in the page, so only the visible one may hold the forms and dialogs
+  const isPhoneLayout = useBreakpointValue({ base: true, md: false }) ?? true;
+  const desktopTab = isPhoneLayout ? null : activeTab;
+  const phoneTab = isPhoneLayout ? mobileSelectedTab : null;
 
   useRegisterOverlay(
     Boolean(isMobileViewport && mobileSelectedTab),
@@ -708,7 +717,7 @@ const AccountPage = observer(() => {
               </HStack>
             </Flex>
 
-            {activeTab === "cart" ? (
+            {desktopTab === "cart" ? (
               <CartSection />
             ) : (
               <Card
@@ -719,10 +728,10 @@ const AccountPage = observer(() => {
                 borderColor={borderColor}
               >
                 <CardBody p={{ base: 3.5, sm: 5, md: 5 }}>
-                  {activeTab === "details" && <ProfileSection user={user} />}
-                  {activeTab === "orders" && <OrdersSection />}
-                  {activeTab === "addresses" && <AddressesSection />}
-                  {activeTab === "wallet" && <WalletSection />}
+                  {desktopTab === "details" && <ProfileSection user={user} />}
+                  {desktopTab === "orders" && <OrdersSection />}
+                  {desktopTab === "addresses" && <AddressesSection />}
+                  {desktopTab === "wallet" && <WalletSection />}
                   {activeTab === "following" && (
                     <VStack align="stretch" spacing={3.5}>
                       <Flex
@@ -1561,10 +1570,10 @@ const AccountPage = observer(() => {
               transition={{ duration: 0.18 }}
               pb={4}
             >
-              {mobileSelectedTab === "details" && <ProfileSection user={user} />}
-              {mobileSelectedTab === "cart" && <CartSection />}
-              {mobileSelectedTab === "orders" && <OrdersSection />}
-              {mobileSelectedTab === "addresses" && <AddressesSection />}
+              {phoneTab === "details" && <ProfileSection user={user} />}
+              {phoneTab === "cart" && <CartSection />}
+              {phoneTab === "orders" && <OrdersSection />}
+              {phoneTab === "addresses" && <AddressesSection />}
               {mobileSelectedTab === "following" && (
                 <VStack align="stretch" spacing={3}>
                   {followedLoading ? (

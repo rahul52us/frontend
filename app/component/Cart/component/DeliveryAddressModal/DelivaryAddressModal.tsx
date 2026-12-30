@@ -25,6 +25,8 @@ import {
 } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import { FaLocationDot, FaPlus, FaTrash, FaPen } from "react-icons/fa6";
+import { parseFormCoordinates } from "../../../../utils/addressCoordinates";
+import { getAddressPoint } from "../../../../utils/mapAddress";
 import { AddressForm } from "../../../../(main)/account/component/AddressSection/AddressModal/AddressModal";
 import ConfirmationModal from "../../../common/ConfirmationModal/ConfirmationModal";
 import BottomSheetDrawer from "../../../common/Drawer/BottomSheetDrawer";
@@ -120,6 +122,7 @@ const AddressModal: React.FC<AddressModalProps> = ({
       postalCode: (formData.get("postalCode") as string) || "",
       country: (formData.get("country") as string) || "India",
       isDefault: formData.get("isDefault") === "on",
+      coordinates: parseFormCoordinates(formData.get("coordinates")),
     };
 
     try {
@@ -131,12 +134,20 @@ const AddressModal: React.FC<AddressModalProps> = ({
         await onAddNewAddress(newAddress);
       }
       handleBackToList();
+    } catch {
+      // The parent already showed what went wrong; keep the form open so nothing is retyped
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleSelectAddress = () => {
+    const chosen = addresses.find((a: any) => (a._id || a.id) === tempSelectedAddress);
+    // An older address without a map location cannot be delivered to until it is picked on the map
+    if (chosen && onUpdateAddress && !getAddressPoint(chosen)) {
+      handleEditClick(chosen);
+      return;
+    }
     if (tempSelectedAddress) {
       onSelectAddress(tempSelectedAddress);
     }
@@ -237,6 +248,12 @@ const AddressModal: React.FC<AddressModalProps> = ({
                             .filter(Boolean)
                             .join(", ")}
                         </Text>
+
+                        {!getAddressPoint(address) && (
+                          <Text fontSize="xs" color="orange.500" fontWeight="600" mt={1}>
+                            Pick this address on the map to use it
+                          </Text>
+                        )}
 
                         {address.phone && (
                           <Text fontSize="2xs" color="var(--color-text-muted)" mt={1}>

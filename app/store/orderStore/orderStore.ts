@@ -177,6 +177,20 @@ class OrderStore {
     }
   };
 
+  /** Records that the shop handed the money of a returned cash order back to the buyer. */
+  settleCodRefund = async (orderId: string, mode: "cash" | "upi" | "bank", reference?: string) => {
+    try {
+      const { data } = await axios.post(`/order/settle-cod-refund`, {
+        orderId,
+        mode,
+        ...(reference ? { reference } : {}),
+      });
+      return data;
+    } catch (err: any) {
+      return Promise.reject(err?.response?.data || err);
+    }
+  };
+
   retryOrderRefund = async (orderId: string) => {
     try {
       const { data } = await axios.post(`/order/retry-refund`, { orderId });
@@ -207,13 +221,14 @@ class OrderStore {
     }
   };
 
-  updateOrderItemStatus = async (orderId: string, itemId: string, status: string, reason?: string) => {
+  updateOrderItemStatus = async (orderId: string, itemId: string, status: string, reason?: string, pickupCode?: string) => {
     try {
       const { data } = await axios.post(`/order/update-item-status`, {
         orderId,
         itemId,
         status,
         ...(reason ? { reason } : {}),
+        ...(pickupCode ? { pickupCode } : {}),
       });
       if (data.success) {
         const orderIndex = this.companyOrders.findIndex((o) => o._id === orderId);
@@ -333,15 +348,6 @@ class OrderStore {
         }
       }
     } catch ({ }) {
-    }
-  };
-
-  createOrder = async (payload: any) => {
-    try {
-      const { data } = await axios.post("/order/create", payload);
-      return data;
-    } catch (err: any) {
-      return Promise.reject(err?.response?.data || err);
     }
   };
 

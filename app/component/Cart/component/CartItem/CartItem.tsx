@@ -17,6 +17,7 @@ interface CartItemProps {
   item: {
     id: string;
     name: string;
+    variantLabel?: string;
     image?: string;
     price: number | string;
     originalPrice?: number | string;
@@ -27,8 +28,7 @@ interface CartItemProps {
   onRemove?: (id: string) => Promise<any> | void;
 }
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&q=80";
+const FALLBACK_IMAGE = "/images/no-photo.svg";
 
 const CartItem: React.FC<CartItemProps> = ({ item, updateQuantity, onRemove }) => {
   const cardBg = useColorModeValue("white", "gray.850");
@@ -106,6 +106,11 @@ const CartItem: React.FC<CartItemProps> = ({ item, updateQuantity, onRemove }) =
             lineHeight="1.3"
           >
             {item.name}
+            {item.variantLabel && (
+              <Text as="span" display="block" fontWeight="500" fontSize="xs" color={mutedText}>
+                {item.variantLabel}
+              </Text>
+            )}
           </Text>
 
           <IconButton

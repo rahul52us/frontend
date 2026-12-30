@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import axios from "axios";
 import { AUTH_TOKEN } from "../../config/utils/variables";
+import { getCartLineKey, getCartProductId } from "../../utils/cartLine";
 
 export interface CartItem {
     _id?: string; // Optional for local items
@@ -102,7 +103,9 @@ class CartStore {
                 if (backendCart && backendCart.items) {
                     // Map backend items to store format
                     this.cartItems = backendCart.items.map((item: any) => ({
-                        product: item.product,
+                        product: item.product
+                            ? { ...item.product, variant: item.variant || undefined }
+                            : item.product,
                         quantity: item.quantity
                     }));
                 } else {
@@ -123,11 +126,14 @@ class CartStore {
             if (this.isLoggedIn) {
                 this.optimisticAdd(product, quantity);
 
-                await axios.post("/cart/add", {
+                const { data } = await axios.post("/cart/add", {
                     product: product._id || product.id,
                     quantity,
                     ...(product?.variant ? { variant: product.variant } : {}),
                 });
+                if (data?.quantityLimited) {
+                    await this.fetchUserCart();
+                }
                 const catId = typeof product?.category === "string" ? product.category : product?.category?._id;
                 axios.post("/product/track-activity", {
                     action: "cart",
@@ -153,13 +159,9 @@ class CartStore {
 
     optimisticAdd = (product: any, quantity: number) => {
         if (!product) return;
-        const targetId = product._id || product.id;
-        const targetVariantKey = JSON.stringify(product.variant || null);
+        const targetKey = getCartLineKey(product);
         const existingIndex = this.cartItems.findIndex(
-            (item) =>
-                item?.product &&
-                (item.product._id || item.product.id) === targetId &&
-                JSON.stringify(item.product.variant || null) === targetVariantKey
+            (item) => item?.product && getCartLineKey(item.product) === targetKey
         );
 
         if (existingIndex > -1) {
@@ -173,15 +175,25 @@ class CartStore {
         localStorage.setItem(this.localStorageKey, JSON.stringify(this.cartItems));
     };
 
-    removeFromCart = async (productId: string) => {
+    /** `key` is a cart line key; a plain product id also works and picks its first line. */
+    private findLine = (key: string) =>
+        this.cartItems.find((item) => item?.product && getCartLineKey(item.product) === key) ||
+        this.cartItems.find((item) => item?.product && getCartProductId(item.product) === key);
+
+    removeFromCart = async (key: string) => {
+        const line = this.findLine(key);
+        if (!line) return;
         this.loading = true;
         const previousItems = this.cartItems.map((item) => ({ ...item }));
         try {
             if (this.isLoggedIn) {
-                this.optimisticRemove(productId);
-                await axios.post("/cart/remove", { productId });
+                this.optimisticRemove(key);
+                await axios.post("/cart/remove", {
+                    productId: getCartProductId(line.product),
+                    variant: line.product.variant || null,
+                });
             } else {
-                this.optimisticRemove(productId);
+                this.optimisticRemove(key);
                 this.saveToLocalStorage();
             }
         } catch (err: any) {
@@ -197,35 +209,45 @@ class CartStore {
         }
     }
 
-    optimisticRemove = (productId: string) => {
-        this.cartItems = this.cartItems.filter(
-            (item) => item?.product && (item.product._id || item.product.id) !== productId
-        );
+    optimisticRemove = (key: string) => {
+        const line = this.findLine(key);
+        this.cartItems = this.cartItems.filter((item) => item?.product && item !== line);
     }
 
     updateSeqMap = new Map<string, number>();
 
-    updateQuantity = async (productId: string, quantity: number) => {
-        const seq = (this.updateSeqMap.get(productId) || 0) + 1;
-        this.updateSeqMap.set(productId, seq);
+    /** Resolves to a message when fewer units than asked could be added. */
+    updateQuantity = async (key: string, quantity: number): Promise<string | undefined> => {
+        const line = this.findLine(key);
+        if (!line) return;
+        const seq = (this.updateSeqMap.get(key) || 0) + 1;
+        this.updateSeqMap.set(key, seq);
         this.loading = true;
         const previousItems = this.cartItems.map((item) => ({ ...item }));
         try {
             if (quantity < 1) {
-                await this.removeFromCart(productId);
+                await this.removeFromCart(key);
                 return;
             }
 
             if (this.isLoggedIn) {
-                this.optimisticUpdate(productId, quantity);
-                await axios.post("/cart/update", { productId, quantity });
+                this.optimisticUpdate(key, quantity);
+                const { data } = await axios.post("/cart/update", {
+                    productId: getCartProductId(line.product),
+                    quantity,
+                    variant: line.product.variant || null,
+                });
+                if (data?.quantityLimited && this.updateSeqMap.get(key) === seq) {
+                    runInAction(() => this.optimisticUpdate(key, Number(data.availableQuantity) || 1));
+                    return data.message;
+                }
             } else {
-                this.optimisticUpdate(productId, quantity);
+                this.optimisticUpdate(key, quantity);
                 this.saveToLocalStorage();
             }
 
         } catch (err: any) {
-            if (this.updateSeqMap.get(productId) === seq) {
+            if (this.updateSeqMap.get(key) === seq) {
                 runInAction(() => {
                     this.cartItems = previousItems;
                     this.error = err?.response?.data?.message || err.message;
@@ -233,7 +255,7 @@ class CartStore {
             }
             throw err;
         } finally {
-            if (this.updateSeqMap.get(productId) === seq) {
+            if (this.updateSeqMap.get(key) === seq) {
                 runInAction(() => {
                     this.loading = false;
                 });
@@ -241,10 +263,8 @@ class CartStore {
         }
     }
 
-    optimisticUpdate = (productId: string, quantity: number) => {
-        const item = this.cartItems.find(
-            (item) => item?.product && (item.product._id || item.product.id) === productId
-        );
+    optimisticUpdate = (key: string, quantity: number) => {
+        const item = this.findLine(key);
         if (item) {
             item.quantity = quantity;
         }
@@ -297,9 +317,7 @@ class CartStore {
         }
         if (syncServer && wasLoggedIn && itemsToClear.length > 0) {
             void Promise.allSettled(
-                itemsToClear
-                    .map((item) => item?.product?._id || item?.product?.id)
-                    .filter(Boolean)
+                Array.from(new Set(itemsToClear.map((item) => getCartProductId(item?.product)).filter(Boolean)))
                     .map((productId) => axios.post("/cart/remove", { productId }))
             );
         }

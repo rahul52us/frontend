@@ -1,5 +1,6 @@
 "use client";
 
+import { getCartLineKey, getVariantLabel } from "../../../../utils/cartLine";
 import {
   Badge,
   Box,
@@ -48,8 +49,7 @@ import stores from "../../../../store/stores";
 import { useDeliveryEstimate } from "../../../../hooks/useDeliveryEstimate";
 
 const FREE_SHIPPING_THRESHOLD = 500;
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&q=80";
+const FALLBACK_IMAGE = "/images/no-photo.svg";
 
 /* -------------------------------------------------------------------------- */
 /*  Exact Inline Illustrations matching Reference Design                      */
@@ -162,6 +162,14 @@ interface CartItemCardProps {
   onUpdateQuantity: (id: string, qty: number) => void;
 }
 
+const showCartError = (toast: any, err: any) =>
+  toast({
+    title: err?.response?.data?.message || "Could not update your cart",
+    status: "error",
+    duration: 2500,
+    isClosable: true,
+  });
+
 const CartItemCard = memo(({
   item,
   cSurfaceElevated,
@@ -176,7 +184,8 @@ const CartItemCard = memo(({
   onRemove,
   onUpdateQuantity,
 }: CartItemCardProps) => {
-  const id = item.product._id || item.product.id;
+  const id = getCartLineKey(item.product);
+  const variantLabel = getVariantLabel(item.product.variant);
   const rawImg =
     (typeof item.product.image === "string"
       ? item.product.image
@@ -258,6 +267,11 @@ const CartItemCard = memo(({
             >
               {title}
             </Text>
+            {variantLabel && (
+              <Text fontSize="xs" color={cText} opacity={0.7} mt={0.5} noOfLines={1}>
+                {variantLabel}
+              </Text>
+            )}
 
             <Text
               fontWeight="800"
@@ -395,13 +409,15 @@ const CartSection = observer(() => {
         duration: 2500,
         isClosable: true,
       });
-    } catch {
+    } catch (err: any) {
       toast({
         title: "Failed to save address",
+        description: err?.message,
         status: "error",
         duration: 3000,
         isClosable: true,
       });
+      throw err;
     }
   }, [auth, toast]);
 
@@ -409,8 +425,11 @@ const CartSection = observer(() => {
     try {
       await auth.updateAddress(id, data);
       await auth.fetchAddresses();
-    } catch {}
-  }, [auth]);
+    } catch (err: any) {
+      toast({ title: "Failed to update address", description: err?.message, status: "error", duration: 3000 });
+      throw err;
+    }
+  }, [auth, toast]);
 
   const handleDeleteAddress = useCallback(async (id: string) => {
     try {
@@ -433,12 +452,17 @@ const CartSection = observer(() => {
   }, [cartStore, toast]);
 
   const handleRemoveItem = useCallback((id: string) => {
-    cartStore.removeFromCart(id);
-  }, [cartStore]);
+    cartStore.removeFromCart(id).catch((err: any) => showCartError(toast, err));
+  }, [cartStore, toast]);
 
   const handleUpdateItemQuantity = useCallback((id: string, qty: number) => {
-    cartStore.updateQuantity(id, qty);
-  }, [cartStore]);
+    cartStore
+      .updateQuantity(id, qty)
+      .then((message) => {
+        if (message) toast({ title: message, status: "info", duration: 2500, isClosable: true });
+      })
+      .catch((err: any) => showCartError(toast, err));
+  }, [cartStore, toast]);
 
   const handleNavigateProducts = useCallback(() => {
     router.push("/products");
@@ -750,7 +774,7 @@ const CartSection = observer(() => {
             {/* Cart Product Cards List */}
             <VStack spacing={3} align="stretch" position="relative" zIndex={1}>
               {validCartItems.map((item) => {
-                const id = item.product._id || item.product.id;
+                const id = getCartLineKey(item.product);
                 return (
                   <CartItemCard
                     key={id}

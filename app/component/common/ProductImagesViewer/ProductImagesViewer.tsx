@@ -28,8 +28,7 @@ import {
   FiZoomOut,
 } from "react-icons/fi";
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80";
+const FALLBACK_IMAGE = "/images/no-photo.svg";
 
 const extractImageUrl = (item: any): string => {
   if (!item) return "";

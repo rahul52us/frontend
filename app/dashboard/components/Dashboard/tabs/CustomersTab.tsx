@@ -1,5 +1,6 @@
 "use client";
 
+import { PendingPaymentRequests } from "./customers/PendingPaymentRequests";
 import {
   Text,
   useBreakpointValue,
@@ -1200,6 +1201,7 @@ const CustomersTab: React.FC = observer(() => {
     if (!validation.isValid) {
       toast({
         title: "Validation failed",
+        position: "top",
         description: validation.firstError,
         status: "warning",
         duration: 3000,
@@ -1284,6 +1286,7 @@ const CustomersTab: React.FC = observer(() => {
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       toast({
         title: "Validation failed",
+        position: "top",
         description: "Amount must be greater than 0.",
         status: "warning",
         duration: 3000,
@@ -1450,6 +1453,7 @@ const CustomersTab: React.FC = observer(() => {
       if (!itemName) {
         toast({
           title: "Validation failed",
+          position: "top",
           description: "Item name is required for each row.",
           status: "warning",
           duration: 3000,
@@ -1460,6 +1464,7 @@ const CustomersTab: React.FC = observer(() => {
       if (!Number.isFinite(quantity) || quantity <= 0) {
         toast({
           title: "Validation failed",
+          position: "top",
           description: "Quantity must be greater than 0.",
           status: "warning",
           duration: 3000,
@@ -1470,6 +1475,7 @@ const CustomersTab: React.FC = observer(() => {
       if (!Number.isFinite(unitPrice) || unitPrice < 0) {
         toast({
           title: "Validation failed",
+          position: "top",
           description: "Unit price must be 0 or more.",
           status: "warning",
           duration: 3000,
@@ -1768,6 +1774,12 @@ const CustomersTab: React.FC = observer(() => {
   return (
     <>
       <MerchantPageShell>
+        {selectedLedgerBuyer && selectedPartyType === "customer" && (
+          <PendingPaymentRequests
+            profileId={selectedLedgerBuyer._id}
+            onAccepted={() => fetchLedgerEntries(selectedLedgerBuyer._id, 1)}
+          />
+        )}
         {selectedLedgerBuyer ? (
           <CustomerDetailView
             selectedLedgerBuyer={selectedLedgerBuyer}

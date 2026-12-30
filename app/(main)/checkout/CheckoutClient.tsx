@@ -1,5 +1,6 @@
 "use client";
 
+import { getVariantKey } from "../../utils/cartLine";
 import { Portal } from "@chakra-ui/react";
 
 import { Capacitor } from "@capacitor/core";
@@ -73,11 +74,11 @@ import {
 import { IoReceiptOutline } from "react-icons/io5";
 
 import AddressModal from "../../component/Cart/component/DeliveryAddressModal/DelivaryAddressModal";
+import { getAddressPoint } from "../../utils/mapAddress";
 import stores from "../../store/stores";
 
 const FREE_SHIPPING_THRESHOLD = 500;
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&q=80";
+const FALLBACK_IMAGE = "/images/no-photo.svg";
 
 /* -------------------------------------------------------------------------- */
 /*  House Illustration (Consistent with Cart Design)                         */
@@ -339,6 +340,9 @@ const CheckoutClient = memo(
     buyNowProductRef.current = buyNowProduct;
     const isInitInFlightRef = useRef(false);
     const didInitWithoutAddressRef = useRef(false);
+    // A change made while the server is still pricing the order must not be lost
+    const queuedInitRef = useRef<any[] | null>(null);
+    const initOrderRef = useRef<(...args: any[]) => Promise<void>>(async () => {});
 
     // Initialize Order
     const initOrder = useCallback(async (
@@ -347,7 +351,11 @@ const CheckoutClient = memo(
       modeOverride?: "delivery" | "pickup",
       slotIdOverride?: string
     ) => {
-      if (!auth.token || isInitInFlightRef.current) return;
+      if (!auth.token) return;
+      if (isInitInFlightRef.current) {
+        queuedInitRef.current = [couponOverride, walletOverride, modeOverride, slotIdOverride];
+        return;
+      }
 
       isInitInFlightRef.current = true;
       setIsInitializing(true);
@@ -388,7 +396,7 @@ const CheckoutClient = memo(
         }
 
         if (itemsPayload.length > 0) {
-          const currentAddresses = addressesRef.current;
+          const currentAddresses: any[] = auth.addresses?.length ? auth.addresses : addressesRef.current;
           const address =
             currentAddresses.find((a: any) => (a._id || a.id) === selectedAddressRef.current) ||
             currentAddresses[0];
@@ -488,10 +496,16 @@ const CheckoutClient = memo(
         );
       } finally {
         isInitInFlightRef.current = false;
-        setIsInitializing(false);
+        const queued = queuedInitRef.current;
+        queuedInitRef.current = null;
+        if (queued) {
+          await initOrderRef.current(...queued);
+        } else {
+          setIsInitializing(false);
+        }
       }
     }, [
-      auth.token,
+      auth,
       buyNowId,
       buyNowVariant,
       cartStore,
@@ -501,6 +515,8 @@ const CheckoutClient = memo(
       shopStore,
       toast,
     ]);
+
+    initOrderRef.current = initOrder;
 
     const handleApplyCoupon = useCallback(
       async (codeToApply?: string) => {
@@ -584,8 +600,7 @@ const CheckoutClient = memo(
       if (
         auth.token &&
         addresses.length > 0 &&
-        didInitWithoutAddressRef.current &&
-        !isInitInFlightRef.current
+        didInitWithoutAddressRef.current
       ) {
         didInitWithoutAddressRef.current = false;
         initOrder();
@@ -602,75 +617,20 @@ const CheckoutClient = memo(
     const handleSelectAddress = useCallback(
       async (addressId: string) => {
         setSelectedAddress(addressId);
-        const address = addresses.find(
+        const address = (auth.addresses || []).find(
           (a: any) => (a._id || a.id) === addressId
         );
         if (!address || !auth.token) return;
 
-        try {
-          let currentItems: any[] = [];
-          if (isBuyNow && buyNowProduct) {
-            currentItems = [
-              {
-                product: buyNowProduct._id || buyNowProduct.id,
-                quantity: 1,
-                variant: buyNowProduct.variant,
-              },
-            ];
-          } else if (cartStore.cartItems.length > 0) {
-            currentItems = cartStore.cartItems.map((item) => ({
-              product: item.product?._id || item.product?.id,
-              quantity: item.quantity,
-              variant: item.product?.variant,
-            }));
-          } else if (initializedOrder?.orders) {
-            currentItems = initializedOrder.orders.flatMap((o: any) =>
-              (o.items || []).map((i: any) => ({
-                product: i.product?._id || i.product?.id || i.product,
-                quantity: i.quantity,
-                variant: i.variant,
-              }))
-            );
-          }
-
-          if (currentItems.length > 0) {
-            const activeSlot =
-              DELIVERY_SLOTS.find((s) => s.id === selectedSlotIdRef.current) ||
-              DELIVERY_SLOTS[0];
-            const payload: any = {
-              items: currentItems,
-              shippingAddress: address,
-              fulfillmentMode: fulfillmentModeRef.current,
-              ...(appliedCouponCodeRef.current ? { couponCode: appliedCouponCodeRef.current } : {}),
-              ...(useWalletRef.current ? { useWallet: true } : {}),
-              ...(fulfillmentModeRef.current !== "pickup" && activeSlot
-                ? { deliverySlot: activeSlot }
-                : {}),
-            };
-            const res = await orderStore.initializeOrder(payload);
-            if (res?.success) {
-              setInitializedOrder(res.data);
-              toast({
-                title: "Delivery address updated",
-                status: "success",
-                duration: 2000,
-              });
-            }
-          }
-        } catch (error) {
-          console.error("Failed to update order address", error);
-        }
+        selectedAddressRef.current = addressId;
+        await initOrder();
+        toast({
+          title: "Delivery address updated",
+          status: "success",
+          duration: 2000,
+        });
       },
-      [
-        addresses,
-        auth.token,
-        buyNowProduct,
-        cartStore.cartItems,
-        initializedOrder,
-        isBuyNow,
-        orderStore,
-        toast,
-      ]
+      [auth, initOrder, toast]
     );
 
     const handleAddNewAddress = useCallback(
@@ -688,13 +648,15 @@ const CheckoutClient = memo(
             duration: 2500,
             isClosable: true,
           });
-        } catch {
+        } catch (err: any) {
           toast({
             title: "Failed to add address",
+            description: err?.message,
             status: "error",
             duration: 3000,
             isClosable: true,
           });
+          throw err;
         }
       },
       [auth, handleSelectAddress, toast]
@@ -705,11 +667,15 @@ const CheckoutClient = memo(
         try {
           await auth.updateAddress(id, data);
           await auth.fetchAddresses();
-        } catch {
-          toast({ title: "Failed to update address", status: "error" });
+          if (selectedAddressRef.current === id) {
+            await initOrder();
+          }
+        } catch (err: any) {
+          toast({ title: "Failed to update address", description: err?.message, status: "error" });
+          throw err;
         }
       },
-      [auth, toast]
+      [auth, initOrder, toast]
     );
 
     const handleDeleteAddress = useCallback(
@@ -750,6 +716,29 @@ const CheckoutClient = memo(
         return;
       }
 
+      const chosenAddress = addresses.find((a: any) => (a._id || a.id) === selectedAddress);
+      if (chosenAddress && !getAddressPoint(chosenAddress) && fulfillmentModeRef.current !== "pickup") {
+        toast({
+          title: "Pick your address on the map",
+          description: "This saved address has no map location, so delivery cannot be calculated for it.",
+          status: "warning",
+          position: "top",
+        });
+        onAddressModalOpen();
+        return;
+      }
+
+      if (isInitInFlightRef.current || !initializedOrder?.orders?.length) {
+        toast({
+          title: "Updating your order total",
+          description: "Please check the amount and try again in a moment.",
+          status: "info",
+          duration: 2500,
+        });
+        if (!isInitInFlightRef.current) void initOrder();
+        return;
+      }
+
       setIsProcessing(true);
       let keepProcessing = false;
       try {
@@ -764,6 +753,7 @@ const CheckoutClient = memo(
           const payload: any = {
             shippingAddress: address,
             paymentMethod: "cod",
+            expectedTotal: pricingTotalRef.current,
             ...(initializedOrderIds.length > 0 ? { orderIds: initializedOrderIds } : {}),
           };
 
@@ -867,6 +857,7 @@ const CheckoutClient = memo(
 
           const paymentOrder = await stores.orderStore.createPaymentOrder({
             orderIds,
+            expectedTotal: pricingTotalRef.current,
           });
 
           if (!paymentOrder || !paymentOrder.success) {
@@ -930,11 +921,15 @@ const CheckoutClient = memo(
               } catch (err: any) {
                 setIsVerifyingPayment(false);
                 setIsProcessing(false);
+                const orderChanged = Number(err?.statusCode) === 409;
                 toast({
-                  title: "Payment Verification Failed",
+                  title: orderChanged ? "Order not placed" : "Payment Verification Failed",
                   description: err.message || "An unexpected error occurred.",
-                  status: "error",
+                  status: orderChanged ? "warning" : "error",
+                  duration: 9000,
+                  isClosable: true,
                 });
+                if (orderChanged) void initOrder();
               }
             },
             prefill: {
@@ -996,13 +991,18 @@ const CheckoutClient = memo(
           return;
         }
       } catch (error: any) {
+        const needsReview = Number(error?.statusCode) === 409;
         toast({
-          title: "Order Failed",
+          title: needsReview ? "Please review your order" : "Order Failed",
           description:
             error.message ||
             "Could not complete your order. Please try again.",
-          status: "error",
+          status: needsReview ? "warning" : "error",
+          duration: 6000,
+          isClosable: true,
         });
+        // Price, stock or shop status moved on: show the fresh total before the buyer retries
+        if (needsReview) void initOrder();
       } finally {
         if (!keepProcessing) {
           setIsProcessing(false);
@@ -1016,6 +1016,7 @@ const CheckoutClient = memo(
       auth.user?.phone,
       auth.user?.username,
       cartStore,
+      initOrder,
       initializedOrder,
       isBuyNow,
       isScriptLoaded,
@@ -1076,7 +1077,9 @@ const CheckoutClient = memo(
             `item-${idx}`;
 
           const matchedCart = cartStore.cartItems.find(
-            (c) => (c.product?._id || c.product?.id) === rawId
+            (c) =>
+              (c.product?._id || c.product?.id) === rawId &&
+              getVariantKey(c.product?.variant) === getVariantKey(item.variant)
           );
 
           const name =
@@ -1615,6 +1618,12 @@ const CheckoutClient = memo(
                             .filter(Boolean)
                             .join(", ")}
                         </Text>
+
+                        {!getAddressPoint(currentAddress) && (
+                          <Text fontSize="12px" fontWeight="600" color="orange.500" mb={2}>
+                            Pick this address on the map to use it for delivery
+                          </Text>
+                        )}
 
                         {(currentAddress.phone || auth.user?.phone) && (
                           <HStack
@@ -2403,8 +2412,8 @@ const CheckoutClient = memo(
                   _active={{
                     transform: "translateY(0)",
                   }}
-                  isLoading={isProcessing}
-                  loadingText="Processing Order..."
+                  isLoading={isProcessing || isInitializing}
+                  loadingText={isProcessing ? "Processing Order..." : "Updating total..."}
                   onClick={handlePlaceOrder}
                   leftIcon={<Icon as={FaLock} boxSize={3.5} />}
                 >
@@ -2517,8 +2526,8 @@ const CheckoutClient = memo(
               fontSize="sm"
               borderRadius="2xl"
               flexShrink={0}
-              isLoading={isProcessing}
-              loadingText="Processing..."
+              isLoading={isProcessing || isInitializing}
+              loadingText={isProcessing ? "Processing..." : "Updating..."}
               onClick={handlePlaceOrder}
               leftIcon={<Icon as={FaLock} boxSize={3} />}
               _hover={{ bg: cPrimaryHover }}

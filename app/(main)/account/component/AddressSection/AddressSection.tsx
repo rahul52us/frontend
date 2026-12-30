@@ -19,6 +19,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { FaMapMarkedAlt, FaPlus } from "react-icons/fa";
 import ConfirmationModal from "../../../../component/common/ConfirmationModal/ConfirmationModal";
 import stores from "../../../../store/stores";
+import { parseFormCoordinates } from "../../../../utils/addressCoordinates";
 import AddressCard from "./AddressCard/AddressCard";
 import AddressModal from "./AddressModal/AddressModal";
 
@@ -121,6 +122,7 @@ export const AddressesSection = memo(observer(() => {
       postalCode: data.postalCode,
       country: data.country,
       isDefault: data.isDefault === "on",
+      coordinates: parseFormCoordinates(data.coordinates),
     };
 
     try {
@@ -142,8 +144,8 @@ export const AddressesSection = memo(observer(() => {
         });
       }
       onClose();
-    } catch {
-      toast({ title: "Operation failed", description: "Could not save address", status: "error" });
+    } catch (err: any) {
+      toast({ title: "Could not save address", description: err?.message, status: "error" });
     }
   }, [auth, currentAddress, isEditing, onClose, toast]);
 

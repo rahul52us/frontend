@@ -61,9 +61,18 @@ export const ALLOWED_ORDER_TRANSITIONS: Record<string, string[]> = {
   return_rejected: [],
 };
 
-export const canTransitionOrderStatus = (fromStatus?: string, toStatus?: string): boolean => {
+/** Store pickup has no courier leg: a ready order is handed over at the counter. */
+const isPickupHandover = (from: string, to: string, fulfillmentMode?: string) =>
+  fulfillmentMode === "pickup" && from === "ready_to_ship" && to === "delivered";
+
+export const canTransitionOrderStatus = (
+  fromStatus?: string,
+  toStatus?: string,
+  fulfillmentMode?: string
+): boolean => {
   const from = String(fromStatus || "").trim().toLowerCase();
   const to = String(toStatus || "").trim().toLowerCase();
+  if (isPickupHandover(from, to, fulfillmentMode)) return true;
   const allowed = ALLOWED_ORDER_TRANSITIONS[from];
   return Boolean(allowed && allowed.includes(to));
 };
@@ -121,9 +130,14 @@ export const ALLOWED_ORDER_ITEM_TRANSITIONS: Record<string, string[]> = {
   cancelled: [],
 };
 
-export const canTransitionOrderItemStatus = (fromStatus?: string, toStatus?: string): boolean => {
+export const canTransitionOrderItemStatus = (
+  fromStatus?: string,
+  toStatus?: string,
+  fulfillmentMode?: string
+): boolean => {
   const from = String(fromStatus || "").trim().toLowerCase();
   const to = String(toStatus || "").trim().toLowerCase();
+  if (isPickupHandover(from, to, fulfillmentMode)) return true;
   const allowed = ALLOWED_ORDER_ITEM_TRANSITIONS[from];
   return Boolean(allowed && allowed.includes(to));
 };

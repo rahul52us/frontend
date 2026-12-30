@@ -75,10 +75,9 @@ export const SellerPurchaseDrawer: React.FC<SellerPurchaseDrawerProps> = ({
         paymentMode,
         notes: paymentNotes.trim() || undefined,
       });
-      const createdPaymentId = res.data?.data?.entry?.paymentId;
       toast({
-        title: createdPaymentId ? `Payment recorded (${createdPaymentId})` : "Payment recorded",
-        description: "The seller has been notified.",
+        title: "Payment sent to the seller",
+        description: res.data?.message,
         status: "success",
         duration: 3000,
         isClosable: true,
@@ -280,6 +279,26 @@ export const SellerPurchaseDrawer: React.FC<SellerPurchaseDrawerProps> = ({
                 )}
               </Box>
             )}
+            {(purchaseDetails?.paymentRequests || []).slice(0, 5).map((request) => (
+              <Box
+                key={request._id}
+                mb={3}
+                p={3}
+                borderRadius="xl"
+                borderWidth="1px"
+                borderColor={request.status === "pending" ? "orange.300" : "red.300"}
+                bg="var(--color-surface)"
+              >
+                <Text fontSize="xs" fontWeight="700" color="var(--color-text-primary)">
+                  {request.status === "pending"
+                    ? `${formatCurrency(request.amount)} is waiting for the seller's confirmation`
+                    : `Seller did not confirm your payment of ${formatCurrency(request.amount)}`}
+                </Text>
+                {request.rejectReason && (
+                  <Text fontSize="xs" color="var(--color-text-secondary)">{request.rejectReason}</Text>
+                )}
+              </Box>
+            ))}
             {loading ? (
               <VStack align="stretch" spacing={3}>
                 <Skeleton h="96px" borderRadius="xl" />

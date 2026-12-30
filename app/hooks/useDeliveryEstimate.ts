@@ -67,6 +67,7 @@ export function useDeliveryEstimate(
   const addressKey = useMemo(() => {
     if (!shippingAddress) return "";
     return JSON.stringify({
+      point: shippingAddress.location?.coordinates ?? "",
       lat: shippingAddress.latitude ?? shippingAddress.lat ?? shippingAddress.coordinates?.[1] ?? "",
       lng: shippingAddress.longitude ?? shippingAddress.lng ?? shippingAddress.coordinates?.[0] ?? "",
       id: shippingAddress._id || shippingAddress.id || "",

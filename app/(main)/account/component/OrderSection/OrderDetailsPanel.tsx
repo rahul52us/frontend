@@ -132,6 +132,14 @@ const OrderDetailsPanel = ({
           </HStack>
         </HStack>
 
+        {order?.refundDetails?.codRefund?.amount > 0 && (
+          <Text fontSize="xs" fontWeight="600" color="var(--color-text-secondary)" mb={1}>
+            {order.refundDetails.codRefund.status === "due"
+              ? `₹${INR_FORMATTER.format(order.refundDetails.codRefund.amount)} will be returned to you by the seller.`
+              : `The seller has returned ₹${INR_FORMATTER.format(order.refundDetails.codRefund.amount)} to you (${String(order.refundDetails.codRefund.mode || "cash").toUpperCase()}).`}
+          </Text>
+        )}
+
         {order?.refundDetails?.refundId && (
           <HStack justify="space-between" fontSize="xs" color="var(--color-text-secondary)" mb={1}>
             <Text>Refund Ref:</Text>

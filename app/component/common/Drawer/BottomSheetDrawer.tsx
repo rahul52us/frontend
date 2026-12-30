@@ -109,7 +109,9 @@ const BottomSheetDrawer = ({
       dragging = false;
 
       const inDragZone = !!target.closest("[data-sheet-drag-zone]");
-      eligible = inDragZone || !hasScrolledAncestor(target);
+      // e.g. a map, where dragging moves the map and not the sheet
+      const ownsDrag = !!target.closest("[data-no-sheet-drag]");
+      eligible = !ownsDrag && (inDragZone || !hasScrolledAncestor(target));
     };
 
     const onMove = (e: TouchEvent) => {

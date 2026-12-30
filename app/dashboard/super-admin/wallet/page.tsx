@@ -94,6 +94,7 @@ export default function SuperAdminWalletConfigPage() {
         const loaded: WalletConfigState = {
           referralEnabled: res.data.data.referralEnabled !== false,
           referralRewardRupees: Number(res.data.data.referralRewardRupees ?? 50),
+          minOrderForReferral: Number(res.data.data.minOrderForReferral ?? 300),
           cashbackEnabled: res.data.data.cashbackEnabled !== false,
           cashbackRatePercent: Number(res.data.data.cashbackRatePercent ?? 2),
           maxCashbackPerOrder: Number(res.data.data.maxCashbackPerOrder ?? 100),
@@ -259,6 +260,7 @@ export default function SuperAdminWalletConfigPage() {
         const nextSaved: WalletConfigState = {
           referralEnabled: res.data.data.referralEnabled !== false,
           referralRewardRupees: Number(res.data.data.referralRewardRupees ?? 50),
+          minOrderForReferral: Number(res.data.data.minOrderForReferral ?? 300),
           cashbackEnabled: res.data.data.cashbackEnabled !== false,
           cashbackRatePercent: Number(res.data.data.cashbackRatePercent ?? 2),
           maxCashbackPerOrder: Number(res.data.data.maxCashbackPerOrder ?? 100),
@@ -567,6 +569,24 @@ export default function SuperAdminWalletConfigPage() {
                   ))}
                 </HStack>
               </Box>
+
+              <FormControl mt={3} isDisabled={!config.referralEnabled}>
+                <FormLabel fontSize="11px" fontWeight="700" color={titleCol}>
+                  Minimum first order for the bonus (₹)
+                </FormLabel>
+                <NumberInput
+                  min={0}
+                  max={100000}
+                  size="sm"
+                  focusBorderColor="var(--color-primary)"
+                  value={config.minOrderForReferral}
+                  onChange={(_, val) =>
+                    setConfig((prev) => ({ ...prev, minOrderForReferral: Number.isFinite(val) ? val : 0 }))
+                  }
+                >
+                  <NumberInputField borderRadius="10px" bg={cardBg} borderColor={dashboardPalette.border} px={2} />
+                </NumberInput>
+              </FormControl>
 
               <Flex mt={3} pt={3} borderTop="1px dashed" borderColor={dashboardPalette.border} justify="space-between" align="center" fontSize="11px">
                 <Text color={mutedCol} fontWeight="600">Total Payout / Invite</Text>
