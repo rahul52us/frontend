@@ -19,6 +19,7 @@ import React, { useCallback, useEffect, useRef, useState, memo } from "react";
 import { FiCheck, FiMapPin, FiShare2, FiShoppingBag } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
+import { getProductPath, needsVariantChoice } from "../../../../utils/productSkus";
 import { shareContent } from "../../../../utils/shareUtils";
 import ProductLikeButton from "./ProductLikeButton";
 
@@ -117,6 +118,10 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
   const handleAddToCart = useCallback(async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isAdding || isOutOfStock) return;
+    if (needsVariantChoice(product)) {
+      router.push(getProductPath(product));
+      return;
+    }
     try {
       setIsAdding(true);
       await cartStore.addToCart(product);
@@ -130,7 +135,7 @@ const ProductCard = ({ product, i }: { product: any; i?: number }) => {
     } finally {
       setIsAdding(false);
     }
-  }, [cartStore, isAdding, isOutOfStock, product, showAddToCartToast]);
+  }, [cartStore, isAdding, isOutOfStock, product, router, showAddToCartToast]);
 
   const navigateToProduct = useCallback(() => {
     router.push(`/product?productId=${productId || _id}`);

@@ -11,6 +11,8 @@ import { observer } from "mobx-react-lite";
 import React, { useEffect, useMemo, useState } from "react";
 import ConfirmationModal from "../../../../component/common/ConfirmationModal/ConfirmationModal";
 import stores from "../../../../store/stores";
+import { getVariantLabel } from "../../../../utils/cartLine";
+import { hasSkus, withVariant } from "../../../../utils/productSkus";
 import { MerchantPageShell } from "../../common/merchantDashboardUI";
 import {
   CustomerDetailView,
@@ -1378,7 +1380,7 @@ const CustomersTab: React.FC = observer(() => {
           ? {
               ...item,
               [key]: value,
-              ...(key === "itemName" ? { productId: "", itemSource: "manual" as const } : {}),
+              ...(key === "itemName" ? { productId: "", variant: undefined, itemSource: "manual" as const } : {}),
             }
           : item,
       ),
@@ -1394,6 +1396,7 @@ const CustomersTab: React.FC = observer(() => {
               ...item,
               itemSource: "catalog",
               productId: product._id,
+              variant: product.variant,
               itemName: product.name,
               unitPrice:
                 typeof product.price === "number" && Number.isFinite(product.price)
@@ -1487,6 +1490,7 @@ const CustomersTab: React.FC = observer(() => {
       sanitizedItems.push({
         itemSource: item.itemSource || "manual",
         productId: item.itemSource === "catalog" ? item.productId : undefined,
+        ...(item.itemSource === "catalog" && item.variant ? { variant: item.variant } : {}),
         itemName,
         quantity,
         unitPrice,
@@ -1711,9 +1715,19 @@ const CustomersTab: React.FC = observer(() => {
           return;
         }
 
-        const suggestions: InventoryProductSuggestion[] = (response?.data?.products || []).map((product: any) => ({
+        // Every size/colour with its own stock is offered as its own item
+        const sellable = (response?.data?.products || []).flatMap((product: any) =>
+          hasSkus(product)
+            ? product.skus.map((sku: any) => ({
+                ...withVariant(product, sku.options),
+                name: `${product.name} (${getVariantLabel(sku.options)})`,
+              }))
+            : [{ ...product, variant: undefined }],
+        );
+        const suggestions: InventoryProductSuggestion[] = sellable.map((product: any) => ({
           _id: String(product?._id || ""),
           name: String(product?.name || ""),
+          variant: product?.variant,
           price:
             typeof product?.price === "number" || typeof product?.price === "string"
               ? Number(product.price)

@@ -41,6 +41,7 @@ import { useCartToast } from "../../../hooks/useCartToast";
 import { useStockAlert } from "../../../hooks/useStockAlert";
 import stores from "../../../store/stores";
 import { shareContent } from "../../../utils/shareUtils";
+import { findSku, getOptionGroups, hasSkus, withVariant } from "../../../utils/productSkus";
 import ProductCard from "../../products/components/ProductCard/ProductCard";
 import ProductAboutSection from "./ProductAboutSection";
 import ProductReviewsSection from "./ProductReviewsSection";
@@ -120,8 +121,8 @@ const DetailedProductPage = memo(
     const [product, setProduct] = useState<any>(null);
     const [loadFailed, setLoadFailed] = useState(false);
     const [retryCount, setRetryCount] = useState(0);
-    const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
-    const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
+    const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+    const [showMissing, setShowMissing] = useState(false);
     const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
     const [isAddingCart, setIsAddingCart] = useState(false);
     const [addedSuccess, setAddedSuccess] = useState(false);
@@ -153,6 +154,17 @@ const DetailedProductPage = memo(
 
           if (loadedProduct && (loadedProduct._id || loadedProduct.name || loadedProduct.title)) {
             setProduct(loadedProduct);
+            setShowMissing(false);
+            // Nothing to choose when only one value exists
+            setSelectedOptions(
+              hasSkus(loadedProduct)
+                ? Object.fromEntries(
+                    getOptionGroups(loadedProduct)
+                      .filter((group) => group.values.length === 1)
+                      .map((group) => [group.name, group.values[0]])
+                  )
+                : {}
+            );
 
             // Fetch related products
             if (loadedProduct.category) {
@@ -208,14 +220,48 @@ const DetailedProductPage = memo(
       };
     }, [productId, retryCount, shopStore, toast]);
 
+    // Price, stock and photo of the chosen size/colour
+    const activeProduct = useMemo(() => withVariant(product, selectedOptions), [product, selectedOptions]);
+    const missingOptions = useMemo(
+      () => (hasSkus(product) ? getOptionGroups(product).map((group) => group.name).filter((name) => !selectedOptions[name]) : []),
+      [product, selectedOptions]
+    );
+    const selectedSku = findSku(product, selectedOptions);
+    // Every option is picked, but the shop does not sell this combination
+    const isUnavailableCombination = hasSkus(product) && missingOptions.length === 0 && !selectedSku;
+
+    const handleSelectOption = useCallback((name: string, value: string) => {
+      setSelectedOptions((current) => {
+        const { [name]: previous, ...rest } = current;
+        return previous === value ? rest : { ...rest, [name]: value };
+      });
+    }, []);
+
+    /** Asks for the size/colour when it is still open. Returns true when the buyer can go on. */
+    const ensureOptionsChosen = useCallback(() => {
+      if (missingOptions.length === 0 && !isUnavailableCombination) return true;
+      setShowMissing(true);
+      toast({
+        title: isUnavailableCombination
+          ? "This combination is not available. Please choose another."
+          : `Please choose a ${missingOptions.join(" and ").toLowerCase()}`,
+        position: "top",
+        status: "warning",
+        duration: 2500,
+        isClosable: true,
+      });
+      document.getElementById("product-options")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }, [isUnavailableCombination, missingOptions, toast]);
+
     // Safely resolve product images
     const images = useMemo(() => {
-      if (!product) return [];
-      if (Array.isArray(product.images) && product.images.length > 0) {
-        return product.images;
+      if (!activeProduct) return [];
+      if (Array.isArray(activeProduct.images) && activeProduct.images.length > 0) {
+        return activeProduct.images;
       }
-      return product.image ? [product.image] : [];
-    }, [product]);
+      return activeProduct.image ? [activeProduct.image] : [];
+    }, [activeProduct]);
 
     const categoryName = useMemo(() => {
       if (!product) return "Products";
@@ -230,9 +276,9 @@ const DetailedProductPage = memo(
       isAlertSubscribed,
       isAlertLoading,
       handleToggleStockAlert,
-    } = useStockAlert(product);
-    const basePrice = Number(product?.price ?? product?.sellingPrice ?? 0);
-    const rawDiscountPrice = Number((product as any)?.discountPrice ?? 0);
+    } = useStockAlert(activeProduct, selectedSku?.key);
+    const basePrice = Number(activeProduct?.price ?? activeProduct?.sellingPrice ?? 0);
+    const rawDiscountPrice = Number(activeProduct?.discountPrice ?? 0);
     const hasValidDiscountPrice = rawDiscountPrice > 0 && rawDiscountPrice < basePrice;
     const finalPrice = hasValidDiscountPrice ? rawDiscountPrice : basePrice;
     const originalPrice = hasValidDiscountPrice
@@ -244,22 +290,11 @@ const DetailedProductPage = memo(
       : 0;
 
     const handleMobileAddToCart = useCallback(async () => {
-      if (isAddingCart || !product) return;
+      if (isAddingCart || !product || !ensureOptionsChosen()) return;
       try {
         setIsAddingCart(true);
-        const productWithVariant =
-          selectedColor || selectedSize
-            ? {
-                ...product,
-                variant: {
-                  ...(product.variant && typeof product.variant === "object" ? product.variant : {}),
-                  ...(selectedColor ? { color: selectedColor } : {}),
-                  ...(selectedSize ? { size: selectedSize } : {}),
-                },
-              }
-            : product;
-        await cartStore.addToCart(productWithVariant);
-        showAddToCartToast(productWithVariant);
+        await cartStore.addToCart(activeProduct);
+        showAddToCartToast(activeProduct);
         setAddedSuccess(true);
         setTimeout(() => setAddedSuccess(false), 1400);
       } catch (err: any) {
@@ -271,23 +306,22 @@ const DetailedProductPage = memo(
       } finally {
         setIsAddingCart(false);
       }
-    }, [cartStore, isAddingCart, product, selectedColor, selectedSize, showAddToCartToast, toast]);
+    }, [activeProduct, cartStore, ensureOptionsChosen, isAddingCart, product, showAddToCartToast, toast]);
 
     const handleMobileBuyNow = useCallback(async () => {
-      if (isBuyingNow || !product) return;
+      if (isBuyingNow || !product || !ensureOptionsChosen()) return;
       try {
         setIsBuyingNow(true);
         const params = new URLSearchParams({
           buyNow: "true",
           productId: String(product._id || product.id || ""),
         });
-        if (selectedColor) params.set("color", selectedColor);
-        if (selectedSize) params.set("size", selectedSize);
+        if (activeProduct?.variant) params.set("variant", JSON.stringify(activeProduct.variant));
         router.push(`/checkout?${params.toString()}`);
       } finally {
         setIsBuyingNow(false);
       }
-    }, [isBuyingNow, product, router, selectedColor, selectedSize]);
+    }, [activeProduct, ensureOptionsChosen, isBuyingNow, product, router]);
 
     const handleShare = useCallback(async () => {
       const pid = product?.productId || product?._id || product?.id;
@@ -506,7 +540,7 @@ const DetailedProductPage = memo(
             p={{ base: 2.5, sm: 3.5, md: 4 }}
             boxShadow="2xs"
           >
-            <ProductImageViewer images={images} />
+            <ProductImageViewer key={selectedSku?.image || "default"} images={images} />
           </Box>
 
           {/* RIGHT COLUMN: Product Details & Buy Box */}
@@ -520,11 +554,10 @@ const DetailedProductPage = memo(
               boxShadow="2xs"
             >
               <ProductDetailsSection
-                product={product}
-                selectedColor={selectedColor}
-                onSelectColor={setSelectedColor}
-                selectedSize={selectedSize}
-                onSelectSize={setSelectedSize}
+                product={isUnavailableCombination ? { ...activeProduct, stock: 0 } : activeProduct}
+                selectedOptions={selectedOptions}
+                onSelectOption={handleSelectOption}
+                missingOptions={showMissing ? missingOptions : undefined}
               />
             </Box>
 
@@ -537,15 +570,9 @@ const DetailedProductPage = memo(
               boxShadow="2xs"
             >
               <ProductBuyBox
-                product={product}
-                selectedVariant={
-                  selectedColor || selectedSize
-                    ? {
-                        ...(selectedColor ? { color: selectedColor } : {}),
-                        ...(selectedSize ? { size: selectedSize } : {}),
-                      }
-                    : undefined
-                }
+                product={activeProduct}
+                skuKey={selectedSku?.key}
+                onBeforeBuy={ensureOptionsChosen}
               />
             </Box>
           </VStack>

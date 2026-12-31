@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import stores from "../store/stores";
 
-export function useStockAlert(product: any) {
+/** `skuKey` is the chosen size/colour when the product keeps stock for each one. */
+export function useStockAlert(product: any, skuKey?: string) {
   const { auth: authStore } = stores;
   const router = useRouter();
   const toast = useToast();
@@ -15,6 +16,7 @@ export function useStockAlert(product: any) {
   const [isLoading, setIsLoading] = useState(false);
 
   const targetProductId = String(product?.productId || product?._id || product?.id || "").trim();
+  const alertUrl = `/product/${encodeURIComponent(targetProductId)}/stock-alert${skuKey ? `?sku=${encodeURIComponent(skuKey)}` : ""}`;
   const isOutOfStock = Number(product?.stock ?? 1) <= 0;
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function useStockAlert(product: any) {
     }
     let cancelled = false;
     axios
-      .get(`/product/${encodeURIComponent(targetProductId)}/stock-alert`)
+      .get(alertUrl)
       .then((res) => {
         if (!cancelled) {
           setIsSubscribed(Boolean(res?.data?.data?.subscribed));
@@ -34,7 +36,7 @@ export function useStockAlert(product: any) {
     return () => {
       cancelled = true;
     };
-  }, [authStore.user, isOutOfStock, targetProductId]);
+  }, [alertUrl, authStore.user, isOutOfStock, targetProductId]);
 
   const toggleStockAlert = useCallback(async () => {
     if (!targetProductId || isLoading) return;
@@ -51,7 +53,7 @@ export function useStockAlert(product: any) {
     try {
       setIsLoading(true);
       if (isSubscribed) {
-        await axios.delete(`/product/${encodeURIComponent(targetProductId)}/stock-alert`);
+        await axios.delete(alertUrl);
         setIsSubscribed(false);
         toast({
           title: "Stock alert removed",
@@ -60,7 +62,7 @@ export function useStockAlert(product: any) {
           isClosable: true,
         });
       } else {
-        const res = await axios.post(`/product/${encodeURIComponent(targetProductId)}/stock-alert`);
+        const res = await axios.post(alertUrl);
         const data = res?.data?.data;
         if (data?.alreadyInStock) {
           toast({
@@ -93,7 +95,7 @@ export function useStockAlert(product: any) {
     } finally {
       setIsLoading(false);
     }
-  }, [authStore.user, isLoading, isSubscribed, targetProductId, router, toast]);
+  }, [alertUrl, authStore.user, isLoading, isSubscribed, targetProductId, router, toast]);
 
   return {
     isOutOfStock,

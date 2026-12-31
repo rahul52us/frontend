@@ -59,6 +59,7 @@ import {
 import categoryStore from '../../../../store/categoryStore/categoryStore';
 import { shopStore } from '../../../../store/shopStore/shopStore';
 import stores from '../../../../store/stores';
+import { getProductPath, needsVariantChoice } from "../../../../utils/productSkus";
 
 /* ============================================================
    Types + dummy data
@@ -71,6 +72,7 @@ interface Tint { l: string; d: string }
 interface Product {
   id: string;
   productId?: string;
+  skus?: any[];
   name: string;
   category: ShopCategory;
   price: number;
@@ -1119,6 +1121,10 @@ const BentoGridSection = observer(() => {
   const addToCart = useCallback(async (id: string, qty = 1) => {
     const target = liveProducts.find((p) => p.id === id);
     if (!target) return;
+    if (needsVariantChoice(target)) {
+      router.push(getProductPath(target));
+      return;
+    }
     setCart((c) => ({ ...c, [id]: Math.min(10, (c[id] || 0) + qty) }));
     setJustAdded(id);
     if (addTimer.current) clearTimeout(addTimer.current);
@@ -1147,7 +1153,7 @@ const BentoGridSection = observer(() => {
         duration: 2500,
       });
     }
-  }, [cartStore, liveProducts, toast]);
+  }, [cartStore, liveProducts, router, toast]);
 
   const setQty = useCallback((id: string, qty: number) => {
     setCart((c) => {
@@ -1201,6 +1207,7 @@ const BentoGridSection = observer(() => {
           return {
             id: String(p._id || p.id || idx),
             productId: p.productId ? String(p.productId) : undefined,
+            skus: p.skus,
             name: String(p.name || 'Product'),
             category: (p.category?.name || 'Electronics') as ShopCategory,
             price: effectivePrice,

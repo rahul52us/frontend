@@ -34,6 +34,7 @@ import {
 } from "react-icons/fi";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
+import { getProductPath, needsVariantChoice } from "../../../../utils/productSkus";
 import { shareContent } from "../../../../utils/shareUtils";
 
 const INR_FORMATTER = new Intl.NumberFormat("en-IN");
@@ -753,6 +754,10 @@ const ShopCard: React.FC<ShopCardProps> = ({
                         isLoading={addingProductId === pid}
                         onClick={async (e) => {
                           e.stopPropagation();
+                          if (needsVariantChoice(prod)) {
+                            router.push(getProductPath(prod));
+                            return;
+                          }
                           try {
                             setAddingProductId(pid);
                             await cartStore.addToCart(prod);

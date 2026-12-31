@@ -3,6 +3,7 @@ import { useDisclosure } from "@chakra-ui/react";
 import stores from "../../../../store/stores";
 import * as Yup from "yup";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "../../../products/utils/stockThreshold";
+import { buildStockPayload } from "../../../products/utils/skuForm";
 
 
 
@@ -87,7 +88,9 @@ export const useProductEdit = (onRefresh: () => void) => {
                   )
                 : [],
             isAdmin: true, // Super Admin is always admin
-            variants: editProduct ? editProduct.variants : [],
+            variants: editProduct.variants || [],
+            skus: editProduct.skus || [],
+            hasSkuStock: (editProduct.skus || []).length > 0,
             discountPrice: editProduct.discountPrice ?? "",
             price: editProduct.price ?? "",
             stock: editProduct.stock ?? 0,
@@ -111,6 +114,8 @@ export const useProductEdit = (onRefresh: () => void) => {
             subCategories: [],
             isAdmin: true, // Super Admin is always admin
             variants: [],
+            skus: [],
+            hasSkuStock: false,
             offers: []
         };
 
@@ -126,6 +131,7 @@ export const useProductEdit = (onRefresh: () => void) => {
 
             const payload = {
                 ...values,
+                ...buildStockPayload(values, editProduct),
                 discountPrice:
                     values.discountPrice === "" || values.discountPrice === null || values.discountPrice === undefined
                         ? null

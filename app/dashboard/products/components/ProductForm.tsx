@@ -59,6 +59,7 @@ import { useMerchantFormSx } from "../../shop/component/merchantTheme";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "../utils/stockThreshold";
 import CustomDrawer from "../../../component/common/Drawer/CustomDrawer";
 import FreebieProductModal from "./FreebieProductModal";
+import SkuStockEditor from "./SkuStockEditor";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -1100,7 +1101,12 @@ const ProductForm: React.FC<ProductFormProps> = ({
                           {({ field, form }: any) => (
                             <FormControl isRequired isInvalid={Boolean(form.errors.stock && form.touched.stock)}>
                               <FormLabel>Stock quantity</FormLabel>
-                              <Input {...field} type="number" min={0} placeholder="0" {...sharedInputStyles} />
+                              <Input {...field} type="number" min={0} placeholder="0" isReadOnly={form.values.hasSkuStock} {...sharedInputStyles} />
+                              {form.values.hasSkuStock ? (
+                                <Text mt={1} fontSize="xs" color={textMuted}>
+                                  Total of all options. Change it in Variants &amp; Tags.
+                                </Text>
+                              ) : null}
                               <FormErrorMessage>{getErrorText(form.errors.stock)}</FormErrorMessage>
                             </FormControl>
                           )}
@@ -1665,6 +1671,13 @@ const ProductForm: React.FC<ProductFormProps> = ({
                           </VStack>
                         )}
                       </FieldArray>
+
+                      <SkuStockEditor
+                        formik={formik}
+                        inputProps={sharedInputStyles}
+                        getImageUrl={getProductImage}
+                        colors={{ border, surface, surfaceMuted, text, textMuted, textSoft, danger, dangerSoft }}
+                      />
                     </VStack>
                   );
 
@@ -2066,6 +2079,7 @@ const ProductForm: React.FC<ProductFormProps> = ({
                             type="number"
                             min={0}
                             placeholder="e.g. 25"
+                            isReadOnly={form.values.hasSkuStock}
                             h="44px"
                             {...sharedInputStyles}
                           />

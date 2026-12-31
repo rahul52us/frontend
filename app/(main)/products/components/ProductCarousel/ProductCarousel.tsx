@@ -24,6 +24,7 @@ import { useCartToast } from '../../../../hooks/useCartToast';
 import { useHorizontalScroll } from '../../../../hooks/useHorizontalScroll';
 import { shopStore } from '../../../../store/shopStore/shopStore';
 import stores from '../../../../store/stores';
+import { getProductPath, needsVariantChoice } from "../../../../utils/productSkus";
 
 const INR_FORMATTER = new Intl.NumberFormat('en-IN');
 
@@ -546,6 +547,10 @@ const ProductCarousel = observer(() => {
     async (product: Product) => {
       try {
         const productToAdd = product.raw || product;
+        if (needsVariantChoice(productToAdd)) {
+          router.push(getProductPath(productToAdd));
+          return;
+        }
         await cartStore.addToCart(productToAdd);
         showAddToCartToast(productToAdd);
       } catch (err: any) {
@@ -559,7 +564,7 @@ const ProductCarousel = observer(() => {
         });
       }
     },
-    [cartStore, showAddToCartToast, toast]
+    [cartStore, router, showAddToCartToast, toast]
   );
 
   const handleViewAllProducts = useCallback(() => {

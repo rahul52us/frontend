@@ -1,6 +1,7 @@
 "use client";
 
 import { getVariantKey } from "../../utils/cartLine";
+import { withVariant } from "../../utils/productSkus";
 import { Portal } from "@chakra-ui/react";
 
 import { Capacitor } from "@capacitor/core";
@@ -171,13 +172,22 @@ const CheckoutClient = memo(
     const isBuyNow = searchParams.get("buyNow") === "true";
     const buyNowColor = searchParams.get("color") || "";
     const buyNowSize = searchParams.get("size") || "";
+    const buyNowOptions = searchParams.get("variant") || "";
     const buyNowVariant = useMemo(() => {
+      if (buyNowOptions) {
+        try {
+          const parsed = JSON.parse(buyNowOptions);
+          if (parsed && typeof parsed === "object") return parsed as Record<string, string>;
+        } catch {
+          // A broken link is treated like one without a choice
+        }
+      }
       if (!buyNowColor && !buyNowSize) return undefined;
       return {
         ...(buyNowColor ? { color: buyNowColor } : {}),
         ...(buyNowSize ? { size: buyNowSize } : {}),
       };
-    }, [buyNowColor, buyNowSize]);
+    }, [buyNowColor, buyNowOptions, buyNowSize]);
 
     const [buyNowProduct, setBuyNowProduct] = useState<any>(null);
     const [selectedAddress, setSelectedAddress] = useState<string>("");
@@ -524,10 +534,11 @@ const CheckoutClient = memo(
         if (!code || couponLoading) return;
 
         const itemsPayload = isBuyNow && buyNowProduct
-          ? [{ product: buyNowProduct._id || buyNowProduct.id, quantity: 1 }]
+          ? [{ product: buyNowProduct._id || buyNowProduct.id, quantity: 1, ...(buyNowVariant ? { variant: buyNowVariant } : {}) }]
           : cartStore.cartItems.map((item) => ({
               product: item.product?._id || item.product?.id,
               quantity: item.quantity || 1,
+              ...(item.product?.variant ? { variant: item.product.variant } : {}),
             }));
 
         if (itemsPayload.length === 0) return;
@@ -572,7 +583,7 @@ const CheckoutClient = memo(
           setCouponLoading(false);
         }
       },
-      [buyNowProduct, cartStore.cartItems, couponInput, couponLoading, couponStorageKey, initOrder, isBuyNow, toast]
+      [buyNowProduct, buyNowVariant, cartStore.cartItems, couponInput, couponLoading, couponStorageKey, initOrder, isBuyNow, toast]
     );
 
     const handleRemoveCoupon = useCallback(async () => {
@@ -1033,16 +1044,17 @@ const CheckoutClient = memo(
     const displayItems = useMemo(() => {
       // 1. Buy Now Mode
       if (isBuyNow && buyNowProduct) {
-        const rawBase = Number(buyNowProduct.price ?? 0);
-        const rawDisc = Number(buyNowProduct.discountPrice ?? 0);
+        const chosenProduct = withVariant(buyNowProduct, buyNowVariant);
+        const rawBase = Number(chosenProduct.price ?? 0);
+        const rawDisc = Number(chosenProduct.discountPrice ?? 0);
         const price =
           Number.isFinite(rawDisc) && rawDisc > 0 && (rawBase <= 0 || rawDisc < rawBase)
             ? rawDisc
             : rawBase;
         const img =
-          buyNowProduct.images?.[0]?.url ||
-          buyNowProduct.images?.[0] ||
-          buyNowProduct.image ||
+          chosenProduct.images?.[0]?.url ||
+          chosenProduct.images?.[0] ||
+          chosenProduct.image ||
           FALLBACK_IMAGE;
 
         return [
@@ -1057,7 +1069,7 @@ const CheckoutClient = memo(
             quantity: 1,
             unitPrice: price,
             total: price,
-            variant: buyNowProduct.variant,
+            variant: chosenProduct.variant,
           },
         ];
       }
@@ -1164,7 +1176,7 @@ const CheckoutClient = memo(
           variant: p.variant,
         };
       });
-    }, [isBuyNow, buyNowProduct, initializedOrder, cartStore.cartItems]);
+    }, [isBuyNow, buyNowProduct, buyNowVariant, initializedOrder, cartStore.cartItems]);
 
     const currentAddressForEstimate = useMemo(() => {
       return (

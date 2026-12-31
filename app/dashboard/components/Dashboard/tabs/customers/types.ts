@@ -101,6 +101,8 @@ export type BuyerSaleRecord = {
 export type SaleFormItem = {
   itemSource: "catalog" | "manual";
   productId?: string;
+  /** Size/colour of a product that keeps separate stock for each */
+  variant?: Record<string, string>;
   itemName: string;
   quantity: string;
   unitPrice: string;
@@ -115,6 +117,7 @@ export type InventoryProductSuggestion = {
   stock?: number;
   brand?: string;
   sku?: string;
+  variant?: Record<string, string>;
 };
 
 export type LedgerSummary = {

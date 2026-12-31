@@ -381,7 +381,7 @@ const SellerOverview = observer(() => {
         icon: FiPackage,
         color: metrics.lowStockProducts > 0 ? dashboardPalette.danger : dashboardPalette.success,
         bg: "rgba(239, 107, 107, 0.14)",
-        href: "/dashboard/products",
+        href: "/dashboard/stock",
       },
       {
         label: "Delivered Orders",

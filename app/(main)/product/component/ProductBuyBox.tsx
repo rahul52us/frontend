@@ -23,7 +23,7 @@ import { useStockAlert } from "../../../hooks/useStockAlert";
 const DEFAULT_OFFERS: string[] = [];
 
 const ProductBuyBox = memo(
-  observer(({ product, selectedVariant }: { product: any; selectedVariant?: Record<string, string> }) => {
+  observer(({ product, skuKey, onBeforeBuy }: { product: any; skuKey?: string; onBeforeBuy?: () => boolean }) => {
     const { cartStore } = stores;
     const { showAddToCartToast } = useCartToast();
     const router = useRouter();
@@ -35,7 +35,7 @@ const ProductBuyBox = memo(
       isAlertSubscribed,
       isAlertLoading,
       handleToggleStockAlert,
-    } = useStockAlert(product);
+    } = useStockAlert(product, skuKey);
 
     const { brand, _id, id } = product || {};
 
@@ -45,14 +45,11 @@ const ProductBuyBox = memo(
     const dividerColor = useColorModeValue("gray.100", "gray.700");
 
     const handleAddToCart = useCallback(async () => {
-      if (isOutOfStock || isAdding || !product) return;
+      if (isOutOfStock || isAdding || !product || onBeforeBuy?.() === false) return;
       try {
         setIsAdding(true);
-        const productWithVariant = selectedVariant
-          ? { ...product, variant: { ...(product.variant || {}), ...selectedVariant } }
-          : product;
-        await cartStore.addToCart(productWithVariant);
-        showAddToCartToast(productWithVariant);
+        await cartStore.addToCart(product);
+        showAddToCartToast(product);
       } catch (err: any) {
         toast({
           title: "Unable to add to cart",
@@ -64,18 +61,17 @@ const ProductBuyBox = memo(
       } finally {
         setIsAdding(false);
       }
-    }, [cartStore, isAdding, isOutOfStock, product, selectedVariant, showAddToCartToast, toast]);
+    }, [cartStore, isAdding, isOutOfStock, onBeforeBuy, product, showAddToCartToast, toast]);
 
     const handleBuyNow = useCallback(async () => {
-      if (isOutOfStock || !product) return;
+      if (isOutOfStock || !product || onBeforeBuy?.() === false) return;
       const params = new URLSearchParams({
         buyNow: "true",
         productId: String(_id || id),
       });
-      if (selectedVariant?.color) params.set("color", selectedVariant.color);
-      if (selectedVariant?.size) params.set("size", selectedVariant.size);
+      if (product.variant) params.set("variant", JSON.stringify(product.variant));
       router.push(`/checkout?${params.toString()}`);
-    }, [id, isOutOfStock, product, router, selectedVariant, _id]);
+    }, [id, isOutOfStock, onBeforeBuy, product, router, _id]);
 
     const sellerCompany = typeof product?.company === "object" ? product.company : null;
     const sellerCompanyId =

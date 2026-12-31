@@ -13,13 +13,15 @@ import {
 } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { observer } from "mobx-react-lite";
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useMemo } from "react";
 import { FiCheckCircle } from "react-icons/fi";
 import ProductColorSelector from "../../individual-product/component/ProductColorSelector/ProductColorSelector";
 import ProductPrice from "../../individual-product/component/ProductPrice/ProductPrice";
 import ProductRating from "../../individual-product/component/ProductRating/ProductRating";
 import ProductSizeSelector from "../../individual-product/component/ProductSizeSelector/ProductSizeSelector";
 import ReturnExchange from "../../individual-product/component/ReturnExchange/ReturnExchange";
+import { getOptionGroups, hasPriceRange } from "../../../utils/productSkus";
+import ProductOptionSelector from "./ProductOptionSelector";
 
 interface Product {
   name?: string;
@@ -54,16 +56,14 @@ const ProductDetailsSection = memo(
   observer(
     ({
       product,
-      selectedColor: controlledColor,
-      onSelectColor,
-      selectedSize: controlledSize,
-      onSelectSize,
+      selectedOptions,
+      onSelectOption,
+      missingOptions,
     }: {
       product: Product;
-      selectedColor?: string;
-      onSelectColor?: (val: string) => void;
-      selectedSize?: string;
-      onSelectSize?: (val: string) => void;
+      selectedOptions: Record<string, string>;
+      onSelectOption: (name: string, value: string) => void;
+      missingOptions?: string[];
     }) => {
       const {
       name,
@@ -83,13 +83,6 @@ const ProductDetailsSection = memo(
       sku,
       weight,
     } = product || {};
-
-    const [internalColor, setInternalColor] = useState<string | undefined>(undefined);
-    const [internalSize, setInternalSize] = useState<string | undefined>(undefined);
-    const selectedColor = controlledColor ?? internalColor;
-    const setSelectedColor = onSelectColor ?? setInternalColor;
-    const selectedSize = controlledSize ?? internalSize;
-    const setSelectedSize = onSelectSize ?? setInternalSize;
 
     // Hoisted Theme Tokens
     const dividerColor = useColorModeValue("gray.100", "gray.700");
@@ -122,6 +115,10 @@ const ProductDetailsSection = memo(
         : category || "General";
     }, [category]);
 
+    const hasOptions = getOptionGroups(product).length > 0;
+    const isPriceFrom = hasPriceRange(product) && !(product as any)?.variant;
+
+    // Older products only describe their own colour and size
     const colors = useMemo(() => {
       return productDetails?.color ? [productDetails.color] : [];
     }, [productDetails?.color]);
@@ -207,6 +204,11 @@ const ProductDetailsSection = memo(
 
         {/* Price Display */}
         <Box>
+          {isPriceFrom && (
+            <Text fontSize="xs" color={mutedText} fontWeight="600">
+              Price depends on the option you choose
+            </Text>
+          )}
           <ProductPrice
             price={currentPrice}
             discount={discount}
@@ -215,22 +217,30 @@ const ProductDetailsSection = memo(
         </Box>
 
         {/* Variant Selectors (Color & Size) */}
-        {(colors.length > 0 || sizes.length > 0) && (
+        {hasOptions && (
+          <ProductOptionSelector
+            product={product}
+            selected={selectedOptions}
+            onSelect={onSelectOption}
+            missing={missingOptions}
+          />
+        )}
+        {!hasOptions && (colors.length > 0 || sizes.length > 0) && (
           <Box pt={1}>
             {colors.length > 0 && (
               <Box mb={3}>
                 <ProductColorSelector
                   colors={colors}
-                  selectedColor={selectedColor}
-                  onSelect={setSelectedColor}
+                  selectedColor={selectedOptions.color}
+                  onSelect={(value: string) => onSelectOption("color", value)}
                 />
               </Box>
             )}
             {sizes.length > 0 && (
               <ProductSizeSelector
                 sizes={sizes}
-                selectedSize={selectedSize}
-                onSelect={setSelectedSize}
+                selectedSize={selectedOptions.size}
+                onSelect={(value: string) => onSelectOption("size", value)}
               />
             )}
           </Box>

@@ -68,6 +68,7 @@ import ProductDetailView from "./components/ProductDetailView";
 import ProductForm from "./components/ProductForm";
 import { SearchableCategorySelect } from "../components/common/SearchableCategorySelect";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "./utils/stockThreshold";
+import { buildStockPayload } from "./utils/skuForm";
 
 const emptyToUndefined = (value: any, originalValue: any) =>
   originalValue === "" || originalValue === null || originalValue === undefined ? undefined : value;
@@ -148,6 +149,9 @@ const defaultProductValues = {
   isFeatured: false,
   isActive: true,
   images: [],
+  variants: [],
+  skus: [],
+  hasSkuStock: false,
   latitude: "",
   longitude: "",
 };
@@ -402,6 +406,9 @@ const ProductsPage = observer(() => {
     return {
       ...defaultProductValues,
       ...item,
+      variants: item.variants || [],
+      skus: item.skus || [],
+      hasSkuStock: (item.skus || []).length > 0,
       productDetails: toKeyValueArray(item.productDetails),
       information: toKeyValueArray(item.information),
       discountPrice: item.discountPrice ?? "",
@@ -502,7 +509,7 @@ const ProductsPage = observer(() => {
           values.discountPrice === "" || values.discountPrice === null || values.discountPrice === undefined
             ? null
             : Number(values.discountPrice),
-        stock: Number(values.stock),
+        ...buildStockPayload(values, products.find((p) => String(p._id) === String(selectedProductId))),
         lowStockThreshold: Number(values.lowStockThreshold || DEFAULT_LOW_STOCK_THRESHOLD),
         deliveryBy: values.deliveryBy === "seller" ? "seller" : "platform",
         selfDeliveryFee: Math.max(0, Number(values.selfDeliveryFee || 0)),

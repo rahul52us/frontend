@@ -35,6 +35,7 @@ import {
 import { authentication } from "../../../../config/utils/routes";
 import { useCartToast } from "../../../../hooks/useCartToast";
 import stores from "../../../../store/stores";
+import { getProductPath, needsVariantChoice } from "../../../../utils/productSkus";
 import BottomSheetDrawer from "../../../common/Drawer/BottomSheetDrawer";
 import useRegisterOverlay from "../../../../hooks/useRegisterOverlay";
 
@@ -90,6 +91,11 @@ const WishlistDrawer = observer(({ isOpen, onClose }: WishlistDrawerProps) => {
     if (!auth.user) {
       onClose();
       router.push(authentication.login);
+      return;
+    }
+    if (needsVariantChoice(product)) {
+      onClose();
+      router.push(getProductPath(product));
       return;
     }
     try {

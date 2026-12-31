@@ -143,7 +143,7 @@ export const SaleRecordModal: React.FC<SaleRecordModalProps> = ({
         <VStack align="stretch" spacing={0}>
           {saleItemSuggestions.map((product, suggestionIndex) => (
             <Box
-              key={product._id}
+              key={`${product._id}-${product.name}`}
               px={3}
               py={2.5}
               cursor="pointer"

@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from "mobx";
 import axios from "axios";
 import { AUTH_TOKEN } from "../../config/utils/variables";
 import { getCartLineKey, getCartProductId } from "../../utils/cartLine";
+import { needsVariantChoice, withVariant } from "../../utils/productSkus";
 
 export interface CartItem {
     _id?: string; // Optional for local items
@@ -104,7 +105,7 @@ class CartStore {
                     // Map backend items to store format
                     this.cartItems = backendCart.items.map((item: any) => ({
                         product: item.product
-                            ? { ...item.product, variant: item.variant || undefined }
+                            ? withVariant({ ...item.product, variant: item.variant || undefined }, item.variant)
                             : item.product,
                         quantity: item.quantity
                     }));
@@ -120,6 +121,9 @@ class CartStore {
     };
 
     addToCart = async (product: any, quantity: number = 1) => {
+        if (needsVariantChoice(product)) {
+            throw new Error("Please open the product and choose an option first.");
+        }
         this.loading = true;
         const previousItems = this.cartItems.map((item) => ({ ...item }));
         try {
