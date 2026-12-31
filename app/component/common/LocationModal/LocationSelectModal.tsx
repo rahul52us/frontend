@@ -44,6 +44,7 @@ import {
   FiSearch,
 } from "react-icons/fi";
 import stores from "../../../store/stores";
+import { lookupPoint, MapPlace, MapPoint, openSuggestion } from "../../../utils/mapAddress";
 
 interface LocationSelectModalProps {
   isOpen: boolean;
@@ -64,7 +65,6 @@ export const LocationSelectModal = observer(
     const [isSwitching, setIsSwitching] = useState<string | null>(null);
 
     const autocompleteServiceRef = useRef<any>(null);
-    const geocoderRef = useRef<any>(null);
 
     // Dynamically load Google Maps Places Script
     useEffect(() => {
@@ -81,14 +81,12 @@ export const LocationSelectModal = observer(
           script.onload = () => {
             if ((window as any).google?.maps?.places) {
               autocompleteServiceRef.current = new (window as any).google.maps.places.AutocompleteService();
-              geocoderRef.current = new (window as any).google.maps.Geocoder();
             }
           };
           document.head.appendChild(script);
         }
       } else if ((window as any).google?.maps?.places) {
         autocompleteServiceRef.current = new (window as any).google.maps.places.AutocompleteService();
-        geocoderRef.current = new (window as any).google.maps.Geocoder();
       }
     }, []);
 
@@ -170,67 +168,69 @@ export const LocationSelectModal = observer(
       }
     };
 
-    // 2. Select Google Place Prediction & Geocode to set Default
+    // Saves a map point as the delivery location, with the full address the map has for it
+    const saveMapPoint = async (point: MapPoint, successTitle: string, known?: MapPlace) => {
+      const place = await lookupPoint(point, known);
+      if (!place.city) {
+        toast({
+          title: "Could not find an address here",
+          description: "Please search and select your city or area.",
+          status: "warning",
+          duration: 3500,
+          isClosable: true,
+          position: "top",
+        });
+        return;
+      }
+      await auth.updateCurrentLocation({
+        coordinates: [Number(point.lng.toFixed(6)), Number(point.lat.toFixed(6))],
+        address: place.line1,
+        city: place.city,
+        state: place.state,
+        postalCode: place.postalCode,
+        area: place.line1.split(",")[0].slice(0, 150),
+      });
+      toast({
+        title: successTitle,
+        description: `Deliver to: ${Array.from(new Set([place.line1, place.city])).join(", ")}`,
+        status: "success",
+        duration: 2500,
+        isClosable: true,
+        position: "top",
+      });
+      onClose();
+    };
+
+    const showLocationError = (err: any) =>
+      toast({
+        title: "Could not update your location",
+        description: err?.message || "Please try again",
+        status: "error",
+        duration: 3500,
+        isClosable: true,
+        position: "top",
+      });
+
+    // 2. Select a searched place & set it as default
     const handleSelectGooglePlace = async (prediction: any) => {
       setIsLocating(true);
       try {
-        if (!geocoderRef.current) {
-          geocoderRef.current = new (window as any).google.maps.Geocoder();
-        }
-
-        geocoderRef.current.geocode(
-          { placeId: prediction.place_id },
-          async (results: any, status: any) => {
-            if (status === "OK" && results?.[0]) {
-              const res = results[0];
-              const lat = res.geometry.location.lat();
-              const lng = res.geometry.location.lng();
-
-              let city = "";
-              let state = "";
-              let postalCode = "";
-              let area = "";
-
-              for (const comp of res.address_components) {
-                if (comp.types.includes("locality")) city = comp.long_name;
-                else if (!city && comp.types.includes("administrative_area_level_2"))
-                  city = comp.long_name;
-                if (comp.types.includes("administrative_area_level_1")) state = comp.long_name;
-                if (comp.types.includes("postal_code")) postalCode = comp.long_name;
-                if (comp.types.includes("sublocality") || comp.types.includes("neighborhood"))
-                  area = comp.long_name;
-              }
-
-              const fullAddress = res.formatted_address;
-
-              await auth.updateCurrentLocation({
-                coordinates: [lng, lat],
-                address: fullAddress,
-                city,
-                state,
-                postalCode,
-                area: area || city,
-              });
-
-              toast({
-                title: "Location updated & set as default",
-                description: `Deliver to: ${[area, city].filter(Boolean).join(", ") || fullAddress}`,
-                status: "success",
-                duration: 2500,
-                isClosable: true,
-                position: "top",
-              });
-              onClose();
-            }
-            setIsLocating(false);
-          }
-        );
-      } catch {
+        const found = await openSuggestion({
+          id: prediction.place_id,
+          placeId: prediction.place_id,
+          title: prediction.description,
+          subtitle: "",
+        });
+        if (!found) throw new Error("We could not open that place. Please try another one.");
+        await saveMapPoint(found.point, "Location updated & set as default", found.known);
+      } catch (err) {
+        showLocationError(err);
+      } finally {
         setIsLocating(false);
       }
     };
 
-    // 3. Browser GPS "Use Current Location" (Google Maps Reverse Geocoding)
+    // 3. Browser GPS "Use Current Location"
     const handleUseCurrentLocation = () => {
       if (!navigator.geolocation) {
         toast({
@@ -244,83 +244,15 @@ export const LocationSelectModal = observer(
 
       setIsLocating(true);
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-
+        async ({ coords }) => {
           try {
-            if (!geocoderRef.current && (window as any).google?.maps) {
-              geocoderRef.current = new (window as any).google.maps.Geocoder();
-            }
-
-            if (geocoderRef.current) {
-              geocoderRef.current.geocode(
-                { location: { lat, lng } },
-                async (results: any, status: any) => {
-                  if (status === "OK" && results?.[0]) {
-                    const res = results[0];
-                    let city = "";
-                    let state = "";
-                    let postalCode = "";
-                    let area = "";
-
-                    for (const comp of res.address_components) {
-                      if (comp.types.includes("locality")) city = comp.long_name;
-                      else if (!city && comp.types.includes("administrative_area_level_2"))
-                        city = comp.long_name;
-                      if (comp.types.includes("administrative_area_level_1"))
-                        state = comp.long_name;
-                      if (comp.types.includes("postal_code")) postalCode = comp.long_name;
-                      if (
-                        comp.types.includes("sublocality") ||
-                        comp.types.includes("neighborhood")
-                      )
-                        area = comp.long_name;
-                    }
-
-                    await auth.updateCurrentLocation({
-                      coordinates: [lng, lat],
-                      address: res.formatted_address,
-                      city: city || area || "Current Location",
-                      state: state || "",
-                      postalCode,
-                      area: area || city || "Current Location",
-                    });
-
-                    toast({
-                      title: "Current location set as default",
-                      description: `Deliver to: ${area || city || "Current Location"}${city ? `, ${city}` : ""}`,
-                      status: "success",
-                      duration: 3000,
-                      isClosable: true,
-                      position: "top",
-                    });
-                    onClose();
-                  } else {
-                    toast({
-                      title: "Could not detect address",
-                      description: "Please search and select your city or area manually.",
-                      status: "warning",
-                      duration: 3500,
-                      isClosable: true,
-                      position: "top",
-                    });
-                  }
-                  setIsLocating(false);
-                }
-              );
-            } else {
-              toast({
-                title: "Location lookup unavailable",
-                description: "Please type your city or area in the search box.",
-                status: "warning",
-                duration: 3500,
-                isClosable: true,
-                position: "top",
-              });
-              setIsLocating(false);
-            }
-          } catch {
+            await saveMapPoint(
+              { lat: coords.latitude, lng: coords.longitude },
+              "Current location set as default"
+            );
+          } catch (err) {
+            showLocationError(err);
+          } finally {
             setIsLocating(false);
           }
         },

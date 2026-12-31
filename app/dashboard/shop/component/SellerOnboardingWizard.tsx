@@ -42,6 +42,7 @@ import { createCompanyCode } from "./utils/companyCode";
 import { dashboardPalette } from "../../../layouts/dashboardLayout/dashboardPalette";
 import stores from "../../../store/stores";
 import { useMerchantFormSx } from "./merchantTheme";
+import { formatPlace, lookupPoint } from "../../../utils/mapAddress";
 
 const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 const FALLBACK_CENTER = { lat: 28.6139, lng: 77.209 };
@@ -98,21 +99,6 @@ const hasPickedCoordinates = (coordinates: any) => {
   const lng = Number(coordinates[0]);
   const lat = Number(coordinates[1]);
   return Number.isFinite(lng) && Number.isFinite(lat) && !(lng === 0 && lat === 0);
-};
-
-const parseAddressComponents = (components: google.maps.GeocoderAddressComponent[] = []) => {
-  const findComponent = (...types: string[]) =>
-    components.find((component) => types.every((type) => component.types.includes(type)))?.long_name || "";
-
-  return {
-    city:
-      findComponent("locality", "political") ||
-      findComponent("sublocality", "sublocality_level_1", "political") ||
-      findComponent("administrative_area_level_2", "political"),
-    state: findComponent("administrative_area_level_1", "political"),
-    postalCode: findComponent("postal_code"),
-    country: findComponent("country", "political"),
-  };
 };
 
 const FieldError = ({ message }: { message?: string }) =>
@@ -294,25 +280,15 @@ const SellerOnboardingWizard = ({
   const hydrateLocationFromCoordinates = (lat: number, lng: number) => {
     setFieldValue("location.coordinates", [Number(lng.toFixed(6)), Number(lat.toFixed(6))]);
 
-    if (!window.google?.maps) {
-      return;
-    }
-
     setGeocoding(true);
-    const geocoder = new window.google.maps.Geocoder();
-    geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+    void lookupPoint({ lat, lng }).then((parsed) => {
       setGeocoding(false);
-      if (status !== "OK" || !results?.length) {
-        return;
-      }
-      const result = results[0];
-      const parsed = parseAddressComponents(result.address_components || []);
       setFormValues((prev: any) => ({
         ...prev,
         location: {
           ...prev.location,
           coordinates: [Number(lng.toFixed(6)), Number(lat.toFixed(6))],
-          address: result.formatted_address || prev.location.address,
+          address: formatPlace(parsed) || prev.location.address,
           city: parsed.city || prev.location.city,
           state: parsed.state || prev.location.state,
           postalCode: parsed.postalCode || prev.location.postalCode,

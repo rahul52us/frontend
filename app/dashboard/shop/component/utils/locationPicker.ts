@@ -38,21 +38,3 @@ export const getSelectedPoint = (coordinates: any) => {
     lat: Number(coordinates[1]),
   };
 };
-
-export const parseAddressComponents = (
-  components: google.maps.GeocoderAddressComponent[] = []
-) => {
-  const findComponent = (...types: string[]) =>
-    components.find((component) => types.every((type) => component.types.includes(type)))
-      ?.long_name || "";
-
-  return {
-    city:
-      findComponent("locality", "political") ||
-      findComponent("sublocality", "sublocality_level_1", "political") ||
-      findComponent("administrative_area_level_2", "political"),
-    state: findComponent("administrative_area_level_1", "political"),
-    postalCode: findComponent("postal_code"),
-    country: findComponent("country", "political"),
-  };
-};

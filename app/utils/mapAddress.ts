@@ -15,6 +15,15 @@ const LOOKUP_TIMEOUT_MS = 8000;
 const joinUnique = (parts: any[]) =>
   Array.from(new Set(parts.map((part) => String(part || "").trim()).filter(Boolean))).join(", ");
 
+/** The whole address in one line. */
+export const formatPlace = (place: MapPlace) =>
+  joinUnique([
+    ...place.line1.split(","),
+    place.city,
+    [place.state, place.postalCode].filter(Boolean).join(" "),
+    place.country,
+  ]);
+
 /** The location saved with an address, if it has one. */
 export const getAddressPoint = (address: any): MapPoint | null => {
   const pair = address?.location?.coordinates || address?.coordinates;
@@ -26,7 +35,7 @@ export const getAddressPoint = (address: any): MapPoint | null => {
 
 /** Why a picked place cannot be used for delivery, or "" when it is fine. */
 export const getPlaceProblem = (place: MapPlace): string => {
-  if (place.country && place.country.trim().toLowerCase() !== "india") return "We deliver only within India. Please pick a place in India.";
+  if (place.country && place.country.trim().toLowerCase() !== "india") return "Only places in India are supported. Please pick a place in India.";
   if (!place.line1 || !place.city || !place.state || !/^[1-9]\d{5}$/.test(place.postalCode)) {
     return "The map could not find the full address with PIN code here. Please move the pin a little, to a nearby road or building.";
   }

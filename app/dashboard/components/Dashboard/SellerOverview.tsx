@@ -300,7 +300,7 @@ const SellerOverview = observer(() => {
       },
       { label: "GST & Business ID", done: Boolean(company?.gstNumber) },
       { label: "5+ products cataloged", done: metrics.totalProducts >= 5 },
-      { label: "Payment & Settlement details", done: Boolean(company?.bankDetails?.accountNumber) },
+      { label: "Payment & Settlement details", done: Boolean(company?.hasBankDetails) },
     ];
 
     const completed = items.filter((item) => item.done).length;
@@ -320,7 +320,7 @@ const SellerOverview = observer(() => {
       {
         label: "Today's Sales",
         value: formatCurrency(todaySales),
-        helper: "Completed today",
+        helper: "Delivered + khata sales",
         icon: FiTrendingUp,
         color: dashboardPalette.accentStrong,
         bg: "rgba(59, 130, 246, 0.12)",

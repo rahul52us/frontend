@@ -52,6 +52,7 @@ import {
 } from "./merchantTheme";
 import OperatingHoursSection from "./OperatingHoursSection";
 import ShopDetailsSection from "./ShopDetailsSection";
+import LoadError from "../../../component/common/LoadError/LoadError";
 import { createCompanyCode } from "./utils/companyCode";
 import { createEmptyShopFormData } from "./utils/constant";
 import { validationSchema } from "./utils/validation";
@@ -179,6 +180,7 @@ const normalizeLocationForForm = (source: any, fallback: any) => {
       (!isCoordinatePairString(source) && typeof source === "string" ? source : "") ||
       fallbackLocation.address ||
       "",
+    shopNo: sourceLocation.shopNo ?? (sourceLocation.address ? "" : fallbackLocation.shopNo) ?? "",
     city: sourceLocation.city || fallbackLocation.city || "",
     state: sourceLocation.state || fallbackLocation.state || "",
     postalCode: sourceLocation.postalCode || fallbackLocation.postalCode || "",
@@ -960,6 +962,8 @@ const ShopForm = observer(() => {
   const [showError, setShowError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isUpdateMode, setIsUpdateMode] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [reviewMeta, setReviewMeta] = useState({
     reviewStatus: null as string | null,
     reviewRemarks: "",
@@ -1002,6 +1006,7 @@ const ShopForm = observer(() => {
         return;
       }
 
+      setLoadFailed(false);
       try {
         const companyId = user?.company?._id || (typeof user?.company === "string" ? user.company : "");
         const data = companyId
@@ -1044,7 +1049,9 @@ const ShopForm = observer(() => {
             gallery,
           });
         }
-      } catch {
+      } catch (error: any) {
+        // Only a missing shop may start from a blank form; otherwise the seller would seem to have lost it
+        setLoadFailed(!/not found/i.test(String(error?.message || "")));
         setIsUpdateMode(false);
         setInitialValues(baseInitialValues);
       } finally {
@@ -1055,7 +1062,7 @@ const ShopForm = observer(() => {
     if (user) {
       fetchShopData();
     }
-  }, [shopTitle, getSingleShop, getSingleShopById, user, user?.company]);
+  }, [shopTitle, getSingleShop, getSingleShopById, user, user?.company, retryCount]);
 
   const handleImageProcessing = async (imageFile, isAdd, isDeleted) => {
     if (imageFile && imageFile.length !== 0 && isAdd) {
@@ -1317,6 +1324,19 @@ const ShopForm = observer(() => {
     return (
       <Center minH="80vh">
         <SpinnerLoader size="xl" />
+      </Center>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <Center minH="60vh" px={4}>
+        <LoadError
+          onRetry={() => {
+            setLoading(true);
+            setRetryCount((count) => count + 1);
+          }}
+        />
       </Center>
     );
   }

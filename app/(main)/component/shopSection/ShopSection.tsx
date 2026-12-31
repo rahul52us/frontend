@@ -13,6 +13,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiShoppingBag } from "react-icons/fi";
+import LoadError from "../../../component/common/LoadError/LoadError";
 import useDebounce from "../../../component/config/component/customHooks/useDebounce";
 import stores from "../../../store/stores";
 import ShopCardSkeleton from "./ShopSkeletonCard/ShowSkeletonCard";
@@ -55,6 +56,7 @@ const ShopSection = observer(
 
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [allProducts, setAllProducts] = useState<any[]>([]);
+    const [loadFailed, setLoadFailed] = useState(false);
     const debouncedSearchQuery = useDebounce(searchQuery, 800);
     const debouncedCityFilter = useDebounce(cityFilter, 600);
     const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -89,6 +91,7 @@ const ShopSection = observer(
         radiusKm?: number;
         sortBy?: "distance" | "latest";
       }) => {
+        setLoadFailed(false);
         try {
           const cleanCity = city?.trim() || "";
           const payload: any = {
@@ -108,6 +111,7 @@ const ShopSection = observer(
 
           await getAllShops(payload);
         } catch (err: any) {
+          setLoadFailed(true);
           openNotification({
             title: "Failed to get Shops",
             message: err.message,
@@ -255,7 +259,24 @@ const ShopSection = observer(
           </SimpleGrid>
         )}
 
-        {shops.length === 0 && !loading && (
+        {shops.length === 0 && !loading && loadFailed && (
+          <LoadError
+            onRetry={() =>
+              applyGetAllShops({
+                page: 1,
+                name: debouncedSearchQuery,
+                city: debouncedCityFilter,
+                categories: activeCategory,
+                lat: geoLat,
+                lng: geoLng,
+                radiusKm: geoRadiusKm,
+                sortBy,
+              })
+            }
+          />
+        )}
+
+        {shops.length === 0 && !loading && !loadFailed && (
           <VStack
             py={12}
             px={4}

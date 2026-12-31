@@ -35,6 +35,7 @@ import {
   FiShoppingCart,
   FiZap,
 } from "react-icons/fi";
+import LoadError from "../../../component/common/LoadError/LoadError";
 import ProductImageViewer from "../../../component/common/ProductImagesViewer/ProductImagesViewer";
 import { useCartToast } from "../../../hooks/useCartToast";
 import { useStockAlert } from "../../../hooks/useStockAlert";
@@ -117,6 +118,8 @@ const DetailedProductPage = memo(
 
     const [loading, setLoading] = useState(true);
     const [product, setProduct] = useState<any>(null);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [retryCount, setRetryCount] = useState(0);
     const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
     const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
     const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
@@ -141,6 +144,7 @@ const DetailedProductPage = memo(
       const fetchProduct = async () => {
         try {
           setLoading(true);
+          setLoadFailed(false);
           setRelatedProducts([]);
           const res = await shopStore.getProductById(productId);
           if (!isMounted) return;
@@ -185,6 +189,8 @@ const DetailedProductPage = memo(
               isClosable: true,
             });
             setProduct(null);
+            // No reply, server busy or down: the product may well exist
+            setLoadFailed(typeof error === "string" || /too many|server error/i.test(String(error?.message || "")));
           }
         } finally {
           if (isMounted) {
@@ -200,7 +206,7 @@ const DetailedProductPage = memo(
       return () => {
         isMounted = false;
       };
-    }, [productId, shopStore, toast]);
+    }, [productId, retryCount, shopStore, toast]);
 
     // Safely resolve product images
     const images = useMemo(() => {
@@ -330,6 +336,14 @@ const DetailedProductPage = memo(
 
     if (loading) {
       return <ProductPageSkeleton />;
+    }
+
+    if (!product && loadFailed) {
+      return (
+        <Box bg={pageBg} minH="75vh" py={16} px={4} maxW="lg" mx="auto">
+          <LoadError onRetry={() => setRetryCount((count) => count + 1)} />
+        </Box>
+      );
     }
 
     if (!product) {

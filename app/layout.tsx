@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import stores from "./store/stores";
 import Notification from "./component/common/Notification/Notification";
+import LoadErrorBanner from "./component/common/LoadError/LoadErrorBanner";
 import Image from "next/image";
 import { headingFont, bodyFont } from "../lib/fonts";
 import { theme } from "./theme/theme";
@@ -135,6 +136,7 @@ export default function RootLayout({
                 <RouteTracker />
               </Suspense>
               <Notification />
+              <LoadErrorBanner />
               <LayoutComponent>{children}</LayoutComponent>
               <WhatsAppButton />
             </NativeMobileProvider>

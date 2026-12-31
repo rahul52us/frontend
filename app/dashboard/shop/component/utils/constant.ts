@@ -16,6 +16,7 @@ export const createEmptyShopFormData = () => ({
   },
   gallery: [],
   location: {
+    shopNo: "",
     address: "",
     city: "",
     state: "",

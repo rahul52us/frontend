@@ -33,6 +33,7 @@ import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, memo, useEffect, useMemo, useState } from "react";
 import { FiCheck, FiFilter, FiRefreshCw, FiSearch, FiSliders, FiX } from "react-icons/fi";
+import LoadError from "../../component/common/LoadError/LoadError";
 import categoryStore from "../../store/categoryStore/categoryStore";
 import { shopStore } from "../../store/shopStore/shopStore";
 import ProductCard from "./components/ProductCard/ProductCard";
@@ -135,6 +136,7 @@ const ProductsListingContent = observer(() => {
   const [totalItems, setTotalItems] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>(initialSort);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     urlCategory ? [urlCategory] : []
@@ -243,6 +245,7 @@ const ProductsListingContent = observer(() => {
   }) => {
     const seq = ++fetchSeqRef.current;
     setLoading(true);
+    setLoadFailed(false);
     try {
       const params = buildQueryParams(opts);
       const productsRes = await shopStore.getAllShopProducts(false, params);
@@ -255,6 +258,7 @@ const ProductsListingContent = observer(() => {
     } catch (err) {
       if (seq !== fetchSeqRef.current) return;
       console.error("Failed to fetch products:", err);
+      setLoadFailed(true);
       setProducts([]);
       setTotalItems(0);
       setTotalPages(1);
@@ -276,6 +280,7 @@ const ProductsListingContent = observer(() => {
 
     const loadInitial = async () => {
       setLoading(true);
+      setLoadFailed(false);
       try {
         const initialParams = buildQueryParams({
           categories: nextCategories,
@@ -301,6 +306,7 @@ const ProductsListingContent = observer(() => {
         setFacetProducts(list);
       } catch {
         if (isMounted) {
+          setLoadFailed(true);
           setProducts([]);
           setTotalItems(0);
           setTotalPages(1);
@@ -897,6 +903,20 @@ const ProductsListingContent = observer(() => {
                 </Box>
               ))}
             </SimpleGrid>
+          ) : loadFailed ? (
+            <LoadError
+              onRetry={() =>
+                fetchProductsFromBackend({
+                  categories: selectedCategories,
+                  brands: selectedBrands,
+                  priceIds: selectedPriceIds,
+                  discount: minDiscount,
+                  stockOnly: inStockOnly,
+                  sort: sortBy,
+                  pageNum: page,
+                })
+              }
+            />
           ) : filteredProducts.length === 0 ? (
             <Flex
               minH="280px"

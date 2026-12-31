@@ -329,7 +329,9 @@ const AddressModal: React.FC<AddressModalProps> = ({
   const renderFooterContent = () => {
     if (isFormMode) {
       return (
+        // Separate keys: otherwise the click that opens the form also submits it
         <Button
+          key="save-address"
           type="submit"
           form="address-form"
           colorScheme="brand"
@@ -346,6 +348,8 @@ const AddressModal: React.FC<AddressModalProps> = ({
 
     return (
       <Button
+        key="choose-address"
+        type="button"
         colorScheme="brand"
         w="full"
         h="46px"

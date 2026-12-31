@@ -41,10 +41,12 @@ interface AddressMapPickerProps {
   /** place is null when the map has no usable address at that point */
   onPick: (point: MapPoint, place: MapPlace | null) => void;
   onBusyChange?: (busy: boolean) => void;
+  /** Quietly tries GPS once when nothing is picked yet */
+  autoLocate?: boolean;
 }
 
 /** Search, GPS or a pin on the map. Whichever is used, the full address comes from the map. */
-const AddressMapPicker = ({ point, onPick, onBusyChange }: AddressMapPickerProps) => {
+const AddressMapPicker = ({ point, onPick, onBusyChange, autoLocate }: AddressMapPickerProps) => {
   const maps = useGoogleMaps();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -98,7 +100,9 @@ const AddressMapPicker = ({ point, onPick, onBusyChange }: AddressMapPickerProps
     [onPick, setBusy]
   );
 
-  const locateMe = () =>
+  const locateMe = (
+    notFound = "We could not get your location. Please allow location access, or search for your area."
+  ) =>
     pick(
       () =>
         new Promise((resolve) => {
@@ -109,8 +113,17 @@ const AddressMapPicker = ({ point, onPick, onBusyChange }: AddressMapPickerProps
             { timeout: 10000, enableHighAccuracy: true }
           );
         }),
-      "We could not get your location. Please allow location access, or search for your area."
+      notFound
     );
+
+  const triedAutoLocate = useRef(false);
+  useEffect(() => {
+    // Wait for the map script, so Google is asked first and not the fallback
+    if (!autoLocate || triedAutoLocate.current || maps === "loading") return;
+    triedAutoLocate.current = true;
+    if (!point) void locateMe("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoLocate, maps]);
 
   const pickOnMap = (event: google.maps.MapMouseEvent) => {
     const lat = event.latLng?.lat();
@@ -164,7 +177,7 @@ const AddressMapPicker = ({ point, onPick, onBusyChange }: AddressMapPickerProps
       <Button
         type="button"
         leftIcon={<Icon as={FiNavigation} />}
-        onClick={locateMe}
+        onClick={() => void locateMe()}
         isLoading={isLocating}
         loadingText="Finding the address..."
         variant="outline"

@@ -3,6 +3,7 @@ import { makeAutoObservable, runInAction } from "mobx";
 import axios from "axios";
 import { AUTH_TOKEN, BACKEND_URL, USER_SESSION_DATA } from "../../config/utils/variables";
 import stores from "../stores";
+import { markLoadFailed, markLoadSucceeded } from "../../utils/loadStatus";
 
 interface Notification {
   title?: string;
@@ -59,8 +60,12 @@ class AuthStore {
     );
 
     axios.interceptors.response.use(
-      (response) => response,
+      (response) => {
+        markLoadSucceeded(response.config);
+        return response;
+      },
       (error) => {
+        markLoadFailed(error);
         const requestUrl = String(error?.config?.url || "");
         const isAuthChallengeEndpoint =
           requestUrl.includes("/auth/login") ||

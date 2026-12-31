@@ -27,6 +27,7 @@ import {
   FiRefreshCcw,
   FiSliders,
 } from "react-icons/fi";
+import LoadError from "../../component/common/LoadError/LoadError";
 import BottomSheetDrawer from "../../component/common/Drawer/BottomSheetDrawer";
 import MainPagePagination from "../../component/config/component/pagination/MainPagePagination";
 import stores from "../../store/stores";
@@ -61,6 +62,7 @@ export const SearchClient = observer(() => {
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Read search term from URL query ('q' or 'search')
   const urlSearchTerm = (
@@ -103,6 +105,7 @@ export const SearchClient = observer(() => {
       const currentFetchId = ++fetchIdRef.current;
       try {
         setLoading(true);
+        setLoadFailed(false);
         const backendSortBy =
           sortBy === "price_asc"
             ? "price_low"
@@ -125,30 +128,15 @@ export const SearchClient = observer(() => {
         if (currentFetchId !== fetchIdRef.current) return;
 
         const payload = res?.data || {};
-        let fetchedProducts = payload.products || [];
-
-        // Client-side sort enhancements if needed
-        if (sortBy === "price_asc") {
-          fetchedProducts = [...fetchedProducts].sort(
-            (a, b) => Number(a.price || a.sellingPrice || 0) - Number(b.price || b.sellingPrice || 0)
-          );
-        } else if (sortBy === "price_desc") {
-          fetchedProducts = [...fetchedProducts].sort(
-            (a, b) => Number(b.price || b.sellingPrice || 0) - Number(a.price || a.sellingPrice || 0)
-          );
-        } else if (sortBy === "newest") {
-          fetchedProducts = [...fetchedProducts].sort(
-            (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-          );
-        }
-
-        setProducts(fetchedProducts);
+        // Already sorted by the server on the real selling price, across all pages
+        setProducts(payload.products || []);
         setFacets(payload.facets || []);
         setTotalProducts(payload.total || 0);
         setTotalPages(payload.totalPages || 1);
         setCurrentPage(payload.currentPage || page);
       } catch {
         if (currentFetchId !== fetchIdRef.current) return;
+        setLoadFailed(true);
         setProducts([]);
         setFacets([]);
         setTotalProducts(0);
@@ -576,6 +564,8 @@ export const SearchClient = observer(() => {
                   </Flex>
                 )}
               </Box>
+            ) : loadFailed ? (
+              <LoadError onRetry={() => fetchProducts(currentPage)} />
             ) : (
               /* Empty Search Results State */
               <SearchEmptyState

@@ -21,7 +21,6 @@ import {
   PinInput,
   PinInputField,
   Progress,
-  SimpleGrid,
   Spinner,
   Stack,
   Text,
@@ -30,7 +29,6 @@ import {
   useToast,
   VStack
 } from "@chakra-ui/react";
-import { Autocomplete, GoogleMap, MarkerF, useLoadScript } from "@react-google-maps/api";
 import { AnimatePresence, motion } from "framer-motion";
 import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
@@ -66,13 +64,10 @@ import GalleryBlock from "./GalleryBlock";
 import RegisterInput from "./RegisterInput";
 import { RoleSelector } from "./RoleSelector";
 import UploadTile from "./UploadBlock";
-import { fieldCardStyles, mapOptions } from "./utils/constant";
+import { fieldCardStyles } from "./utils/constant";
+import ShopLocationFields from "../../../component/maps/ShopLocationFields";
 
 const MotionBox = motion(Box);
-const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
-const GOOGLE_MAPS_LIBRARIES: any = ["places"];
-const FALLBACK_CENTER = { lat: 28.6139, lng: 77.209 };
-const mapContainerStyle = { width: "100%", height: "100%" };
 const phoneRegex = /^[6-9]\d{9}$/;
 const PRIMARY_COLOR = "var(--color-primary)";
 const SOFT_PRIMARY_COLOR = "var(--color-primary-soft)";
@@ -237,27 +232,6 @@ const hasPickedCoordinates = (coordinates: any) => {
   return Number.isFinite(lng) && Number.isFinite(lat) && !(lng === 0 && lat === 0);
 };
 
-const parseAddressComponents = (components: google.maps.GeocoderAddressComponent[] = []) => {
-  const findComponent = (...types: string[]) =>
-    components.find((component) => types.every((type) => component.types.includes(type)))?.long_name || "";
-
-  return {
-    city:
-      findComponent("locality", "political") ||
-      findComponent("sublocality", "sublocality_level_1", "political") ||
-      findComponent("administrative_area_level_2", "political"),
-    state: findComponent("administrative_area_level_1", "political"),
-    postalCode: findComponent("postal_code"),
-    country: findComponent("country", "political"),
-  };
-};
-
-const CenteredBox = ({ children, ...props }: any) => (
-  <Flex align="center" justify="center" {...props}>
-    {children}
-  </Flex>
-);
-
 const FieldError = ({ message }: { message?: string }) =>
   message ? (
     <Text mt={2} fontSize="sm" color="red.500">
@@ -406,10 +380,6 @@ const SignUpForm = observer(() => {
   });
 
   const { auth, companyStore, categoryStore } = stores;
-  const { isLoaded, loadError } = useLoadScript({
-    googleMapsApiKey: GOOGLE_MAPS_API_KEY,
-    libraries: GOOGLE_MAPS_LIBRARIES,
-  });
 
   const [intent, setIntent] = useState<Intent>("user");
 
@@ -458,8 +428,7 @@ const SignUpForm = observer(() => {
       .catch(() => {});
   }, []);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [geocoding, setGeocoding] = useState(false);
-  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [isPickingLocation, setIsPickingLocation] = useState(false);
   const [categoryOptions, setCategoryOptions] = useState<any[]>([]);
   const [categoryLoading, setCategoryLoading] = useState(false);
 
@@ -484,7 +453,6 @@ const SignUpForm = observer(() => {
   const otpInputRef = useRef<HTMLInputElement | null>(null);
   const otpAutoSubmitRef = useRef("");
   const storeNameCheckRequestRef = useRef(0);
-  const autoLocationAttemptedRef = useRef(false);
 
   const { isOpen: isImageModalOpen, onOpen: onImageModalOpen, onClose: onImageModalClose } = useDisclosure();
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
@@ -509,6 +477,7 @@ const SignUpForm = observer(() => {
     description: "",
     categories: [] as string[],
     location: {
+      shopNo: "",
       address: "",
       city: "",
       state: "",
@@ -520,8 +489,6 @@ const SignUpForm = observer(() => {
     coverImage: { file: [] as File[], isAdd: 0, isDeleted: 0 },
     gallery: [] as Array<{ file: File; title: string; isAdd: number }>,
   });
-
-  const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
 
   const steps = intent === "seller" ? SELLER_STEPS : USER_STEPS;
   const activeStep = steps[stepIndex];
@@ -537,23 +504,11 @@ const SignUpForm = observer(() => {
     }
   }, [isOtpStep, otpTimer]);
   const isSellerPhotosStep = intent === "seller" && activeStep.title === "Show your shop";
-  const selectedCoordinates = sellerData.location.coordinates;
-  const selectedPoint = hasPickedCoordinates(selectedCoordinates)
-    ? { lng: Number(selectedCoordinates[0]), lat: Number(selectedCoordinates[1]) }
-    : null;
-
   const meta = useMemo(() => stepMeta[activeStep.title] ?? stepMeta["Let's get started"], [activeStep.title]);
   const rootCategoryOptions = useMemo(
     () => categoryOptions.filter((category) => !category.parent && category.isActive !== false),
     [categoryOptions],
   );
-
-  const mapCenter = useMemo(() => {
-    if (selectedPoint) {
-      return { lat: selectedPoint.lat, lng: selectedPoint.lng };
-    }
-    return FALLBACK_CENTER;
-  }, [selectedPoint]);
 
   useEffect(() => {
     return () => {
@@ -600,23 +555,6 @@ const SignUpForm = observer(() => {
       focusOtpInput(220);
     }
   }, [isOtpStep, stepIndex]);
-
-  useEffect(() => {
-    const isSellerLocationStep = intent === "seller" && activeStep.title === "Set your shop location";
-    const canAttemptAutoLocation = !GOOGLE_MAPS_API_KEY || isLoaded || Boolean(loadError);
-
-    if (!isSellerLocationStep || !canAttemptAutoLocation) {
-      return;
-    }
-
-    if (hasPickedCoordinates(sellerData.location.coordinates) || autoLocationAttemptedRef.current) {
-      return;
-    }
-
-    autoLocationAttemptedRef.current = true;
-    detectCurrentLocation({ silent: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStep.title, intent, isLoaded, loadError, sellerData.location.coordinates]);
 
   useEffect(() => {
     if (intent !== "seller") {
@@ -837,95 +775,6 @@ const SignUpForm = observer(() => {
     });
   };
 
-  const hydrateSellerLocation = (lat: number, lng: number) => {
-    setSellerFieldValue("location.coordinates", [Number(lng.toFixed(6)), Number(lat.toFixed(6))]);
-
-    if (!window.google?.maps) {
-      return;
-    }
-
-    setGeocoding(true);
-    const geocoder = new window.google.maps.Geocoder();
-    geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-      setGeocoding(false);
-      if (status !== "OK" || !results?.length) return;
-      const result = results[0];
-      const parsed = parseAddressComponents(result.address_components || []);
-      setSellerData((prev) => ({
-        ...prev,
-        location: {
-          ...prev.location,
-          coordinates: [Number(lng.toFixed(6)), Number(lat.toFixed(6))],
-          address: result.formatted_address || prev.location.address,
-          city: parsed.city || prev.location.city,
-          state: parsed.state || prev.location.state,
-          postalCode: parsed.postalCode || prev.location.postalCode,
-          country: parsed.country || prev.location.country,
-        },
-      }));
-    });
-  };
-
-  const detectCurrentLocation = ({ silent = false }: { silent?: boolean } = {}) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      if (!silent) {
-        toast({
-          title: "Location unavailable",
-          description: "Geolocation is not supported on this device.",
-          status: "warning",
-        });
-      }
-      return;
-    }
-
-    setDetectingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setDetectingLocation(false);
-        hydrateSellerLocation(position.coords.latitude, position.coords.longitude);
-      },
-      (error) => {
-        setDetectingLocation(false);
-        if (!silent) {
-          toast({
-            title: "Unable to fetch location",
-            description: error.message || "Please place the pin manually on the map.",
-            status: "error",
-          });
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  };
-
-  const handleMapClick = (event: google.maps.MapMouseEvent) => {
-    const lat = event.latLng?.lat();
-    const lng = event.latLng?.lng();
-    if (typeof lat !== "number" || typeof lng !== "number") return;
-    hydrateSellerLocation(lat, lng);
-  };
-
-  const onLoadAutocomplete = (autocompleteInstance: google.maps.places.Autocomplete) => {
-    setAutocomplete(autocompleteInstance);
-  };
-
-  const onPlaceChanged = () => {
-    if (autocomplete !== null) {
-      const place = autocomplete.getPlace();
-      if (place.geometry && place.geometry.location) {
-        const lat = place.geometry.location.lat();
-        const lng = place.geometry.location.lng();
-        hydrateSellerLocation(lat, lng);
-      } else {
-        toast({
-          title: "Location not found",
-          description: "Please select a valid location from the dropdown.",
-          status: "warning",
-        });
-      }
-    }
-  };
-
   const validateCurrentStep = (otpValue = otp) => {
     const nextErrors: Record<string, string> = {};
 
@@ -963,7 +812,8 @@ const SignUpForm = observer(() => {
     }
 
     if (intent === "seller" && activeStep.title === "Set your shop location") {
-      if (!hasPickedCoordinates(sellerData.location.coordinates)) nextErrors.coordinates = "Pick your shop location on the map.";
+      if (isPickingLocation) nextErrors.coordinates = "Please wait, the address is being filled from the map.";
+      else if (!hasPickedCoordinates(sellerData.location.coordinates)) nextErrors.coordinates = "Pick your shop location on the map.";
       if (!sellerData.location.address.trim()) nextErrors.address = "Address is required.";
       if (!sellerData.location.city.trim()) nextErrors.city = "City is required.";
       if (!sellerData.location.state.trim()) nextErrors.state = "State is required.";
@@ -1571,232 +1421,16 @@ const roleOptions :any= [
     //   ) : null}
     // </VStack>
   const renderSellerLocationStep = () => (
-    <VStack align="stretch" spacing={6}>
-      {/* Map Card */}
-      <Box
-        borderRadius="2xl"
-        overflow="hidden"
-        border="1.5px solid"
-        borderColor="gray.200"
-      >
-        {/* Card Header */}
-        <Box px={4} pt={4} pb={3} bg="gray.50">
-          <Text fontSize="md" fontWeight="700" color="gray.900" lineHeight="1.3">
-            Shop location
-          </Text>
-          <Text fontSize="sm" color="gray.500" mt={0.5}>
-            Tap the map to pin your shop, or search below.
-          </Text>
-        </Box>
-
-        {/* Map Container */}
-        <Box
-          h={{ base: "280px", md: "380px" }}
-          bg="var(--color-surface-hover)"
-          position="relative"
-          borderTopWidth="1px"
-          borderColor="gray.200"
-        >
-          {!GOOGLE_MAPS_API_KEY ? (
-            <CenteredBox h="100%">
-              <Text fontSize="sm" color="gray.500" textAlign="center" px={6}>
-                Add <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to enable the map.
-              </Text>
-            </CenteredBox>
-          ) : loadError ? (
-            <CenteredBox h="100%">
-              <Text fontSize="sm" color="red.500" textAlign="center">
-                Failed to load Google Maps.
-              </Text>
-            </CenteredBox>
-          ) : !isLoaded ? (
-            <CenteredBox h="100%">
-              <Spinner size="sm" color="var(--color-secondary)" />
-            </CenteredBox>
-          ) : (
-            <>
-              {/* Search Bar — floated top */}
-              <Box
-                position="absolute"
-                top={3}
-                left={3}
-                right={3}
-                zIndex={2}
-              >
-                <Box
-                  bg={panelBg}
-                  borderRadius="xl"
-                  border="1px solid"
-                  borderColor={headerBorder}
-                  boxShadow="0 2px 8px rgba(0,0,0,0.12)"
-                  overflow="hidden"
-                >
-                  <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
-                    <Input
-                      placeholder="Search for a location…"
-                      h="44px"
-                      border="none"
-                      fontSize="sm"
-                      bg="transparent"
-                      color={headerText}
-                      _focus={{ boxShadow: "none" }}
-                      px={4}
-                    />
-                  </Autocomplete>
-                </Box>
-              </Box>
-
-              {/* Use Current Location — floated bottom-right */}
-              <Box position="absolute" bottom={3} right={3} zIndex={2}>
-                <IconButton
-                  aria-label="Use current location"
-                  icon={<FiNavigation />}
-                  onClick={() => detectCurrentLocation()}
-                  isLoading={detectingLocation || geocoding}
-                  bg={panelBg}
-                  border="1px solid"
-                  borderColor={headerBorder}
-                  color="var(--color-primary)"
-                  borderRadius="xl"
-                  boxShadow="0 2px 8px rgba(0,0,0,0.15)"
-                  h="44px"
-                  w="44px"
-                  minW="44px"
-                  _hover={{ bg: "var(--color-surface-soft)" }}
-                  _active={{ bg: "var(--color-surface-soft)" }}
-                />
-              </Box>
-
-              {/* Pin Status Badge — floated bottom-left */}
-              <Box position="absolute" bottom={3} left={3} zIndex={2}>
-                <HStack
-                  bg={panelBg}
-                  border="1px solid"
-                  borderColor={headerBorder}
-                  borderRadius="full"
-                  px={3}
-                  py={1.5}
-                  spacing={1.5}
-                  boxShadow="0 1px 4px rgba(0,0,0,0.12)"
-                >
-                  <Box
-                    w="7px"
-                    h="7px"
-                    borderRadius="full"
-                    bg={selectedPoint ? "green.400" : "gray.300"}
-                    flexShrink={0}
-                  />
-                  <Text fontSize="xs" fontWeight="600" color={selectedPoint ? "green.700" : "gray.500"}>
-                    {selectedPoint
-                      ? `${selectedPoint.lat.toFixed(4)}, ${selectedPoint.lng.toFixed(4)}`
-                      : "No pin selected"}
-                  </Text>
-                </HStack>
-              </Box>
-
-              <GoogleMap
-                mapContainerStyle={mapContainerStyle}
-                center={mapCenter}
-                zoom={selectedPoint ? 15 : 11}
-                options={{
-                  ...mapOptions,
-                  mapTypeControl: false,
-                  streetViewControl: false,
-                  fullscreenControl: false,
-                  zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER },
-                }}
-                onClick={handleMapClick}
-              >
-                {selectedPoint && (
-                  <MarkerF position={{ lat: selectedPoint.lat, lng: selectedPoint.lng }} />
-                )}
-              </GoogleMap>
-            </>
-          )}
-        </Box>
-
-        {/* Coordinates error */}
-        {errors.coordinates && (
-          <Box px={4} pb={2}>
-            <FieldError message={errors.coordinates} />
-          </Box>
-        )}
-      </Box>
-
-      {/* Address Fields */}
-      <Box>
-        <Text fontSize="sm" fontWeight="700" color="gray.900" mb={4}>
-          Address details
-        </Text>
-
-        <VStack spacing={4} align="stretch">
-          {/* Address — full width */}
-          <RegisterInput
-            label="Address"
-            required
-            name="address"
-            type="text"
-            value={sellerData.location.address}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSellerFieldValue("location.address", e.target.value)}
-            placeholder="Street address"
-            error={errors.address}
-            accentColor={PRIMARY_COLOR}
-          />
-
-          {/* City + State — side by side */}
-          <SimpleGrid columns={2} spacing={3}>
-            <RegisterInput
-              label="City"
-              required
-              name="city"
-              type="text"
-              value={sellerData.location.city}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSellerFieldValue("location.city", e.target.value)}
-              placeholder="City"
-              error={errors.city}
-              accentColor={PRIMARY_COLOR}
-            />
-
-            <RegisterInput
-              label="State"
-              required
-              name="state"
-              type="text"
-              value={sellerData.location.state}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSellerFieldValue("location.state", e.target.value)}
-              placeholder="State"
-              error={errors.state}
-              accentColor={PRIMARY_COLOR}
-            />
-          </SimpleGrid>
-
-          {/* Postal Code + Country — side by side */}
-          <SimpleGrid columns={2} spacing={3}>
-            <RegisterInput
-              label="Postal code"
-              name="postalCode"
-              type="text"
-              value={sellerData.location.postalCode}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSellerFieldValue("location.postalCode", e.target.value)}
-              placeholder="000000"
-              accentColor={PRIMARY_COLOR}
-            />
-
-            <RegisterInput
-              label="Country"
-              required
-              name="country"
-              type="text"
-              value={sellerData.location.country}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSellerFieldValue("location.country", e.target.value)}
-              placeholder="Country"
-              error={errors.country}
-              accentColor={PRIMARY_COLOR}
-            />
-          </SimpleGrid>
-        </VStack>
-      </Box>
-    </VStack>
+    <ShopLocationFields
+      autoLocate
+      location={sellerData.location}
+      onChange={(next) => {
+        setSellerFieldValue("location", next);
+        setErrors({});
+      }}
+      onBusyChange={setIsPickingLocation}
+      error={errors.coordinates || errors.address || errors.city || errors.state || errors.country}
+    />
   );
 
   const renderSellerPhotosStep = () => {
