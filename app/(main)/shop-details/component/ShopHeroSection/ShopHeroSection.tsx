@@ -299,7 +299,10 @@ const ShopHeroSection: React.FC<ShopHeroSectionProps> = memo(
         Array.isArray(shopData?.closedDates) &&
         shopData.closedDates.includes(localDateKey(now));
 
-      let isOpen = false;
+      const hasHours = shopData?.operatingHours?.some((d: any) => d.open && d.close);
+
+      // A shop that has not set its hours takes orders, so it is not shown as closed
+      let isOpen = !hasHours && !closedToday;
       let hint = "";
       if (closedToday) {
         hint = "Closed today";

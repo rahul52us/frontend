@@ -11,6 +11,9 @@ declare global {
   }
 }
 
+const SUPPORT_NUMBER = "8120758780";
+export const SUPPORT_CHAT_URL = `https://wa.me/${SUPPORT_NUMBER}?text=${encodeURIComponent("Hello, I need some information.")}`;
+
 // GPU-composited pulse ring (uses transform + opacity instead of box-shadow repaints)
 const pulseRing = keyframes`
   0% { transform: scale(0.95); opacity: 0.55; }
@@ -21,8 +24,6 @@ const pulseRing = keyframes`
 const WhatsAppButton = memo(() => {
   const pathname = usePathname();
   const prefersReducedMotion = usePrefersReducedMotion();
-  const phoneNumber = "8120758780"; // Your WhatsApp number
-  const message = "Hello, I need some information."; // Default message
 
   const handleWhatsAppClick = useCallback(() => {
     // Meta Pixel Event Tracking
@@ -43,6 +44,8 @@ const WhatsAppButton = memo(() => {
 
   return (
     <Box
+      // On phones it covered the Add buttons, so there the side menu and Account open the chat
+      display={{ base: pathname === "/contact-us" ? "block" : "none", md: "block" }}
       position="fixed"
       bottom={{
         base: "76px",
@@ -65,9 +68,7 @@ const WhatsAppButton = memo(() => {
         fontWeight="bold"
       >
         <a
-          href={`https://wa.me/${phoneNumber}?text=${encodeURIComponent(
-            message
-          )}`}
+          href={SUPPORT_CHAT_URL}
           target="_blank"
           rel="noopener noreferrer"
           onClick={handleWhatsAppClick}

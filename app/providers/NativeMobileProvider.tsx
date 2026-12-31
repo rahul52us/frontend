@@ -8,6 +8,8 @@ import { overlayManager } from '../services/overlayManager';
 import { navigationHistory } from './RouteTracker';
 import stores from '../store/stores';
 import { usePushNotifications } from '../hooks/usePushNotifications';
+import { LAST_ROLE_KEY, ROLE_HOME } from '../component/mobile/RoleSwitch';
+import { AUTH_TOKEN } from '../config/utils/variables';
 
 export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   usePushNotifications();
@@ -17,6 +19,14 @@ export const NativeMobileProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const toast = useToast();
 
   const lastBackPressRef = useRef<number>(0);
+
+  // Opening the app from its icon goes back to the last used role (shop, jobs or admin)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || sessionStorage.getItem('app_started')) return;
+    sessionStorage.setItem('app_started', '1');
+    const lastRole = ROLE_HOME[localStorage.getItem(LAST_ROLE_KEY) || ''];
+    if (lastRole && localStorage.getItem(AUTH_TOKEN) && window.location.pathname === '/') router.replace(lastRole);
+  }, [router]);
 
   // Synchronize Status Bar & Window background styling with current theme
   useEffect(() => {

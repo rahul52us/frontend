@@ -37,8 +37,14 @@ import {
   FiSettings,
   FiShoppingBag,
   FiSun,
+  FiTag,
+  FiTool,
+  FiTrendingUp,
   FiUsers
 } from 'react-icons/fi';
+import RoleSwitch from '../../../component/mobile/RoleSwitch';
+import { useAppHome } from '../../../component/mobile/useAppHome';
+import useRegisterOverlay from '../../../hooks/useRegisterOverlay';
 import stores from '../../../store/stores';
 import { dashboardPalette } from '../dashboardPalette';
 import { getDashboardCapabilities } from '../../../utils/dashboardRole';
@@ -56,6 +62,17 @@ interface NavItem {
   isMore?: boolean;
 }
 
+const SELLER_LINKS = [
+  { label: 'My shop', text: 'Shop details, hours and delivery', icon: FiShoppingBag, path: '/dashboard/shop', sidebarId: 2, bg: 'rgba(59, 130, 246, 0.12)', color: 'blue.400' },
+  { label: 'Stock Planner', text: 'What to order and when', icon: FiTrendingUp, path: '/dashboard/stock', sidebarId: 10, bg: 'rgba(245, 158, 11, 0.12)', color: 'orange.400' },
+  { label: 'Services', text: 'Repairs, beauty and other bookings', icon: FiTool, path: '/dashboard/services', sidebarId: 11, bg: 'rgba(124, 58, 237, 0.12)', color: 'purple.400' },
+  { label: 'Coupons', text: 'Make discount codes', icon: FiTag, path: '/dashboard/coupons', sidebarId: 9, bg: 'rgba(16, 185, 129, 0.12)', color: 'teal.400' },
+];
+const ADMIN_LINKS = [
+  { label: 'Services', text: 'Service types, shops and payments', icon: FiTool, path: '/dashboard/super-admin/services', sidebarId: 109, bg: 'rgba(16, 185, 129, 0.12)', color: 'teal.400' },
+  { label: 'Users', text: 'Everyone who uses the app', icon: FiUsers, path: '/dashboard/super-admin/users', sidebarId: 107, bg: 'rgba(59, 130, 246, 0.12)', color: 'blue.400' },
+];
+
 const DashboardMobileBottomNav = observer(() => {
   const router = useRouter();
   const pathname = usePathname() || '/dashboard';
@@ -64,6 +81,8 @@ const DashboardMobileBottomNav = observer(() => {
   const { colorMode, toggleColorMode } = useColorMode();
   const { isOpen: isMoreOpen, onOpen: onOpenMore, onClose: onCloseMore } = useDisclosure();
   const [isMounted, setIsMounted] = useState(false);
+  const newOrders = useAppHome()?.shop?.newOrders || 0;
+  useRegisterOverlay(isMoreOpen, onCloseMore);
 
   useEffect(() => {
     setIsMounted(true);
@@ -175,18 +194,18 @@ const DashboardMobileBottomNav = observer(() => {
   // Seller Navigation Items - Center Tab is Dashboard
   const sellerNavItems: NavItem[] = [
     {
-      id: 'seller-shop',
-      label: 'Shop',
-      icon: FiShoppingBag,
-      path: '/dashboard/shop',
-      sidebarId: 2,
-    },
-    {
       id: 'seller-products',
       label: 'Products',
       icon: FiPackage,
       path: '/dashboard/products',
       sidebarId: 6,
+    },
+    {
+      id: 'seller-orders',
+      label: 'Orders',
+      icon: FiClipboard,
+      path: '/dashboard/orders',
+      sidebarId: 7,
     },
     {
       id: 'seller-home',
@@ -197,18 +216,18 @@ const DashboardMobileBottomNav = observer(() => {
       isCenter: true,
     },
     {
-      id: 'seller-orders',
-      label: 'Orders',
-      icon: FiClipboard,
-      path: '/dashboard/orders',
-      sidebarId: 7,
-    },
-    {
       id: 'seller-customers',
       label: 'Customers',
       icon: FiUsers,
       path: '/dashboard/customers',
       sidebarId: 8,
+    },
+    {
+      id: 'seller-more',
+      label: 'More',
+      icon: FiMenu,
+      path: '',
+      isMore: true,
     },
   ];
 
@@ -224,11 +243,12 @@ const DashboardMobileBottomNav = observer(() => {
         pathname.startsWith('/dashboard/super-admin/offers') ||
         pathname.startsWith('/dashboard/super-admin/notifications') ||
         pathname.startsWith('/dashboard/super-admin/wallet') ||
-        pathname.startsWith('/account')
+        pathname.startsWith('/account') ||
+        [...SELLER_LINKS, ...ADMIN_LINKS].some((link) => pathname.startsWith(link.path))
       );
     }
-    if (item.path === '/dashboard') {
-      return pathname === '/dashboard';
+    if (item.path === '/dashboard' || item.path === '/') {
+      return pathname === item.path;
     }
     if (item.path === '/dashboard/super-admin/index') {
       return (
@@ -450,6 +470,21 @@ const DashboardMobileBottomNav = observer(() => {
                     strokeWidth={isActive ? 2.4 : 2}
                     transition="color 0.2s ease"
                   />
+                  {item.id === 'seller-orders' && newOrders > 0 && (
+                    <Badge
+                      position="absolute"
+                      top="-6px"
+                      left="12px"
+                      bg="red.500"
+                      color="white"
+                      borderRadius="full"
+                      fontSize="9px"
+                      px={1.5}
+                      aria-label={`${newOrders} new orders`}
+                    >
+                      {newOrders > 99 ? '99+' : newOrders}
+                    </Badge>
+                  )}
                 </MotionBox>
 
                 {/* Tab Label */}
@@ -513,6 +548,35 @@ const DashboardMobileBottomNav = observer(() => {
 
           <DrawerBody px={4} pb={4}>
             <VStack spacing={2} align="stretch">
+              <RoleSwitch onSwitch={onCloseMore} mb={1} />
+
+              {(isSuperAdmin ? ADMIN_LINKS : canUseSellerMode ? SELLER_LINKS : []).map((link) => (
+                <Flex
+                  key={link.path}
+                  as="button"
+                  onClick={() => handleDrawerNavigate(link.path, link.sidebarId)}
+                  align="center"
+                  gap={3}
+                  p={3}
+                  borderRadius="16px"
+                  _hover={{ bg: drawerItemHoverBg }}
+                  transition="all 0.15s ease"
+                  textAlign="left"
+                >
+                  <Flex w="40px" h="40px" borderRadius="12px" bg={link.bg} color={link.color} align="center" justify="center">
+                    <Icon as={link.icon} boxSize={5} />
+                  </Flex>
+                  <Box flex="1">
+                    <Text fontSize="sm" fontWeight="700">
+                      {link.label}
+                    </Text>
+                    <Text fontSize="xs" color={inactiveColor}>
+                      {link.text}
+                    </Text>
+                  </Box>
+                </Flex>
+              ))}
+
               {/* SuperAdmin Quick Links */}
               {isSuperAdmin && (
                 <>
@@ -748,38 +812,40 @@ const DashboardMobileBottomNav = observer(() => {
                 </>
               )}
 
-              {/* View Storefront / Public Website */}
-              <Flex
-                as="button"
-                onClick={() => handleDrawerNavigate('/')}
-                align="center"
-                gap={3}
-                p={3}
-                borderRadius="16px"
-                _hover={{ bg: drawerItemHoverBg }}
-                transition="all 0.15s ease"
-                textAlign="left"
-              >
+              {/* Everyone else has the Shopping button on top */}
+              {isBuyerOnly && (
                 <Flex
-                  w="40px"
-                  h="40px"
-                  borderRadius="12px"
-                  bg="rgba(16, 185, 129, 0.12)"
-                  color="teal.400"
+                  as="button"
+                  onClick={() => handleDrawerNavigate('/')}
                   align="center"
-                  justify="center"
+                  gap={3}
+                  p={3}
+                  borderRadius="16px"
+                  _hover={{ bg: drawerItemHoverBg }}
+                  transition="all 0.15s ease"
+                  textAlign="left"
                 >
-                  <Icon as={FiExternalLink} boxSize={5} />
+                  <Flex
+                    w="40px"
+                    h="40px"
+                    borderRadius="12px"
+                    bg="rgba(16, 185, 129, 0.12)"
+                    color="teal.400"
+                    align="center"
+                    justify="center"
+                  >
+                    <Icon as={FiExternalLink} boxSize={5} />
+                  </Flex>
+                  <Box flex="1">
+                    <Text fontSize="sm" fontWeight="700">
+                      View Marketplace Store
+                    </Text>
+                    <Text fontSize="xs" color={inactiveColor}>
+                      Switch to buyer marketplace view
+                    </Text>
+                  </Box>
                 </Flex>
-                <Box flex="1">
-                  <Text fontSize="sm" fontWeight="700">
-                    View Marketplace Store
-                  </Text>
-                  <Text fontSize="xs" color={inactiveColor}>
-                    Switch to buyer marketplace view
-                  </Text>
-                </Box>
-              </Flex>
+              )}
 
               {/* Theme Mode Switcher */}
               <Flex

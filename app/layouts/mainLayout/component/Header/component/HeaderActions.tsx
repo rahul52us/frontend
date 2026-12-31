@@ -133,6 +133,9 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
             fontWeight="800"
             name={user?.name}
             src={userAvatar}
+            as="button"
+            type="button"
+            aria-label="Open menu"
             onClick={onMobileMenuOpen}
             cursor="pointer"
             border="1.5px solid"
@@ -141,7 +144,7 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
         ) : (
           <IconButton
             icon={<FiUser size={18} />}
-            aria-label="Account"
+            aria-label="Open menu"
             variant="ghost"
             color={iconColor}
             boxSize="38px"

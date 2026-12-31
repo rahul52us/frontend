@@ -291,17 +291,19 @@ const OrdersSection = observer(() => {
 
   return (
     <Box>
+      {/* On phones the bar above already has the title and Refresh */}
       <Flex
-        justify="space-between"
+        display={{ base: hasAnyOrders ? 'flex' : 'none', md: 'flex' }}
+        justify={{ base: 'flex-end', md: 'space-between' }}
         align="center"
         mb={3}
-        pb={3}
-        borderBottom="1px solid"
-        borderColor="var(--color-border)"
+        pb={{ base: 0, md: 3 }}
+        borderBottom={{ base: 'none', md: '1px solid' }}
+        borderColor={{ md: 'var(--color-border)' }}
         gap={2}
         flexWrap="wrap"
       >
-        <Heading fontSize={{ base: 'md', md: 'lg' }} fontWeight="700" lineHeight="1.25" letterSpacing="-0.01em">
+        <Heading display={{ base: 'none', md: 'block' }} fontSize={{ base: 'md', md: 'lg' }} fontWeight="700" lineHeight="1.25" letterSpacing="-0.01em">
           Your Orders
         </Heading>
         <HStack spacing={2}>
@@ -320,6 +322,7 @@ const OrdersSection = observer(() => {
             </Button>
           )}
           <Button
+            display={{ base: 'none', md: 'inline-flex' }}
             size="xs"
             variant="outline"
             borderRadius="full"

@@ -28,7 +28,7 @@ import { format } from "date-fns";
 import { observer } from "mobx-react-lite";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FaRupeeSign } from "react-icons/fa";
-import { FiCheckCircle, FiChevronRight, FiClipboard, FiClock, FiCreditCard, FiDollarSign, FiMapPin, FiPackage, FiTruck } from "react-icons/fi";
+import { FiCheckCircle, FiChevronRight, FiClipboard, FiClock, FiCreditCard, FiDollarSign, FiFilter, FiMapPin, FiPackage, FiTruck } from "react-icons/fi";
 import { dashboardPalette } from "../../../../layouts/dashboardLayout/dashboardPalette";
 import stores from "../../../../store/stores";
 import {
@@ -170,6 +170,7 @@ const OrdersTab = observer(() => {
   const { orderStore, auth } = stores;
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [hasOrderChanges, setHasOrderChanges] = useState(false);
+  const [areFiltersOpen, setAreFiltersOpen] = useState(false);
   const { isOpen, onOpen, onClose } = useDisclosure();
   const toast = useToast();
 
@@ -192,6 +193,9 @@ const OrdersTab = observer(() => {
       fetchOrders();
     }
   }, [fetchOrders, auth.token, companyId]);
+
+  const { date, fulfillmentMode, slotId } = orderStore.filters;
+  const activeFilterCount = [date?.startDate || date?.endDate, fulfillmentMode, slotId].filter(Boolean).length;
 
   const handleSearchChange = (e: any) => {
     orderStore.setFilter("search", e.target.value);
@@ -397,9 +401,27 @@ const OrdersTab = observer(() => {
               fontSize="sm"
               _focus={{ borderColor: "blue.400", boxShadow: "0 0 0 1px blue.400" }}
             />
+            <Button
+              display={{ base: "inline-flex", md: "none" }}
+              variant="outline"
+              borderRadius="2xl"
+              h="38px"
+              px={3}
+              fontSize="sm"
+              flexShrink={0}
+              leftIcon={<Icon as={FiFilter} />}
+              borderColor={activeFilterCount ? "blue.400" : borderColor}
+              bg={cardBg}
+              color={textColor}
+              aria-expanded={areFiltersOpen}
+              onClick={() => setAreFiltersOpen((isShown) => !isShown)}
+            >
+              Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+            </Button>
           </Flex>
 
           <Flex
+            display={{ base: areFiltersOpen ? "flex" : "none", md: "flex" }}
             direction={{ base: "column", md: "row" }}
             align={{ md: "center" }}
             gap={2}

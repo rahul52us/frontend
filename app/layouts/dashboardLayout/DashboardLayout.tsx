@@ -11,6 +11,7 @@ import HeaderLayout from './HeaderLayout/HeaderLayout';
 import SidebarLayout from './SidebarLayout/SidebarLayout';
 import DashboardMobileBottomNav from './DashboardMobileBottomNav/DashboardMobileBottomNav';
 import { ChevronRightIcon, CloseIcon } from '@chakra-ui/icons';
+import PullToRefresh from '../../component/mobile/PullToRefresh';
 import PageLoader from '../../component/common/Loader/PageLoader';
 import ThemeChangeContainer from '../../component/common/ThemeChangeContainer/ThemeChangeContainer';
 import { contentLargeBodyPadding, contentSmallBodyPadding, headerHeight, mediumSidebarWidth, sidebarWidth } from '../../component/config/utils/variable';
@@ -416,7 +417,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
           </Alert>
         </Box>
   ) : null}
-  {children}
+  <PullToRefresh>{children}</PullToRefresh>
 </ContentContainer>
         </Container>
       </MainContainer>

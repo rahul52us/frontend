@@ -112,6 +112,7 @@ class AuthStore {
   clearLocalStorage = () => {
     if (typeof window === "undefined") return;
     localStorage.removeItem(AUTH_TOKEN as string);
+    localStorage.removeItem("app_last_role");
     sessionStorage.removeItem(USER_SESSION_DATA!);
   };
 

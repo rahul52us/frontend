@@ -40,6 +40,8 @@ import {
 import { FiArrowLeft, FiBell, FiChevronRight, FiEdit2, FiRefreshCw } from "react-icons/fi";
 import { notifyError, notifySuccess } from "../../../config/utils/notification";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
+import { SUPPORT_CHAT_URL } from "../../../component/common/whatsApp/whatsAppButton";
+import RoleSwitch from "../../../component/mobile/RoleSwitch";
 import stores from "../../../store/stores";
 import { ThemeModeSwitcher } from "../../../theme/ThemeModeSwitcher";
 import useRegisterOverlay from "../../../hooks/useRegisterOverlay";
@@ -911,6 +913,8 @@ const AccountPage = observer(() => {
               </Flex>
             </Box>
 
+            <RoleSwitch mb={4} />
+
             {/* 2. Flipkart-Style 2x2 Tactile Quick Action Grid */}
             <SimpleGrid columns={2} spacing={2.5} mb={4}>
               <Flex
@@ -1397,6 +1401,24 @@ const AccountPage = observer(() => {
                 align="stretch"
                 divider={<Divider borderColor={borderColor} />}
               >
+                <Flex
+                  as="button"
+                  type="button"
+                  w="full"
+                  align="center"
+                  justify="space-between"
+                  px={4}
+                  py={3.5}
+                  _active={{ bg: menuActiveBg }}
+                  onClick={() => window.open(SUPPORT_CHAT_URL, "_blank", "noopener")}
+                  textAlign="left"
+                >
+                  <Text fontWeight="600" fontSize="sm" color={textColor}>
+                    Chat on WhatsApp
+                  </Text>
+                  <Icon as={FiChevronRight} color={mutedText} boxSize={4} />
+                </Flex>
+
                 <Flex
                   as="button"
                   type="button"

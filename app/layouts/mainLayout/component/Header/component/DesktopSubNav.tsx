@@ -18,6 +18,7 @@ const QuickLinks = [
   { label: "New Arrivals", path: "/products?sort=newest" },
   { label: "Top Rated", path: "/products?sort=top-rated" },
   { label: "Local Sellers", path: "/shops" },
+  { label: "Home Services", path: "/services" },
 ];
 
 export const DesktopSubNav: React.FC = memo(() => {

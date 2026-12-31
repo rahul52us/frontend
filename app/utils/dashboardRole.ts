@@ -2,6 +2,7 @@ export const SELLER_ONLY_ROUTES = [
   "/dashboard/shop",
   "/dashboard/products",
   "/dashboard/stock",
+  "/dashboard/services",
   "/dashboard/orders",
   "/dashboard/customers",
   "/dashboard/coupons",

@@ -5,6 +5,8 @@ import { memo, useEffect, useRef, useState, ReactNode } from "react";
 import CategoryFilter from "../../component/common/CategoryFilter/CategoryFilter";
 import FlashDealsBanner from "../../component/common/FlashDealsBanner/FlashDealsBanner";
 import ProductBanner from "../../component/common/ProductBanner/ProductBanner";
+import HomeActivity from "../../component/mobile/HomeActivity";
+import ServicesStrip from "../../component/services/ServicesStrip";
 import HeroSection from "../../component/HeroSection/HeroSection";
 import ProductsListSection from "../products/components/ProductCard/ProductsListSection";
 import ProductCarousel from "../products/components/ProductCarousel/ProductCarousel";
@@ -75,9 +77,12 @@ const Page = memo(() => {
       overflowX="hidden"
     >
       <VStack spacing={0} align="stretch" w="full">
+        <HomeActivity />
+
         {/* 1. Shop by Category (Immediate 1-Tap Discovery) */}
         <Box>
           <CategoryFilter />
+          <ServicesStrip />
         </Box>
 
         {/* 1.5 Live Flash Deals & Countdown Banners */}

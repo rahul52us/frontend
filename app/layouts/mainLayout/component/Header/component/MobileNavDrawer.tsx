@@ -23,6 +23,7 @@ import {
 } from "@chakra-ui/react";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
+import { FaWhatsapp } from "react-icons/fa";
 import {
   FiChevronRight,
   FiGrid,
@@ -34,11 +35,14 @@ import {
   FiMapPin,
   FiShoppingBag,
   FiShoppingCart,
+  FiTool,
   FiTrendingUp,
   FiUser,
   FiX,
 } from "react-icons/fi";
 import { ThemeModeSwitcher } from "../../../../../theme/ThemeModeSwitcher";
+import { SUPPORT_CHAT_URL } from "../../../../../component/common/whatsApp/whatsAppButton";
+import RoleSwitch from "../../../../../component/mobile/RoleSwitch";
 import HeroNavButton from "./HeroNavButton";
 import QuickAction from "./QuickAction";
 
@@ -107,6 +111,17 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
       onClick: () => {
         onClose();
         onWishlistOpen();
+      },
+    },
+    {
+      label: "Home Services",
+      icon: FiTool,
+      color: "#0D9488",
+      bg: "rgba(13, 148, 136, 0.12)",
+      badge: null,
+      onClick: () => {
+        onClose();
+        router.push("/services");
       },
     },
     ...(isAuthenticated
@@ -229,6 +244,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
         {/* Drawer Body */}
         <DrawerBody px={4} py={3}>
           <VStack align="stretch" spacing={3}>
+            <RoleSwitch onSwitch={onClose} />
+
             {/* Quick Account Grid (2x2 easy-to-tap tiles) */}
             <Box>
               <Text
@@ -394,6 +411,13 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                     color: "#64748B",
                     bg: "rgba(100, 116, 139, 0.14)",
                   },
+                  {
+                    icon: FaWhatsapp,
+                    label: "Chat on WhatsApp",
+                    href: SUPPORT_CHAT_URL,
+                    color: "#16A34A",
+                    bg: "rgba(22, 163, 74, 0.14)",
+                  },
                 ].map((nav, idx, arr) => {
                   const baseHref = nav.href.split("?")[0];
                   const isActive =
@@ -416,7 +440,8 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                         _active={{ transform: "scale(0.99)" }}
                         onClick={() => {
                           onClose();
-                          router.push(nav.href);
+                          if (nav.href === SUPPORT_CHAT_URL) window.open(nav.href, "_blank", "noopener");
+                          else router.push(nav.href);
                         }}
                       >
                         <HStack spacing={3}>

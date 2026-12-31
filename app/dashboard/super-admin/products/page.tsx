@@ -266,8 +266,8 @@ const SuperAdminProductsPage = observer(() => {
       {/* Page Header */}
       <MerchantPageHeader
         icon={FiBox}
-        title="Product Oversight"
-        description="Review marketplace inventory, audit product cards, and inspect catalog quality across merchant stores."
+        title="Products"
+        description="All products from all shops."
         badges={
           <HStack spacing={2}>
             <MerchantBadge tone="accent">

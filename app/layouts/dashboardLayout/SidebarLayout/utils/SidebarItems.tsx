@@ -9,6 +9,7 @@ import {
   FaMapMarkerAlt,
   FaShoppingBag,
   FaTag,
+  FaTools,
   FaUsers,
   FaWallet,
 } from "react-icons/fa";
@@ -89,6 +90,13 @@ const sidebarDatas: SidebarItem[] = [
     role: ["superAdmin"],
   },
   {
+    id: 109,
+    name: "Services",
+    icon: <FaTools />,
+    url: "/dashboard/super-admin/services",
+    role: ["superAdmin"],
+  },
+  {
     id: 2,
     name: "Shops",
     icon: <BsShop />,
@@ -109,6 +117,14 @@ const sidebarDatas: SidebarItem[] = [
     name: "Stock Planner",
     icon: <FaClipboardList />,
     url: "/dashboard/stock",
+    role: ["seller", "admin"],
+    section: "seller",
+  },
+  {
+    id: 11,
+    name: "Services",
+    icon: <FaTools />,
+    url: "/dashboard/services",
     role: ["seller", "admin"],
     section: "seller",
   },

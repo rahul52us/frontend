@@ -410,8 +410,8 @@ const SellerOverview = observer(() => {
         title={company?.name || "Merchant Dashboard"}
         description={
           company?.location?.city
-            ? `${company.location.city} • Operational Shop Console`
-            : "Live operations overview, order tracking, and inventory signals"
+            ? `${company.location.city} • Your shop today`
+            : "Your shop today"
         }
         actions={
           <HStack spacing={2}>

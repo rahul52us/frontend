@@ -5,6 +5,7 @@ import React, { ReactNode } from "react";
 import Header from "./component/Header/Header";
 import { Footer } from "./component/Footer/Footer";
 import MobileBottomNav from "./component/MobileBottomNav/MobileBottomNav";
+import PullToRefresh from "../../component/mobile/PullToRefresh";
 import ShareSheetHost from "../../component/common/Share/ShareSheetHost";
 
 import { useParams, usePathname } from "next/navigation";
@@ -57,7 +58,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           md: 0,
         }}
       >
-        {children}
+        <PullToRefresh>{children}</PullToRefresh>
       </Box>
       {/* On mobile devices, footer is only shown on the home page; on desktop, shown everywhere except shop subpage */}
       {!isShopPage && (
