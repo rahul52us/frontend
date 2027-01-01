@@ -45,6 +45,7 @@ import {
 } from "react-icons/fi";
 import stores from "../../../store/stores";
 import { lookupPoint, MapPlace, MapPoint, openSuggestion } from "../../../utils/mapAddress";
+import { readPlace } from "../../../utils/serviceBooking";
 
 interface LocationSelectModalProps {
   isOpen: boolean;
@@ -230,43 +231,26 @@ export const LocationSelectModal = observer(
       }
     };
 
-    // 3. Browser GPS "Use Current Location"
-    const handleUseCurrentLocation = () => {
-      if (!navigator.geolocation) {
-        toast({
-          title: "Geolocation not supported",
-          description: "Your browser does not support GPS location.",
-          status: "warning",
-          duration: 3000,
-        });
-        return;
-      }
-
+    // 3. Capacitor / Browser GPS "Use Current Location"
+    const handleUseCurrentLocation = async () => {
       setIsLocating(true);
-      navigator.geolocation.getCurrentPosition(
-        async ({ coords }) => {
-          try {
-            await saveMapPoint(
-              { lat: coords.latitude, lng: coords.longitude },
-              "Current location set as default"
-            );
-          } catch (err) {
-            showLocationError(err);
-          } finally {
-            setIsLocating(false);
-          }
-        },
-        () => {
-          setIsLocating(false);
+      try {
+        const found = await readPlace();
+        if (!found) {
           toast({
             title: "GPS Permission Denied",
-            description: "Please allow location access in your browser.",
+            description: "Please allow location access in App Settings.",
             status: "warning",
             duration: 3500,
           });
-        },
-        { timeout: 10000, enableHighAccuracy: true }
-      );
+          return;
+        }
+        await saveMapPoint(found, "Current location set as default");
+      } catch (err) {
+        showLocationError(err);
+      } finally {
+        setIsLocating(false);
+      }
     };
 
     // Helper to get contextual icon for address type

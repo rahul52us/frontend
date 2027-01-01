@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  Avatar, Box, Button, Flex, Grid, Heading, HStack, IconButton, Skeleton, Text, useToast, VStack,
+  Avatar, Badge, Box, Button, Flex, Grid, Heading, HStack, Icon, IconButton, Skeleton, Text, useToast, VStack,
 } from "@chakra-ui/react";
 import axios from "axios";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { FiArrowLeft, FiPhone } from "react-icons/fi";
+import { FiArrowLeft, FiPhone, FiShield } from "react-icons/fi";
 import CustomDrawer from "../../../component/common/Drawer/CustomDrawer";
 import LoadError from "../../../component/common/LoadError/LoadError";
 import AskDrawer from "../../../component/services/AskDrawer";
@@ -191,7 +191,18 @@ const BookingPage = observer(() => {
           <Panel>
             <Flex align="center" justify="space-between" gap={3}>
               <HStack minW={0}><Avatar size="sm" name={booking.technician.name} src={booking.technician.photo || undefined} />
-                <Box minW={0}><Text fontWeight="700" noOfLines={1}>{booking.technician.name}</Text><Text fontSize="xs" color="var(--color-text-muted)" noOfLines={1}>{booking.shop?.name}</Text></Box>
+                <Box minW={0}>
+                  <HStack spacing={2} flexWrap="wrap">
+                    <Text fontWeight="700" noOfLines={1}>{booking.technician.name}</Text>
+                    {(booking.technician as any).isVerified ? (
+                      <Badge colorScheme="green" borderRadius="full" px={2} py={0.5} fontSize="10px" display="inline-flex" alignItems="center" gap={1}>
+                        <Icon as={FiShield} boxSize={2.5} />
+                        Verified Technician
+                      </Badge>
+                    ) : null}
+                  </HStack>
+                  <Text fontSize="xs" color="var(--color-text-muted)" noOfLines={1}>{booking.shop?.name}</Text>
+                </Box>
               </HStack>
               {booking.technician.phone ? <Button as="a" href={`tel:${booking.technician.phone}`} size="sm" leftIcon={<FiPhone />} variant="outline">Call</Button> : null}
             </Flex>

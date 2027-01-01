@@ -30,8 +30,9 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     pathname === "/individual-product" ||
     pathname?.startsWith("/product/") ||
     pathname?.startsWith("/individual-product/");
+  const isKycPage = pathname === "/services/kyc" || pathname?.startsWith("/services/kyc/");
 
-  const hideBottomNav = isShopPage || isProductDetailPage;
+  const hideBottomNav = isShopPage || isProductDetailPage || isKycPage;
 
   return (
     <Box
@@ -46,7 +47,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       color="var(--color-text-primary)"
       transition="background-color 0.2s ease, color 0.2s ease"
     >
-      <Header />
+      {!isKycPage && <Header />}
       <Box
         as="main"
         flex="1"
@@ -61,7 +62,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         <PullToRefresh>{children}</PullToRefresh>
       </Box>
       {/* On mobile devices, footer is only shown on the home page; on desktop, shown everywhere except shop subpage */}
-      {!isShopPage && (
+      {!isShopPage && !isKycPage && (
         <Box display={{ base: isHomePage ? "block" : "none", md: "block" }}>
           <Footer hideBottomNav={hideBottomNav} />
         </Box>

@@ -37,7 +37,7 @@ import {
   FaUser,
   FaWallet,
 } from "react-icons/fa";
-import { FiArrowLeft, FiBell, FiChevronRight, FiEdit2, FiRefreshCw } from "react-icons/fi";
+import { FiArrowLeft, FiBell, FiChevronRight, FiEdit2, FiRefreshCw, FiShield } from "react-icons/fi";
 import { notifyError, notifySuccess } from "../../../config/utils/notification";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
 import { SUPPORT_CHAT_URL } from "../../../component/common/whatsApp/whatsAppButton";
@@ -192,6 +192,19 @@ const AccountPage = observer(() => {
 
   const [notifPrefs, setNotifPrefs] = useState({ pushEnabled: true, offersEnabled: true });
   const [notifPrefSaving, setNotifPrefSaving] = useState(false);
+  const [kycInvites, setKycInvites] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!authUser?._id) return;
+    axios.get("/services/my-kyc").then(({ data }) => {
+      setKycInvites(Array.isArray(data?.data) ? data.data : []);
+    }).catch(() => {});
+  }, [authUser?._id]);
+
+  const needsTechnicianKyc = kycInvites.some(
+    (k) => k.verificationStatus === "unverified" || k.verificationStatus === "rejected"
+  );
+  const hasVerifiedTechnician = kycInvites.some((k) => k.verificationStatus === "verified");
 
   useEffect(() => {
     if (!authUser) return;
@@ -374,7 +387,8 @@ const AccountPage = observer(() => {
     ]
   );
 
-  if (isMounted && !authUser && (stores.auth.token || stores.auth.isLoading)) {
+  // The server does not know who is logged in, so the first render is the same loader on both sides
+  if (!isMounted || (!authUser && (stores.auth.token || stores.auth.isLoading))) {
     return (
       <Box py={16} px={4} bg={pageBg} minH="65vh" display="flex" alignItems="center" justifyContent="center">
         <Spinner size="lg" color="purple.500" />
@@ -382,7 +396,7 @@ const AccountPage = observer(() => {
     );
   }
 
-  if (isMounted && !authUser) {
+  if (!authUser) {
     return (
       <Box
         py={16}
@@ -582,6 +596,27 @@ const AccountPage = observer(() => {
                     badge={badge}
                   />
                 ))}
+
+                {kycInvites.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    justifyContent="flex-start"
+                    h={12}
+                    borderRadius="xl"
+                    color={needsTechnicianKyc ? "orange.500" : "teal.500"}
+                    _hover={{ bg: menuActiveBg }}
+                    leftIcon={<FiShield size="17px" />}
+                    fontWeight={600}
+                    onClick={() => router.push(needsTechnicianKyc || !hasVerifiedTechnician ? "/services/kyc" : "/services/jobs")}
+                  >
+                    <Flex w="full" justify="space-between" align="center">
+                      <Text>{needsTechnicianKyc ? "Technician KYC" : "Service Jobs"}</Text>
+                      <Badge colorScheme={needsTechnicianKyc ? "orange" : hasVerifiedTechnician ? "green" : "purple"} borderRadius="full" fontSize="2xs" px={2}>
+                        {needsTechnicianKyc ? "Action Needed" : hasVerifiedTechnician ? "Verified" : "Pending"}
+                      </Badge>
+                    </Flex>
+                  </Button>
+                )}
 
                 {isSellerOrAdmin && (
                   <Button
@@ -1276,6 +1311,49 @@ const AccountPage = observer(() => {
                   </HStack>
                   <Icon as={FiChevronRight} color={mutedText} boxSize={4} />
                 </Flex>
+
+                {kycInvites.length > 0 && (
+                  <Flex
+                    as="button"
+                    type="button"
+                    w="full"
+                    align="center"
+                    justify="space-between"
+                    px={4}
+                    py={3.5}
+                    _active={{ bg: menuActiveBg }}
+                    onClick={() => router.push(needsTechnicianKyc || !hasVerifiedTechnician ? "/services/kyc" : "/services/jobs")}
+                    textAlign="left"
+                  >
+                    <HStack spacing={3}>
+                      <Flex
+                        w="34px"
+                        h="34px"
+                        rounded="xl"
+                        bg={needsTechnicianKyc ? iconTileOrangeBg : iconTileTealBg}
+                        color={needsTechnicianKyc ? "orange.500" : "teal.500"}
+                        align="center"
+                        justify="center"
+                      >
+                        <Icon as={FiShield} boxSize={4} />
+                      </Flex>
+                      <Box>
+                        <HStack spacing={2}>
+                          <Text fontWeight="700" fontSize="sm" color={textColor}>
+                            {needsTechnicianKyc ? "Technician KYC" : "Technician & Jobs"}
+                          </Text>
+                          <Badge colorScheme={needsTechnicianKyc ? "orange" : hasVerifiedTechnician ? "green" : "purple"} borderRadius="full" fontSize="2xs" px={2}>
+                            {needsTechnicianKyc ? "Action Needed" : hasVerifiedTechnician ? "Verified" : "Pending"}
+                          </Badge>
+                        </HStack>
+                        <Text fontSize="11px" color={mutedText}>
+                          {needsTechnicianKyc ? "Upload live selfie & ID to start getting jobs" : "View verification status & assigned jobs"}
+                        </Text>
+                      </Box>
+                    </HStack>
+                    <Icon as={FiChevronRight} color={mutedText} boxSize={4} />
+                  </Flex>
+                )}
 
                 {isSellerOrAdmin && (
                   <Flex

@@ -19,17 +19,19 @@ export const SERVICE_LOOK: Record<string, { icon: IconType; color: string; tint:
 
 /** Page frame shared with Categories and Shops: full width, breadcrumb, heading, then actions on the right. */
 const ServicePage = ({ crumbs, title, subtitle, actions, children }: {
-  crumbs: Array<{ label: string; href?: string }>; title?: string; subtitle?: string; actions?: ReactNode; children: ReactNode;
+  crumbs?: Array<{ label: string; href?: string }>; title?: string; subtitle?: string; actions?: ReactNode; children: ReactNode;
 }) => (
-  <Box py={{ base: 4, md: 6 }} px={{ base: 3, sm: 4, md: 6 }} minH={{ md: "80vh" }} w="full">
-    <Breadcrumb spacing="6px" separator={<ChevronRightIcon color="var(--color-text-muted)" />} mb={{ base: 2.5, md: 4 }} fontSize="xs" color="var(--color-text-muted)">
-      {[{ label: "Home", href: "/" }, ...crumbs].map((crumb, index) => (
-        <BreadcrumbItem key={crumb.label} isCurrentPage={index === crumbs.length}>
-          {crumb.href && index < crumbs.length ? <BreadcrumbLink as={NextLink} href={crumb.href}>{crumb.label}</BreadcrumbLink>
-            : <BreadcrumbLink color="var(--color-primary)" fontWeight="600">{crumb.label}</BreadcrumbLink>}
-        </BreadcrumbItem>
-      ))}
-    </Breadcrumb>
+  <Box py={{ base: 3.5, md: 6 }} px={{ base: 3, sm: 4, md: 6 }} minH={{ md: "80vh" }} w="full">
+    {crumbs && crumbs.length > 0 ? (
+      <Breadcrumb spacing="6px" separator={<ChevronRightIcon color="var(--color-text-muted)" />} mb={{ base: 2.5, md: 4 }} fontSize="xs" color="var(--color-text-muted)">
+        {[{ label: "Home", href: "/" }, ...crumbs].map((crumb, index) => (
+          <BreadcrumbItem key={crumb.label} isCurrentPage={index === crumbs.length}>
+            {crumb.href && index < crumbs.length ? <BreadcrumbLink as={NextLink} href={crumb.href}>{crumb.label}</BreadcrumbLink>
+              : <BreadcrumbLink color="var(--color-primary)" fontWeight="600">{crumb.label}</BreadcrumbLink>}
+          </BreadcrumbItem>
+        ))}
+      </Breadcrumb>
+    ) : null}
     {title ? (
       <Flex justify="space-between" align={{ base: "center", md: "flex-end" }} gap={3} mb={{ base: 4, md: 5 }} wrap="wrap">
         <Box>

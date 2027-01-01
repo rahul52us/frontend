@@ -25,8 +25,8 @@ export const BookingStatusBadge = ({ status }: { status: BookingStatus }) => (
 );
 
 /** Adds photos from the camera or gallery. With `allowVideo`, a video becomes three pictures. */
-export const PhotoPicker = ({ photos, onChange, max = 3, allowVideo = false, label = "Add photo" }: {
-  photos: string[]; onChange: (photos: string[]) => void; max?: number; allowVideo?: boolean; label?: string;
+export const PhotoPicker = ({ photos, onChange, max = 3, allowVideo = false, label = "Add photo", fullWidth = false }: {
+  photos: string[]; onChange: (photos: string[]) => void; max?: number; allowVideo?: boolean; label?: string; fullWidth?: boolean;
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast({ position: "top" });
@@ -58,9 +58,23 @@ export const PhotoPicker = ({ photos, onChange, max = 3, allowVideo = false, lab
         </WrapItem>
       ))}
       {photos.length < max ? (
-        <WrapItem>
-          <Button h="72px" minW="104px" px={3} variant="outline" borderStyle="dashed" borderRadius="xl" fontSize="xs" flexDirection="column" gap={1} isLoading={isReading} onClick={() => input.current?.click()}>
-            <Icon as={FiCamera} boxSize={5} />
+        <WrapItem w={fullWidth && photos.length === 0 ? "full" : "auto"}>
+          <Button
+            h={fullWidth && photos.length === 0 ? "44px" : "72px"}
+            w={fullWidth && photos.length === 0 ? "full" : "auto"}
+            minW="104px"
+            px={3}
+            variant="outline"
+            borderStyle="dashed"
+            borderRadius="12px"
+            fontSize="xs"
+            fontWeight="700"
+            flexDirection={fullWidth && photos.length === 0 ? "row" : "column"}
+            gap={fullWidth && photos.length === 0 ? 2 : 1}
+            isLoading={isReading}
+            onClick={() => input.current?.click()}
+          >
+            <Icon as={FiCamera} boxSize={fullWidth && photos.length === 0 ? 4 : 5} />
             {label}
           </Button>
           <Input ref={input} type="file" accept={allowVideo ? "image/*,video/*" : "image/*"} multiple={max > 1} display="none" data-testid="photo-input" onChange={(event) => add(event.target.files)} />

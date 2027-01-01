@@ -4,8 +4,11 @@ const isCapacitor = process.env.CAPACITOR_BUILD === 'true';
 const appRoot = process.cwd();
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.0.140", "192.168.0.135"],
   reactStrictMode: false,
   poweredByHeader: false,
+  // The round "N" button of dev mode covered the bottom menu on phone sizes
+  devIndicators: false,
   compress: true,
   output: isCapacitor ? 'export' : undefined,
   outputFileTracingRoot: appRoot,
@@ -53,9 +56,12 @@ const nextConfig: NextConfig = {
     if (isCapacitor) {
       return [];
     }
-    const backendApiBase = (
+    const rawBackendUrl = (
       process.env.NEXT_PUBLIC_BACKEND_URL || "https://bussinesssahayata-backend.vercel.app/api"
     ).replace(/\/+$/, "");
+    const backendApiBase = rawBackendUrl.includes(":3000/api")
+      ? "http://127.0.0.1:8500/api"
+      : rawBackendUrl;
     const socialCrawlerPattern =
       ".*(WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot).*";
 
@@ -105,7 +111,12 @@ const nextConfig: NextConfig = {
           destination: "/api/robots",
         },
       ],
-      fallback: [],
+      fallback: [
+        {
+          source: "/api/:path*",
+          destination: `${backendApiBase}/:path*`,
+        },
+      ],
     };
   },
 };

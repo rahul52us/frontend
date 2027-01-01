@@ -47,6 +47,8 @@ export const Header = observer(() => {
     pathname?.startsWith("/shop-details/");
   const isAccountPage =
     pathname === "/account" || pathname?.startsWith("/account/");
+  const isServicesPage =
+    pathname === "/services" || pathname?.startsWith("/services/");
   const {
     auth: { user, logout, guestLocation, setGuestLocation },
     cartStore,
@@ -268,7 +270,7 @@ export const Header = observer(() => {
           </HStack>
 
           {/* Desktop Search Bar */}
-          {!isSingleShopPage && (
+          {!isSingleShopPage && !isServicesPage && (
             <Box display={{ base: "none", md: "block" }} flex="1" maxW="680px">
               <Suspense fallback={null}>
                 <SearchInput />
@@ -290,7 +292,7 @@ export const Header = observer(() => {
         </Flex>
 
         {/* Mobile Search Bar */}
-        {!isSingleShopPage && !isAccountPage && (
+        {!isSingleShopPage && !isAccountPage && !isServicesPage && (
           <Box display={{ base: "block", md: "none" }} mt={2}>
             <Suspense fallback={null}>
               <SearchInput />

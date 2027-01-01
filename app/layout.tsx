@@ -6,7 +6,7 @@ import MainLayout from "./layouts/mainLayout/MainLayout";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import stores from "./store/stores";
-import Notification from "./component/common/Notification/Notification";
+import Notification, { renderAppToast } from "./component/common/Notification/Notification";
 import LoadErrorBanner from "./component/common/LoadError/LoadErrorBanner";
 import Image from "next/image";
 import { headingFont, bodyFont } from "../lib/fonts";
@@ -129,7 +129,17 @@ export default function RootLayout({
           />
         </noscript>
 
-        <ChakraProvider theme={theme}>
+        <ChakraProvider
+          theme={theme}
+          toastOptions={{
+            defaultOptions: {
+              position: "top",
+              duration: 3500,
+              isClosable: true,
+              render: renderAppToast,
+            },
+          }}
+        >
           <ThemeProvider>
             <NativeMobileProvider>
               <Suspense fallback={null}>

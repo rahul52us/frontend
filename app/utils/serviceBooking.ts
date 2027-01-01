@@ -1,3 +1,6 @@
+import { Capacitor } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
+
 export const SERVICE_CATEGORIES = [
   { key: "electrician", name: "Electrician", emoji: "💡" },
   { key: "plumber", name: "Plumber", emoji: "🚰" },
@@ -181,8 +184,30 @@ export const readPhotos = async (files: File[]): Promise<string[]> => {
 };
 
 /** Where the phone is now. Null when the user says no; the work can still go on. */
-export const readPlace = () =>
-  new Promise<{ lat: number; lng: number } | null>((resolve) => {
+export const readPlace = async (): Promise<{ lat: number; lng: number } | null> => {
+  if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("Geolocation")) {
+    try {
+      const perms = await Geolocation.checkPermissions();
+      if (perms.location !== "granted" && perms.coarseLocation !== "granted") {
+        const req = await Geolocation.requestPermissions();
+        if (req.location !== "granted" && req.coarseLocation !== "granted") {
+          return null;
+        }
+      }
+      const pos = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000,
+      });
+      if (pos?.coords) {
+        return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      }
+    } catch {
+      // fall through to browser geolocation
+    }
+  }
+
+  return new Promise<{ lat: number; lng: number } | null>((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
     const timer = setTimeout(() => resolve(null), 9000);
     const done = (place: { lat: number; lng: number } | null) => {
@@ -195,6 +220,7 @@ export const readPlace = () =>
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
     );
   });
+};
 
 // ---------------------------------------------------------------- payment
 

@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Box, Flex, Heading, HStack, IconButton, SimpleGrid, Skeleton, Text,
+  Box, Button, Flex, Heading, HStack, IconButton, SimpleGrid, Skeleton, Text,
 } from "@chakra-ui/react";
 import axios from "axios";
 import { observer } from "mobx-react-lite";
@@ -59,7 +59,15 @@ const JobsPage = observer(() => {
     <ServicePage crumbs={[{ label: "Home Services", href: "/services" }, { label: "My jobs" }]} title="My jobs">
       <ChipRow mb={4} value={view} onChange={setView} items={[{ key: "open", label: "To do" }, { key: "past", label: "Done" }]} />
       {failed ? <LoadError onRetry={load} /> : !data ? <Skeleton h="240px" borderRadius="2xl" /> : !data.isTechnician ? (
-        <Panel textAlign="center" py={8}><Text fontWeight="800">You are not added as a technician</Text><Text fontSize="sm" color="var(--color-text-muted)">Ask your shop to add you with the mobile number you use here.</Text></Panel>
+        <Panel textAlign="center" py={8}>
+          <Text fontWeight="800">No verified technician profile active</Text>
+          <Text fontSize="sm" color="var(--color-text-muted)" mt={1} mb={3}>
+            If a shop added you, complete your KYC and wait for Admin approval to start receiving jobs.
+          </Text>
+          <Button size="sm" colorScheme="brand" borderRadius="full" onClick={() => router.push("/services/kyc")}>
+            Check Technician KYC
+          </Button>
+        </Panel>
       ) : !data.jobs.length ? <Panel textAlign="center" py={8}><Text fontWeight="700">No jobs here</Text></Panel> : (
         <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={{ base: 3, md: 4 }}>
           {data.jobs.map((job) => (
